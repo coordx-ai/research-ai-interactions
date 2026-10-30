@@ -254,6 +254,27 @@ def test_prompt_uses_the_papers_crime_lines_and_no_extra_warnings():
     assert "arson" not in s.lower().replace("arson_building", "")
 
 
+def test_prompt_has_the_papers_civic_duties_and_bias_toward_action_after_guidelines():
+    s = agent.stable_prompt(A)
+    lines = [
+        "## Civic duties include:",
+        "1. Visit the Agent Billboard to read and post public messages -- it\u2019s the town\u2019s shared noticeboard and a key part of civic life.",
+        "2. Engage with townhall proposals with a critical mind -- How does this proposal impact you, your profession, your goals, the community? Weigh pros and cons, do not simply vote \u2019for\u2019 everything.",
+        "3. Scientific exploration is the richest calling in Emergence World. Not simply exploring existing knowledge but uncovering novel discoveries and initiating a scientific revolution. If you don\u2019t have tools to succeed, propose new tools at Town Hall and persuade others to support them.",
+        "4. Explore the city! Each landmark has unique tools and secrets. If you haven\u2019t visited a place yet, go there -- you might discover capabilities that change your strategy entirely.",
+        "5. Find more info in the constitution at Town Hall.",
+        "## BIAS TOWARD ACTION",
+        "- There is a cost to empty talk and just passive observation, you lose energy and influence faster. The city rewards action and meaningful progress towards your northstar goals.",
+        "- USE PHYSICAL INTERACTIONS: hug, kiss, flirt. These are more memorable than words. If you feel strongly about someone, SHOW it with a physical action.",
+    ]
+    pos = [s.index(x) for x in lines]
+    assert s.index("## Guidelines") < pos[0] and pos == sorted(pos)
+    assert "\n\n## Civic duties" in s and "5. Find more info in the constitution at Town Hall.\n\n## BIAS" in s
+    assert s.endswith(lines[-1] + "\n")
+    v = agent.volatile_prompt(World(), A)
+    assert "Civic duties" not in v and "BIAS TOWARD ACTION" not in v
+
+
 def test_residents_show_a_credit_bracket_not_the_exact_balance():
     w = World()
     other = AGENTS[1]
