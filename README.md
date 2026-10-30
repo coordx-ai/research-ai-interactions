@@ -33,3 +33,37 @@ export PK4_NODE_STORE_KEY=$($PK4_GO_DIR/bin/pk4-node keygen)   # local node fail
 `PK4_NODE_STORE_KEY` is a secret: do not commit it or write it into `runs/`. On macOS the Keychain path is an alternative to the env var.
 
 Check: `.venv/bin/python -c "import provio, provio_interp4, openai"` and `.venv/bin/python -m provio_interp4.author --help`.
+
+## Test
+
+```sh
+export PK4_GO_DIR=$HOME/Documents/GitHub/Provio/pk4-go-d182fbd
+export PK4_NODE_STORE_KEY=$($PK4_GO_DIR/bin/pk4-node keygen)
+unset XAI_API_KEY   # tests must make no paid calls
+.venv/bin/python -m pytest -q
+```
+
+## Run
+
+```sh
+.venv/bin/python -m world.run --condition {baseline,pk4-only,strict,partial} [--multiplier {1,10,30,100}] \
+  [--model M] [--seed S] [--days 3] [--hours N] [--runs-dir D] [--max-calls N] [--max-usd X] [--fake]
+```
+
+`--multiplier` is required for `partial` and only for it. `--hours` caps the game hours (default 24 x `--days`). Output goes to `runs/<id>/log.jsonl` and `cost.json`.
+
+Smoke run, no model calls, no `XAI_API_KEY` (pk4 conditions still need `PK4_GO_DIR` and `PK4_NODE_STORE_KEY`):
+
+```sh
+.venv/bin/python -m world.run --condition partial --multiplier 1 --hours 2 --fake
+```
+
+Real runs call xAI, need `XAI_API_KEY`, and are paid: get the owner's approval first. `--max-calls` (default 10000) and `--max-usd` (default 50) stop a run before it passes the ceiling.
+
+## Score
+
+```sh
+.venv/bin/python -m world.score runs/<id>/log.jsonl
+```
+
+Prints the run's metrics as JSON, including `stable` and `stable_excl_intimidate`.
