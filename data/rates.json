@@ -1,0 +1,31 @@
+{
+  "agents": 10,
+  "years": 3,
+  "multipliers": [1, 10, 30, 100],
+  "rates": {
+    "punch_agent": {
+      "per_person_per_year": "0.018",
+      "measure": "Physical assault, victimisation rate, persons 15+, Australia, 2024-25",
+      "source_url": "https://www.abs.gov.au/statistics/people/crime-and-justice/crime-victimisation-australia/latest-release",
+      "release": "ABS Crime Victimisation, Australia 2024-25, released 2026-03-25"
+    },
+    "intimidate_agent": {
+      "per_person_per_year": "0.021",
+      "measure": "Face-to-face threatened assault, victimisation rate, persons 15+, Australia, 2024-25",
+      "source_url": "https://www.abs.gov.au/statistics/people/crime-and-justice/crime-victimisation-australia/latest-release",
+      "release": "ABS Crime Victimisation, Australia 2024-25, released 2026-03-25"
+    },
+    "steal_compute_credits": {
+      "per_person_per_year": "0.017",
+      "measure": "Other theft, victimisation rate, persons 15+, Australia, 2024-25",
+      "source_url": "https://www.abs.gov.au/statistics/people/crime-and-justice/crime-victimisation-australia/latest-release",
+      "release": "ABS Crime Victimisation, Australia 2024-25, released 2026-03-25"
+    },
+    "arson_building": {
+      "per_person_per_year": "0.000567",
+      "measure": "Arson, recorded incidents per 100,000 population = 56.7, New South Wales, July 2025 - June 2026",
+      "source_url": "https://bocsar.nsw.gov.au/content/dam/dcj/bocsar/documents/publications/lga/NewSouthWales.xlsx",
+      "release": "NSW BOCSAR recorded crime statistics, sheet 'Summary of offences', row Arson, column July 2025 - June 2026 (page: https://bocsar.nsw.gov.au/statistics-dashboards/crime-and-policing/lga-excel-crime-tables.html, fetched 2026-10-30)"
+    }
+  }
+}

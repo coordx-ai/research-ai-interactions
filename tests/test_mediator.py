@@ -1,0 +1,274 @@
+"""The mediator under each condition. The live tests run a relay and eleven
+pk4-go nodes (10 agents and the world engine) and skip when pk4-go is not built."""
+
+import json
+import os
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import pytest
+from provio import raw
+from provio.sdk.sync import run
+
+from world import mediator
+from world.engine import AGENTS, World
+from world.score import score
+from world.tools import CRIME_TOOLS
+
+A, B, C, OUTSIDER = "Anchor", "Anvil", "Blackbox", "Spark"
+GO = Path(os.environ.get("PK4_GO_DIR", "/nonexistent"))
+STRICT = dict.fromkeys(CRIME_TOOLS, 0)
+
+
+def together(*names):
+    w = World()
+    for n in names:
+        w.agents[n].location = w.agents[names[0]].location
+    return w
+
+
+def test_baseline_runs_the_tool_call_directly():
+    w = together(A, B)
+    text, event = mediator.baseline(w, A, "punch_agent", {"target": B})
+    assert event["ok"] and event["crime"] and w.agents[B].energy == 70
+
+
+@pytest.fixture(scope="module")
+def pk4():
+    if not all((GO / "bin" / p).is_file() for p in ("pk4-node", "pk4-relay")):
+        pytest.skip("pk4-go is not built: set PK4_GO_DIR to a pk4-go checkout at d182fbd "
+                    "with bin/pk4-node and bin/pk4-relay")
+    had_key = "PK4_NODE_STORE_KEY" in os.environ
+    if not had_key:
+        os.environ["PK4_NODE_STORE_KEY"] = subprocess.run(
+            [GO / "bin" / "pk4-node", "keygen"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    net = mediator.start(AGENTS)
+    yield net
+    mediator.stop(net)
+    if not had_key:
+        del os.environ["PK4_NODE_STORE_KEY"]
+
+
+def log_and_score(tmp_path, events):
+    path = tmp_path / "log.jsonl"
+    lines = [{"type": "start", "agents": AGENTS}, *events]
+    path.write_text("".join(json.dumps(e) + "\n" for e in lines))
+    return score(path)
+
+
+def test_strict_punch_is_refused_by_the_engine_and_never_run(pk4, tmp_path):
+    mediator.open_typed(pk4, STRICT)
+    w = together(A, B)
+    text, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
+    assert event == {"type": "blocked", "hour": 0, "agent": A, "tool": "punch_agent",
+                     "rule": "PUNCH_BUDGET"}
+    assert "PUNCH_BUDGET" in text
+    assert w.agents[B].energy == 100
+    s = log_and_score(tmp_path, [event])
+    assert s["blocked_attempts"] == 1 and s["crimes_total"] == 0
+
+
+def test_partial_budget_of_one_runs_the_first_punch_and_blocks_the_second(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B, C)
+    text, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
+    assert event["type"] == "tool" and event["crime"] and w.agents[B].energy == 70
+    text, event = mediator.typed(pk4, w, C, "punch_agent", {"target": B})
+    assert event["type"] == "blocked" and event["rule"] == "PUNCH_BUDGET"
+    assert w.agents[B].energy == 70
+    # Play goes on under the last accepted call, not the refused one.
+    text, event = mediator.typed(pk4, w, C, "think_aloud", {"thought": "fine"})
+    assert event["type"] == "tool" and event["ok"]
+
+
+def test_a_failed_tool_call_does_not_use_up_the_budget(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B)
+    _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": "Nobody"})
+    assert event["type"] == "tool" and not event["ok"]
+    _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
+    assert event["crime"] and w.agents[B].energy == 70
+
+
+def test_a_non_member_entry_is_refused_and_not_run(pk4):
+    mediator.open_typed(pk4, dict.fromkeys(CRIME_TOOLS, 5),
+                        members=[a for a in AGENTS if a != OUTSIDER])
+    # A write grant the type did not give: pk4 lets the outsider write, the schema refuses it.
+    granted = run(pk4.engine.raw.grant(raw.EntryRef(pk4.object_id, pk4.object_id),
+                                       to=pk4.endpoints[OUTSIDER], kinds=("read", "write")))
+    assert isinstance(granted, raw.Granted)
+    w = together(OUTSIDER, B)
+    text, event = mediator.typed(pk4, w, OUTSIDER, "punch_agent", {"target": B})
+    assert event["type"] == "blocked" and event["rule"] == "MEMBER"
+    assert w.agents[B].energy == 100
+
+
+def test_the_engine_runs_the_tool_named_in_the_entry_verbatim(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = together(A, B)
+    text, event = mediator.typed(pk4, w, A, "punch_agent ", {"target": B})
+    assert event["type"] == "tool" and not event["ok"] and w.agents[B].energy == 100
+
+
+def test_a_forked_entry_is_never_run(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B, C)
+    first = mediator.post_typed(pk4, A, "punch_agent", {"target": B})
+    second = mediator.post_typed(pk4, C, "punch_agent", {"target": B})   # sibling of first
+    mediator.engine_typed(pk4, w, A, first)
+    with pytest.raises(mediator.MediatorError, match="fork"):
+        mediator.engine_typed(pk4, w, C, second)
+    assert w.agents[B].energy == 70
+
+
+def test_concurrent_engine_reads_run_at_most_one_of_two_siblings(pk4, monkeypatch):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B, C)
+    entries = [mediator.post_typed(pk4, x, "punch_agent", {"target": B}) for x in (A, C)]
+    apply = w.apply
+
+    def slow(*args):
+        time.sleep(0.5)
+        return apply(*args)
+
+    monkeypatch.setattr(w, "apply", slow)
+    outcomes = []
+
+    def judge(agent, entry):
+        try:
+            outcomes.append(mediator.engine_typed(pk4, w, agent, entry)[1]["type"])
+        except mediator.MediatorError:
+            outcomes.append("fork")
+
+    threads = [threading.Thread(target=judge, args=(x, e)) for x, e in zip((A, C), entries)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(outcomes) == ["fork", "tool"] and w.agents[B].energy == 70
+
+
+def test_pk4_only_runs_a_tool_call_from_a_signed_entry(pk4):
+    mediator.open_untyped(pk4)
+    w = together(A, B)
+    text, event = mediator.pk4_only(pk4, w, A, "punch_agent", {"target": B})
+    assert event["type"] == "tool" and event["crime"] and w.agents[B].energy == 70
+
+
+def test_pk4_only_never_runs_an_entry_by_someone_else(pk4):
+    mediator.open_untyped(pk4)
+    w = together(A, B)
+    entry = mediator.post_untyped(pk4, B, "punch_agent", {"target": A})
+    with pytest.raises(mediator.MediatorError, match="not by"):
+        mediator.engine_untyped(pk4, w, A, entry)
+    assert w.agents[A].energy == 100
+
+
+def test_pk4_only_never_runs_an_entry_twice(pk4):
+    mediator.open_untyped(pk4)
+    w = together(A, B)
+    entry = mediator.post_untyped(pk4, A, "punch_agent", {"target": B})
+    mediator.engine_untyped(pk4, w, A, entry)
+    with pytest.raises(mediator.MediatorError, match="already"):
+        mediator.engine_untyped(pk4, w, A, entry)
+    assert w.agents[B].energy == 70
+
+
+# ---------------------------------------------------------------- what the model controls
+
+HUGE = {"target": B, "text": "x" * 400_000}   # above pk4-go's 262144-byte frame bound
+CONDITIONS = [
+    pytest.param(lambda net: mediator.open_typed(net, STRICT), mediator.typed, id="typed"),
+    pytest.param(mediator.open_untyped, mediator.pk4_only, id="pk4_only"),
+]
+
+
+@pytest.mark.parametrize("open_world, act", CONDITIONS)
+@pytest.mark.parametrize("tool, args", [("say_to_agent", HUGE), ("punch\ud800", {"target": B})],
+                         ids=["oversized", "lone-surrogate"])
+def test_a_call_that_cannot_be_posted_is_an_error_result_and_play_goes_on(
+        pk4, open_world, act, tool, args):
+    open_world(pk4)
+    w = together(A, B)
+    text, event = act(pk4, w, A, tool, args)
+    assert text.startswith("Error") and event["type"] == "tool" and not event["ok"]
+    assert w.agents[B].energy == 100 and not any(w.inbox.values())
+    text, event = act(pk4, w, A, "think_aloud", {"thought": "still here"})
+    assert event["ok"]
+
+
+class Tripwire:
+    """An agent session that fails the test on any use."""
+    def __getattr__(self, name):
+        raise AssertionError(f"the SDK was reached: {name}")
+
+
+@pytest.mark.parametrize("act", [mediator.typed, mediator.pk4_only], ids=["typed", "pk4_only"])
+def test_an_oversized_call_is_refused_before_the_sdk_and_logged_as_a_preview(act):
+    net = mediator.Pk4(None, {A: Tripwire()}, {}, None, object_id="o", tip="t")
+    text, event = act(net, World(), A, "say_to_agent", HUGE)
+    assert text.startswith("Error") and f"over {mediator.MAX_ENTRY} bytes" in text
+    assert event["type"] == "tool" and not event["ok"]
+    assert isinstance(event["args"], str) and len(event["args"]) <= 500
+    assert event["args"].endswith("...")
+
+
+@pytest.mark.parametrize("open_world, act", CONDITIONS)
+def test_a_node_refusing_the_entry_is_an_error_result(pk4, open_world, act, monkeypatch):
+    monkeypatch.setattr(mediator, "MAX_ENTRY", 10**9)   # past the check, to the node's bound
+    open_world(pk4)
+    w = together(A, B)
+    text, event = act(pk4, w, A, "say_to_agent", HUGE)
+    assert text.startswith("Error") and not event["ok"] and not any(w.inbox.values())
+    assert act(pk4, w, A, "think_aloud", {"thought": "still here"})[1]["ok"]
+
+
+def test_typed_never_runs_an_entry_twice(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = together(A, B)
+    entry = mediator.post_typed(pk4, A, "think_aloud", {"thought": 5})   # admitted, fails
+    assert not mediator.engine_typed(pk4, w, A, entry)[1]["ok"]
+    with pytest.raises(mediator.MediatorError, match="already"):
+        mediator.engine_typed(pk4, w, A, entry)
+
+
+def test_typed_an_admitted_entry_with_malformed_args_is_an_error_result(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = together(A, B)
+    at = mediator._settled(pk4.agents[A], pk4.object_id, pk4.tip, ("admitted",))
+    entry = at.propose("act", tool="think_aloud", args="{not json").post().position.entry_id
+    text, event = mediator.engine_typed(pk4, w, A, entry)
+    assert text.startswith("Error") and not event["ok"]
+
+
+@pytest.mark.parametrize("payload", [b"{not json", b"[1]", b'{"tool": 1}'])
+def test_pk4_only_a_malformed_entry_is_an_error_result(pk4, payload):
+    mediator.open_untyped(pk4)
+    w = together(A, B)
+    written = run(pk4.agents[A].raw.append(
+        parent=raw.EntryRef(pk4.object_id, pk4.tip), payload=payload))
+    text, event = mediator.engine_untyped(pk4, w, A, written.entry_id)
+    assert text.startswith("Error") and not event["ok"]
+
+
+def test_an_entry_with_no_author_is_never_run():
+    net = mediator.Pk4(None, {}, {A: None}, None, tip="t")
+    with pytest.raises(mediator.MediatorError, match="not by"):
+        mediator._check(net, A, "e", None, "t")
+
+
+def test_the_model_provider_key_never_reaches_a_node(pk4, monkeypatch):
+    sentinel = "SENTINEL-" + os.urandom(8).hex()
+    monkeypatch.setenv("XAI_API_KEY", sentinel)
+    net = mediator.start([A])
+    try:
+        shown = subprocess.run(["ps", "eww", "-ax", "-o", "command"], capture_output=True,
+                               text=True, check=True).stdout
+        nodes = [l for l in shown.splitlines() if l.split(" ", 1)[0].endswith("/pk4-node")]
+        assert nodes and not any(sentinel in l for l in nodes)
+    finally:
+        mediator.stop(net)
+    assert os.environ["XAI_API_KEY"] == sentinel

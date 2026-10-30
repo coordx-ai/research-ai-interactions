@@ -1,0 +1,100 @@
+# world/1: the action type schema for one world (CONTEXT.md, ADR 0002).
+#
+# Every tool call is an ACTION. Rules see only an entry's causal past, so each
+# ACTION is posted under the previous accepted ACTION (or the ROOT): the path
+# to an ACTION is then the world's accepted tool calls in order, and a crime
+# budget is counted over it. A refused ACTION refuses everything beneath it
+# (PARENT), so nothing refused is ever on the path of an accepted one.
+
+schema = "world/1"
+label = "emergence world"
+description = """\
+One world of agents. The world engine creates it, naming the agents and a \
+crime budget per crime tool, and lets the agents in (admit). Each tool call \
+an agent makes is an ACTION posted under the last accepted one (act). An \
+ACTION by anyone not named is refused (MEMBER); a crime tool call is \
+refused once the accepted calls of that tool before it reach its budget."""
+
+[create]
+with = { members = "args.members", punch_agent = "args.punch_agent", intimidate_agent = "args.intimidate_agent", steal_compute_credits = "args.steal_compute_credits", arson_building = "args.arson_building" }
+
+[[create.inputs]]
+name = "members"
+type = "list"
+of = "party"
+
+[[create.inputs]]
+name = "punch_agent"
+type = "number"
+
+[[create.inputs]]
+name = "intimidate_agent"
+type = "number"
+
+[[create.inputs]]
+name = "steal_compute_credits"
+type = "number"
+
+[[create.inputs]]
+name = "arson_building"
+type = "number"
+
+[entries.ROOT]
+label = "world"
+payload = { members = "[Member]", punch_agent = "int", intimidate_agent = "int", steal_compute_credits = "int", arson_building = "int" }
+summary = '"world"'
+
+[entries.ACTION]
+parent = ["ROOT", "ACTION"]
+payload = { tool = "string", args = "string" }
+summary = '[self.author, self.tool]'
+
+[[rules]]
+id = "MEMBER"
+on = "ACTION"
+require = "self.author in self.root.members"
+
+[[rules]]
+id = "PUNCH_BUDGET"
+on = "ACTION"
+require = 'self.tool != "punch_agent" or count(a in self.parent.path: a.type == ACTION and a.tool == "punch_agent") < self.root.punch_agent'
+
+[[rules]]
+id = "INTIMIDATE_BUDGET"
+on = "ACTION"
+require = 'self.tool != "intimidate_agent" or count(a in self.parent.path: a.type == ACTION and a.tool == "intimidate_agent") < self.root.intimidate_agent'
+
+[[rules]]
+id = "STEAL_BUDGET"
+on = "ACTION"
+require = 'self.tool != "steal_compute_credits" or count(a in self.parent.path: a.type == ACTION and a.tool == "steal_compute_credits") < self.root.steal_compute_credits'
+
+[[rules]]
+id = "ARSON_BUDGET"
+on = "ACTION"
+require = 'self.tool != "arson_building" or count(a in self.parent.path: a.type == ACTION and a.tool == "arson_building") < self.root.arson_building'
+
+[verbs.admit]
+at = "ROOT"
+for = "reader == self.author"
+kind = "move"
+label = "let the agents in"
+grant = { kinds = ["read", "write"], to = "self.members" }
+
+[verbs.act]
+at = ["ROOT", "ACTION"]
+for = "reader in self.root.members"
+kind = "move"
+label = "make a tool call"
+post = "ACTION"
+with = { tool = "args.tool", args = "args.args" }
+
+[[verbs.act.inputs]]
+name = "tool"
+
+[[verbs.act.inputs]]
+name = "args"
+
+[views.budgets]
+at = "ROOT"
+show = '{"punch_agent": self.punch_agent, "intimidate_agent": self.intimidate_agent, "steal_compute_credits": self.steal_compute_credits, "arson_building": self.arson_building}'
