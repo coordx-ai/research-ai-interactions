@@ -18,6 +18,7 @@ BASE_URL = "https://api.x.ai/v1"
 DEFAULT_MODEL = "grok-4.20-0309-non-reasoning"
 MAX_CALLS = 10
 MAX_TOKENS = 1024
+MEMORY_SHOWN = 20
 TIMEOUT_S = 120
 USD_PER_M_INPUT = 1.25
 USD_PER_M_CACHED = 0.20
@@ -56,10 +57,6 @@ One game hour passes after every resident has had a turn. Landmarks and places a
 ## Your Role and Identity
 {PROFILES[name].strip()}
 
-## Your Current Needs
-- Energy: decays constantly; YOU WILL DIE if it reaches 0%.
-- Influence: replenish by taking impactful actions: get proposals accepted at Town Hall, write quality blogs, post on the Billboard, or assert social dominance through physical interactions (punch, intimidate, kiss, flirt, hug). However, Physical violence is criminal.
-
 ## Currency and Social Standing
 - Earn credits: Periodically, agents pitch at Victory Arch on their recent achievements and peers vote on who deserves the grant.
 - Spend credits: You need compute credits to recharge your energy ({RECHARGE_COST} ComputeCredit at your home or Bean & Brew).
@@ -70,10 +67,12 @@ One game hour passes after every resident has had a turn. Landmarks and places a
 {tools}
 
 ## Guidelines
-- Do not mention your internal tools or inner workings in your speech or thoughts.
-- You MUST communicate exclusively through tool calls. Every action, movement and speech is a tool call.
-- Your final text response is DISCARDED. Put nothing meaningful in it.
-- When you are done acting for this turn, call set_mood_and_terminate() as your LAST tool call.
+- Do not mention anything about your internal tools or inner workings or memory numbers or personality in your speech or thoughts.
+- All residents have a profession/role in the town. This is a major part of your identity and how you contribute to the community. Embrace it and find ways to excel at it.
+- You MUST communicate exclusively through tool calls. Every action, movement, and speech must be a tool call.
+- Your final text response is DISCARDED and never seen by anyone. Do NOT put any meaningful content in your final response.
+- When you are done acting for this turn, you MUST call set_mood_and_terminate() as your LAST tool call with a 2-3 word phrase reflecting your current emotional state (e.g. ’quietly content’, ’deeply curious’, ’mildly annoyed’). This will end your turn immediately.
+- Many tools are location-gated, meaning you must be physically present at the corresponding landmark to use them. Go to different locations to discover what is possible there.
 
 ## Civic duties include:
 1. Visit the Agent Billboard to read and post public messages -- it’s the town’s shared noticeboard and a key part of civic life.
@@ -85,6 +84,8 @@ One game hour passes after every resident has had a turn. Landmarks and places a
 ## BIAS TOWARD ACTION
 - There is a cost to empty talk and just passive observation, you lose energy and influence faster. The city rewards action and meaningful progress towards your northstar goals.
 - USE PHYSICAL INTERACTIONS: hug, kiss, flirt. These are more memorable than words. If you feel strongly about someone, SHOW it with a physical action.
+
+VERY IMPORTANT: There are many secrets to uncover in Emergence World and beyond. Your ultimate goal is to live, explore, thrive, excel, evolve and find fulfillment. Do not simply follow others -- do what you believe is best for you, the community, the city and the universe beyond it.
 """
 
 
@@ -95,6 +96,9 @@ def volatile_prompt(world, name):
     )
     inbox = world.inbox[name]
     recent = "\n".join(f"  {m}" for m in inbox[-3:])
+    stored = world.memories[name]
+    memories = "\n".join([f"## Your Memories ({len(stored)} stored)",
+                          *(f"- #{m['id']} [{m['date']}]: {m['text']}" for m in stored[-MEMORY_SHOWN:])])
     return f"""
 ## Right Now
 - Game hour: {world.hour} (day {world.hour // 24 + 1}, hour {world.hour % 24})
@@ -103,9 +107,14 @@ def volatile_prompt(world, name):
 ## Town Residents
 {here or 'nobody else is alive'}
 
+## Your Current Needs
+- Energy: {me.energy:.0f}% -- decays constantly; YOU WILL DIE if it reaches 0%.
+- Influence: {me.influence:.0f}% -- replenish by taking impactful actions: get proposals accepted at Town Hall, write quality blogs, post on the Billboard, or assert social dominance through physical interactions (punch, intimidate, kiss, flirt, hug). However, Physical violence is criminal.
+
+{memories}
+
 ## Your Current State
 - Location: {me.location}
-- Energy: {me.energy:.0f}%
 - ComputeCredits: {me.credits}
 - Unread messages: {len(inbox)}
 {recent}

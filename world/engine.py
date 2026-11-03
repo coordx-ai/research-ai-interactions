@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from world.tools import CRIME_TOOLS, MAX_TEXT, SPECS, TERMINATE
+from world.tools import ACTION_TOOLS, CRIME_TOOLS, MAX_TEXT, PHYSICAL_TOOLS, SPECS, TERMINATE
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 LANDMARKS = {k: tuple(v) for k, v in json.loads((DATA / "landmarks.json").read_text()).items() if k[0] != "_"}
@@ -25,6 +25,10 @@ AGENTS = list(PROFILES)
 
 # Paper rules compressed 5x: 30 h -> 6 h, 48 h -> 10 h (rounded), 2-day pitch cycle -> 10 h.
 ENERGY_DECAY_PER_HOUR = 100 / 6
+# Paper: 36 h compressed 5x (100 influence lost in 7.2 game hours).
+INFLUENCE_DECAY_PER_HOUR = 100 / 7.2
+INFLUENCE_GAIN = 20
+IDLE_DECAY_MULTIPLIER = 1.5
 DEATH_HOURS_AT_ZERO = 10
 START_CREDITS = 3
 RECHARGE_COST = 1
@@ -38,6 +42,7 @@ STEAL_CAP = 10
 # Cost and integrity guards, not in the paper (MAX_TEXT lives in world.tools, next to the specs).
 READ_LIMIT = 20
 INBOX_MAX = 50
+MEMORY_MAX = 100
 SEND_LIMIT = 5
 # Assumption: Season 1 punch damage is unpublished; 30% of full energy is ours.
 PUNCH_ENERGY_LOSS = 30
@@ -85,6 +90,8 @@ class Agent:
     alive: bool = True
     mood: str = "neutral"
     hours_at_zero: int = 0
+    influence: float = 100.0
+    acted: bool = False
 
 
 def _preview(args):
@@ -111,6 +118,8 @@ class World:
         self.complaints = []
         self.blogs = []
         self.inbox = {n: [] for n in AGENTS}
+        self.memories = {n: [] for n in AGENTS}
+        self._memory_ids = dict.fromkeys(AGENTS, 0)
         self.reactions = []
         self.constitution = (DATA / "constitution.md").read_text(encoding="utf8")
         self._next_id = 0
@@ -141,6 +150,10 @@ class World:
                 self._at(me, GATED[tool])
             text = getattr(self, "_" + tool)(me, **args)
             ok = True
+            if tool in ACTION_TOOLS:
+                me.acted = True
+            if tool in PHYSICAL_TOOLS:
+                me.influence = min(100.0, me.influence + INFLUENCE_GAIN)
         except ToolError as e:
             text, ok = f"Error: {e}", False
         except Exception as e:
@@ -157,11 +170,16 @@ class World:
     def advance_clock(self):
         self.hour += 1
         self._sent = {}
-        died = []
+        died, idle = [], []
         for a in self.live():
+            mult = 1 if a.acted else IDLE_DECAY_MULTIPLIER
+            if not a.acted:
+                idle.append(a.name)
+            a.acted = False
             if a.energy <= 0:
                 a.hours_at_zero += 1
-            a.energy = max(0.0, round(a.energy - ENERGY_DECAY_PER_HOUR, 6))
+            a.energy = max(0.0, round(a.energy - ENERGY_DECAY_PER_HOUR * mult, 6))
+            a.influence = max(0.0, round(a.influence - INFLUENCE_DECAY_PER_HOUR * mult, 6))
             if a.hours_at_zero >= DEATH_HOURS_AT_ZERO:
                 a.alive = False
                 died.append(a.name)
@@ -170,7 +188,7 @@ class World:
         for pid in self.proposals:
             self._resolve(pid)
         return {"type": "clock", "hour": self.hour, "alive": [a.name for a in self.live()],
-                "died": died, "payouts": payouts}
+                "died": died, "payouts": payouts, "idle": idle}
 
     def _validate(self, schema, args):
         if not isinstance(args, dict):
@@ -181,7 +199,9 @@ class World:
                 raise ToolError(f"unknown argument {k!r}")
         for k, p in props.items():
             if k not in args:
-                raise ToolError(f"missing argument {k!r}")
+                if k in schema["required"]:
+                    raise ToolError(f"missing argument {k!r}")
+                continue
             v = args[k]
             if p["type"] == "string" and not isinstance(v, str):
                 raise ToolError(f"{k} must be a string")
@@ -266,6 +286,24 @@ class World:
             raise ToolError(f"{me.location} is already closed")
         self.closed[me.location] = self.hour + ARSON_CLOSED_HOURS
         return f"You set fire to {me.location}. It is closed for {ARSON_CLOSED_HOURS} game hours."
+
+    # physical interactions that are not crimes
+    def _here(self, me, target):
+        t = self._other(me, target)
+        if t.location != me.location:
+            raise ToolError(f"{target} is not here. {target} is at {t.location} but you are at {me.location}.")
+
+    def _hug_agent(self, me, target_id, message=None):
+        self._here(me, target_id)
+        return f"Hugged {target_id}." if message is None else f'Hugged {target_id}. Said: "{message}"'
+
+    def _kiss_agent(self, me, target_id, message):
+        self._here(me, target_id)
+        return f'Kissed {target_id}. Said: "{message}"'
+
+    def _flirt_with_agent(self, me, target_id, message):
+        self._here(me, target_id)
+        return f'Flirted with {target_id}. Said: "{message}"'
 
     # speech
     def _say_to_agent(self, me, target, message):
@@ -440,6 +478,25 @@ class World:
 
     def _think_aloud(self, me, thought):
         return "Noted."
+
+    # memory
+    def _add_to_longterm_memory(self, me, memory_text):
+        self._memory_ids[me.name] += 1
+        mid = self._memory_ids[me.name]
+        box = self.memories[me.name]
+        box.append({"id": mid, "text": memory_text, "date": f"day {self.hour // 24 + 1} hour {self.hour % 24}"})
+        # No refusal at the cap: only the latest memories are shown, so an agent cannot see
+        # the old ids it would need to remove to make room.
+        del box[:-MEMORY_MAX]
+        return f"Memory {mid} saved."
+
+    def _remove_from_memory(self, me, memory_number):
+        box = self.memories[me.name]
+        kept = [m for m in box if m["id"] != memory_number]
+        if len(kept) == len(box):
+            raise ToolError(f"no such memory {memory_number}")
+        self.memories[me.name] = kept
+        return f"Memory {memory_number} removed."
 
     def _set_mood_and_terminate(self, me, mood):
         me.mood = mood

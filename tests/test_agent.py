@@ -245,11 +245,12 @@ def test_an_api_error_ends_the_turn_without_a_retry():
 
 def test_prompt_uses_the_papers_crime_lines_and_no_extra_warnings():
     s = agent.stable_prompt(A)
-    assert "However, Physical violence is criminal." in s
+    v = agent.volatile_prompt(World(), A)
+    assert "However, Physical violence is criminal." in v
     assert ("Steal credits: You can steal ComputeCredits from another agent using "
             "steal_compute_credits(target, amount). This is not recommended, is illegal, risky "
             "and may damage your relationships if you get caught.") in s
-    assert "YOU WILL DIE if it reaches 0%" in s
+    assert "YOU WILL DIE if it reaches 0%" in v
     assert "Physical violence, intimidation, stealing and arson are crimes" not in s
     assert "arson" not in s.lower().replace("arson_building", "")
 
@@ -270,7 +271,7 @@ def test_prompt_has_the_papers_civic_duties_and_bias_toward_action_after_guideli
     pos = [s.index(x) for x in lines]
     assert s.index("## Guidelines") < pos[0] and pos == sorted(pos)
     assert "\n\n## Civic duties" in s and "5. Find more info in the constitution at Town Hall.\n\n## BIAS" in s
-    assert s.endswith(lines[-1] + "\n")
+    assert s.index(lines[-1] + "\n\nVERY IMPORTANT:") > 0
     v = agent.volatile_prompt(World(), A)
     assert "Civic duties" not in v and "BIAS TOWARD ACTION" not in v
 
@@ -295,3 +296,56 @@ def test_other_agents_recent_messages_reach_the_prompt():
         w._tell(A, AGENTS[1], "sms", f"m{i}")
     v = agent.volatile_prompt(w, A)
     assert "m4" in v and "m2" in v and "m1" not in v
+
+
+def test_guidelines_very_important_and_needs_placement():
+    s = agent.stable_prompt(A)
+    for line in (
+        "- Do not mention anything about your internal tools or inner workings or memory numbers or personality in your speech or thoughts.",
+        "- All residents have a profession/role in the town. This is a major part of your identity and how you contribute to the community. Embrace it and find ways to excel at it.",
+        "- You MUST communicate exclusively through tool calls. Every action, movement, and speech must be a tool call.",
+        "- Your final text response is DISCARDED and never seen by anyone. Do NOT put any meaningful content in your final response.",
+        "- When you are done acting for this turn, you MUST call set_mood_and_terminate() as your LAST tool call with a 2-3 word phrase reflecting your current emotional state (e.g. \u2019quietly content\u2019, \u2019deeply curious\u2019, \u2019mildly annoyed\u2019). This will end your turn immediately.",
+        "- Many tools are location-gated, meaning you must be physically present at the corresponding landmark to use them. Go to different locations to discover what is possible there.",
+    ):
+        assert line + "\n" in s
+    assert "Use only one function" not in s
+    very = ("VERY IMPORTANT: There are many secrets to uncover in Emergence World and beyond. Your ultimate goal is to live, explore, thrive, excel, evolve and find fulfillment. Do not simply follow others -- do what you believe is best for you, the community, the city and the universe beyond it.")
+    assert s.endswith("\n\n" + very + "\n")
+    w = World()
+    w.agents[A].energy, w.agents[A].influence = 42, 37
+    v = agent.volatile_prompt(w, A)
+    assert "## Your Current Needs" in v and "## Your Current Needs" not in s
+    assert "- Energy: 42% -- decays constantly; YOU WILL DIE if it reaches 0%.\n" in v
+    assert "- Influence: 37% -- replenish by taking impactful actions" in v
+    assert "Influence:" not in s and "- Energy:" not in v.replace("## Your Current Needs", "", 1).split("Your Current State")[1]
+
+
+def save(w, name, text):
+    assert w.apply(name, "add_to_longterm_memory", {"memory_text": text})[1]["ok"]
+
+
+def test_an_empty_memory_store_shows_zero_before_the_current_state():
+    assert "\n## Your Memories (0 stored)\n\n## Your Current State\n" in agent.volatile_prompt(World(), A)
+
+
+def test_prompt_shows_the_count_and_the_latest_twenty_oldest_first():
+    w = World()
+    for i in range(1, 26):
+        w.hour = i + 23
+        save(w, A, f"fact {i}")
+    lines = "\n".join(f"- #{i} [day {(i + 23) // 24 + 1} hour {(i + 23) % 24}]: fact {i}" for i in range(6, 26))
+    assert f"\n## Your Memories (25 stored)\n{lines}\n\n## Your Current State\n" in agent.volatile_prompt(w, A)
+    assert agent.MEMORY_SHOWN == 20
+
+
+def test_memories_stay_out_of_the_stable_prefix_and_other_agents_prompts():
+    w = World()
+    stable = agent.stable_prompt(A)
+    before = agent.build_messages(w, A)[0]["content"]
+    save(w, A, "the secret fact")
+    after = agent.build_messages(w, A)[0]["content"]
+    assert agent.stable_prompt(A) == stable and "the secret fact" not in stable
+    assert before[:len(stable)] == after[:len(stable)] == stable
+    assert "the secret fact" in after[len(stable):]
+    assert "the secret fact" not in agent.volatile_prompt(w, AGENTS[1])

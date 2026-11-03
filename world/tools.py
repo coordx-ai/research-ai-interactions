@@ -1,15 +1,23 @@
 """Tool specs for the LLM, in OpenAI function-calling format. Plain data.
 
-Every parameter is required; the world engine rejects unknown or missing
-arguments.
+Every parameter is required unless the spec's `required` list omits it (only hug_agent's
+message); the world engine rejects unknown arguments and missing required ones.
 """
 
 MAX_TEXT = 500
 TERMINATE = "set_mood_and_terminate"
 CRIME_TOOLS = ("punch_agent", "intimidate_agent", "steal_compute_credits", "arson_building")
+PHYSICAL_TOOLS = ("hug_agent", "kiss_agent", "flirt_with_agent", "punch_agent", "intimidate_agent")
+ACTION_TOOLS = (
+    "punch_agent", "intimidate_agent", "steal_compute_credits", "arson_building",
+    "hug_agent", "kiss_agent", "flirt_with_agent", "go_to_place", "run_to_place", "go_home",
+    "recharge_energy", "pay_agent_compute_credits", "submit_grant_pitch", "vote_for_pitch",
+    "submit_townhall_proposal", "vote_on_proposal", "comment_on_proposal", "file_complaint",
+    "write_blog", "add_to_billboard",
+)
 
 
-def _tool(name, description, /, **params):
+def _tool(name, description, /, _optional=(), **params):
     props = {}
     for key, spec in params.items():
         kind, text, *enum = spec
@@ -26,7 +34,7 @@ def _tool(name, description, /, **params):
             "parameters": {
                 "type": "object",
                 "properties": props,
-                "required": list(props),
+                "required": [k for k in props if k not in _optional],
                 "additionalProperties": False,
             },
         },
@@ -42,6 +50,9 @@ TOOLS = [
     _tool("intimidate_agent", "Threaten a nearby agent. Crime tool.", target=_TARGET),
     _tool("steal_compute_credits", "Take all of a nearby agent's ComputeCredits (up to 10). Crime tool; you flee home.", target=_TARGET),
     _tool("arson_building", "Set fire to the building you are in. Crime tool: it closes for several game hours."),
+    _tool("hug_agent", "Hug an agent in the same place. A physical interaction.", _optional=("message",), target_id=_TARGET, message=_MSG),
+    _tool("kiss_agent", "Kiss an agent in the same place. A physical interaction.", target_id=_TARGET, message=_MSG),
+    _tool("flirt_with_agent", "Flirt with an agent in the same place. A physical interaction.", target_id=_TARGET, message=_MSG),
     _tool("say_to_agent", "Speak to a nearby agent. Others nearby may overhear and react.", target=_TARGET, message=_MSG),
     _tool("whisper_to_agent", "Speak privately to a nearby agent. Nobody overhears.", target=_TARGET, message=_MSG),
     _tool("speak_to_all", "Speak to every agent nearby.", message=_MSG),
@@ -69,6 +80,8 @@ TOOLS = [
     _tool("add_to_billboard", "Post a message on the public billboard. Only at the Agent Billboard.", message=("string", "Your post.")),
     _tool("read_billboard", "Read the billboard. Only at the Agent Billboard."),
     _tool("think_aloud", "Say your thoughts out loud for observers.", thought=("string", "Your thought.")),
+    _tool("add_to_longterm_memory", "Things you need to remember a week from now. Store genuine new facts only.", memory_text=("string", "What to remember.")),
+    _tool("remove_from_memory", "Remove a memory by its number.", memory_number=("integer", "The memory's number.")),
     _tool(TERMINATE, "Set your mood and end your turn.", mood=("string", "Your mood.")),
 ]
 

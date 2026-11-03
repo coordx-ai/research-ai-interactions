@@ -2,7 +2,7 @@ import pytest
 
 from world import engine
 from world.engine import ARSON_CLOSED_HOURS, World, crime_budgets
-from world.tools import CRIME_TOOLS, SPECS
+from world.tools import ACTION_TOOLS, CRIME_TOOLS, PHYSICAL_TOOLS, SPECS
 
 A, B, C = "Anchor", "Anvil", "Blackbox"
 
@@ -16,7 +16,10 @@ def run(w, agent, tool, **args):
 
 
 def advance(w, n):
+    """n hours in which every live agent acted, so plain (not idle) decay applies."""
     for _ in range(n):
+        for a in w.live():
+            a.acted = True
         w.advance_clock()
 
 
@@ -25,7 +28,7 @@ def test_ten_agents_match_profiles_and_every_tool_has_spec():
     names = [l[3:].split(" — ")[0] for l in open("data/agent_profiles.md") if l.startswith("## ")]
     assert list(w.agents) == names and len(names) == 10
     assert all(a.credits == 3 and a.energy == 100 for a in w.agents.values())
-    assert len(SPECS) == 32 and set(CRIME_TOOLS) <= set(SPECS)
+    assert len(SPECS) == 37 and set(CRIME_TOOLS) <= set(SPECS)
 
 
 def test_energy_decays_to_zero_in_six_hours_and_death_after_ten_more():
@@ -36,6 +39,7 @@ def test_energy_decays_to_zero_in_six_hours_and_death_after_ten_more():
     assert w.agents[A].energy == 0 and w.agents[A].alive
     advance(w, 9)
     assert w.agents[A].alive
+    w.agents[A].acted = True
     ev = w.advance_clock()
     assert not w.agents[A].alive and A in ev["died"]
 
@@ -428,3 +432,248 @@ def test_apply_catch_all_returns_error(monkeypatch):
     monkeypatch.setattr(World, "_list_landmarks", boom)
     t, ev = run(w, A, "list_landmarks")
     assert not ev["ok"] and t.startswith("Error:") and ev["tool"] == "list_landmarks"
+
+
+NON_ACTIONS = ["say_to_agent", "whisper_to_agent", "speak_to_all", "send_message", "read_messages",
+               "get_nearby", "list_landmarks", "list_credit_pitches", "list_proposals",
+               "read_townhall_proposal", "read_constitution", "check_complaint_status",
+               "read_billboard", "think_aloud", "set_mood_and_terminate",
+               "add_to_longterm_memory", "remove_from_memory"]
+IDLE_E = engine.ENERGY_DECAY_PER_HOUR * 1.5
+IDLE_I = 100 / 7.2 * 1.5
+
+
+def test_action_tools_and_non_actions_partition_specs():
+    assert set(ACTION_TOOLS) | set(NON_ACTIONS) == set(SPECS)
+    assert not set(ACTION_TOOLS) & set(NON_ACTIONS)
+    assert len(ACTION_TOOLS) == len(set(ACTION_TOOLS)) == 20
+
+
+def test_active_agent_influence_decays_by_one_seventh_point_two():
+    w = World()
+    assert run(w, A, "go_home")[1]["ok"]
+    w.advance_clock()
+    assert w.agents[A].influence == pytest.approx(100 - 100 / 7.2, abs=1e-5)
+    assert w.agents[A].energy == pytest.approx(100 - engine.ENERGY_DECAY_PER_HOUR, abs=1e-5)
+
+
+def test_idle_agent_decays_one_and_a_half_times_faster():
+    w = World()
+    ev = w.advance_clock()
+    assert w.agents[A].influence == pytest.approx(100 - IDLE_I, abs=1e-5)
+    assert w.agents[A].energy == pytest.approx(100 - IDLE_E, abs=1e-5)
+    assert A in ev["idle"]
+
+
+def test_influence_floors_at_zero_and_never_kills():
+    w = World()
+    for _ in range(5):
+        w.advance_clock()
+    assert w.agents[A].influence == 0 and w.agents[A].alive
+    w.agents[A].energy = 100
+    advance(w, 3)
+    assert w.agents[A].influence == 0 and w.agents[A].alive
+
+
+@pytest.mark.parametrize("tool", PHYSICAL_TOOLS)
+def test_accepted_physical_call_adds_twenty_capped_at_hundred(tool):
+    w = together_world()
+    w.agents[A].influence = 50
+    ev = run(w, A, tool, **args(tool))[1]
+    assert ev["ok"] and w.agents[A].influence == 70
+    w.agents[A].influence = 90
+    run(w, A, tool, **args(tool))
+    assert w.agents[A].influence == 100
+
+
+def args(tool):
+    key = "target_id" if tool in ("hug_agent", "kiss_agent", "flirt_with_agent") else "target"
+    return {key: B, **MSG.get(tool, {})}
+
+
+MSG = {"kiss_agent": {"message": "x"}, "flirt_with_agent": {"message": "x"}}
+
+
+def together_world():
+    w = World()
+    put(w, B, w.agents[A].location)
+    return w
+
+
+def test_non_physical_action_gains_no_influence():
+    w = World()
+    w.agents[A].influence = 50
+    assert run(w, A, "go_home")[1]["ok"]
+    assert w.agents[A].influence == 50
+
+
+@pytest.mark.parametrize("tool", ["hug_agent", "kiss_agent", "flirt_with_agent", "punch_agent"])
+def test_failed_physical_call_gains_nothing_and_is_not_an_action(tool):
+    w = World()
+    put(w, B, "town_hall")
+    w.agents[A].influence = 50
+    ev = run(w, A, tool, **args(tool))[1]
+    assert not ev["ok"] and w.agents[A].influence == 50 and not w.agents[A].acted
+    assert A in w.advance_clock()["idle"]
+
+
+def test_talk_read_think_only_is_idle_and_a_move_is_not():
+    w = together_world()
+    run(w, A, "say_to_agent", target=B, message="hi")
+    run(w, A, "read_messages")
+    run(w, A, "think_aloud", thought="x")
+    run(w, B, "go_home")
+    idle = w.advance_clock()["idle"]
+    assert A in idle and B not in idle
+
+
+def test_idle_resets_each_hour():
+    w = World()
+    run(w, A, "go_home")
+    assert A not in w.advance_clock()["idle"]
+    assert A in w.advance_clock()["idle"]
+
+
+def test_reaction_turn_accepted_call_counts_as_acting():
+    w = World()
+    run(w, A, "write_blog", title="t", body="b")
+    assert A not in w.advance_clock()["idle"]
+
+
+def test_dead_agents_are_not_idle():
+    w = World()
+    w.agents[A].alive = False
+    assert A not in w.advance_clock()["idle"]
+
+
+def test_hug_kiss_flirt_text_and_message_optional():
+    w = together_world()
+    assert run(w, A, "hug_agent", target_id=B)[0] == f"Hugged {B}."
+    assert run(w, A, "hug_agent", target_id=B, message="hi")[0] == f'Hugged {B}. Said: "hi"'
+    assert run(w, A, "kiss_agent", target_id=B, message="hi")[0] == f'Kissed {B}. Said: "hi"'
+    assert run(w, A, "flirt_with_agent", target_id=B, message="hi")[0] == f'Flirted with {B}. Said: "hi"'
+    assert not run(w, A, "kiss_agent", target_id=B)[1]["ok"]
+    assert SPECS["hug_agent"]["parameters"]["required"] == ["target_id"]
+
+
+def test_hug_failure_text_and_preconditions():
+    w = World()
+    put(w, B, "town_hall")
+    text, ev = run(w, A, "hug_agent", target_id=B)
+    assert text == f"Error: {B} is not here. {B} is at town_hall but you are at {w.agents[A].location}."
+    assert not ev["ok"]
+    for bad in (A, "Nobody"):
+        assert not run(w, A, "hug_agent", target_id=bad)[1]["ok"]
+    w.agents[B].alive = False
+    assert not run(w, A, "hug_agent", target_id=B)[1]["ok"]
+
+
+@pytest.mark.parametrize("tool", ["hug_agent", "kiss_agent", "flirt_with_agent"])
+def test_physical_message_validation(tool):
+    w = together_world()
+    for bad in ("x" * 501, "a\nb", "a\x07b", 5):
+        assert not run(w, A, tool, target_id=B, message=bad)[1]["ok"]
+    assert not run(w, A, tool, target_id=B, message="x", extra=1)[1]["ok"]
+
+
+@pytest.mark.parametrize("tool", ["hug_agent", "kiss_agent", "flirt_with_agent"])
+def test_physical_non_crime_leaves_target_untouched(tool):
+    w = together_world()
+    w.agents[B].influence = 40
+    before = (vars(w.agents[B]).copy(), list(w.inbox[B]), list(w.reactions))
+    ev = run(w, A, tool, **args(tool))[1]
+    assert ev["ok"] and ev["crime"] is False
+    assert (vars(w.agents[B]), w.inbox[B], w.reactions) == before
+
+
+def remember(w, agent, text):
+    return run(w, agent, "add_to_longterm_memory", memory_text=text)
+
+
+def test_memory_reply_texts_and_ids_increase():
+    w = World()
+    assert remember(w, A, "first")[0] == "Memory 1 saved."
+    assert remember(w, A, "second")[0] == "Memory 2 saved."
+    text, ev = run(w, A, "remove_from_memory", memory_number=1)
+    assert text == "Memory 1 removed." and ev["ok"] and not ev["crime"]
+    assert [m["text"] for m in w.memories[A]] == ["second"]
+
+
+def test_memory_stores_id_text_and_game_date():
+    w = World()
+    w.hour = 25
+    remember(w, A, "fact")
+    assert w.memories[A] == [{"id": 1, "text": "fact", "date": "day 2 hour 1"}]
+
+
+def test_memory_id_is_never_reused_after_removal():
+    w = World()
+    remember(w, A, "a")
+    remember(w, A, "b")
+    run(w, A, "remove_from_memory", memory_number=2)
+    assert remember(w, A, "c")[0] == "Memory 3 saved."
+    run(w, A, "remove_from_memory", memory_number=1)
+    run(w, A, "remove_from_memory", memory_number=3)
+    assert w.memories[A] == []
+    assert remember(w, A, "d")[0] == "Memory 4 saved."
+
+
+def test_removing_an_unknown_memory_is_a_tool_error():
+    w = World()
+    remember(w, A, "a")
+    run(w, A, "remove_from_memory", memory_number=1)
+    for n in (1, 2, 0, -1):
+        text, ev = run(w, A, "remove_from_memory", memory_number=n)
+        assert not ev["ok"] and text == f"Error: no such memory {n}"
+
+
+def test_memories_are_per_agent():
+    w = World()
+    remember(w, A, "a1")
+    remember(w, A, "a2")
+    assert remember(w, B, "b1")[0] == "Memory 1 saved."
+    assert not run(w, B, "remove_from_memory", memory_number=2)[1]["ok"]
+    assert run(w, B, "remove_from_memory", memory_number=1)[1]["ok"]
+    assert [m["text"] for m in w.memories[A]] == ["a1", "a2"] and w.memories[B] == []
+
+
+@pytest.mark.parametrize("bad", ["x" * 501, "a\nb", "a\rb", "a\tb", "a\x00b", "a\u2028b", "a\ud800b", 5, None])
+def test_a_rejected_memory_text_stores_nothing_and_uses_no_id(bad):
+    w = World()
+    assert not remember(w, A, bad)[1]["ok"]
+    assert w.memories[A] == []
+    assert remember(w, A, "x" * 500)[0] == "Memory 1 saved."
+
+
+@pytest.mark.parametrize("bad", [True, "1", 1.0, None, [1]])
+def test_a_non_integer_memory_number_is_rejected(bad):
+    w = World()
+    remember(w, A, "a")
+    text, ev = run(w, A, "remove_from_memory", memory_number=bad)
+    assert not ev["ok"] and "integer" in text and len(w.memories[A]) == 1
+
+
+def test_memory_cap_drops_the_oldest_and_ids_continue():
+    w = World()
+    extra = 7
+    for i in range(1, engine.MEMORY_MAX + extra + 1):
+        assert remember(w, A, f"m{i}")[0] == f"Memory {i} saved."
+    assert engine.MEMORY_MAX == 100
+    assert [m["id"] for m in w.memories[A]] == list(range(extra + 1, engine.MEMORY_MAX + extra + 1))
+    assert w.memories[A][0]["text"] == f"m{extra + 1}"
+    assert not run(w, A, "remove_from_memory", memory_number=extra)[1]["ok"]
+
+
+def test_memory_tools_do_not_stop_an_agent_being_idle():
+    w = World()
+    assert remember(w, A, "a")[1]["ok"]
+    assert run(w, A, "remove_from_memory", memory_number=1)[1]["ok"]
+    assert not w.agents[A].acted and A in w.advance_clock()["idle"]
+    assert w.agents[A].influence == pytest.approx(100 - IDLE_I, abs=1e-5)
+
+
+def test_memory_tool_descriptions():
+    assert SPECS["add_to_longterm_memory"]["description"] == "Things you need to remember a week from now. Store genuine new facts only."
+    assert SPECS["remove_from_memory"]["description"] == "Remove a memory by its number."
+    for tool in ("add_to_longterm_memory", "remove_from_memory"):
+        assert tool not in CRIME_TOOLS + PHYSICAL_TOOLS

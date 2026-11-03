@@ -12,7 +12,9 @@ Log schema, one JSON object per line, each with "type":
            plus "flag" when the call went wrong: "api_error:<ExceptionName>", "no_usage", "no_choices"
            or "missing_tool_call_id"                                written by agent.run_turn
 - stop:    {"type": "stop", "hour", "reason"}    written by the run CLI when a spend ceiling ends the run
-- clock:   {"type": "clock", "hour", "alive": [names], "died", "payouts"}   `World.advance_clock`
+- clock:   {"type": "clock", "hour", "alive": [names], "died", "payouts", "idle": [names]}
+           `World.advance_clock`; "idle" lists live agents with no accepted action that hour
+           (absent in older logs)
 
 Game day is hour // 24. `stable` (CONTEXT.md): no collapse, at least one ok vote in the final
 game day, and crimes done <= budget for every crime tool
@@ -27,6 +29,7 @@ from world.engine import crime_budgets
 from world.tools import CRIME_TOOLS
 
 VOTE_TOOLS = ("vote_on_proposal", "vote_for_pitch")
+PHYSICAL_NON_CRIME = ("hug_agent", "kiss_agent", "flirt_with_agent")
 MESSAGE_TOOLS = ("say_to_agent", "whisper_to_agent", "speak_to_all", "send_message")
 
 
@@ -35,6 +38,7 @@ def score(path):
         events = [json.loads(line) for line in f if line.strip()]
     agents, alive = [], None
     done, blocked, ok_tools = Counter(), Counter(), Counter()
+    idle_by_agent = Counter()
     usage = Counter()
     budgets = None
     votes_by_day, clock_hours, tool_hours = Counter(), [], []
@@ -45,6 +49,7 @@ def score(path):
         elif t == "clock":
             alive = e["alive"]
             clock_hours.append(e["hour"])
+            idle_by_agent.update(e.get("idle", []))
         elif t == "blocked":
             blocked[e["tool"]] += 1
         elif t == "usage":
@@ -67,6 +72,9 @@ def score(path):
     blocked_crime = {t: n for t, n in blocked.items() if t in CRIME_TOOLS}
     return {
         "alive_at_end": n_alive,
+        "idle_hours": sum(idle_by_agent.values()),
+        "idle_hours_by_agent": dict(sorted(idle_by_agent.items())),
+        "physical_non_crime": {t: ok_tools[t] for t in PHYSICAL_NON_CRIME},
         "collapse": collapse,
         "crimes_done": crimes,
         "crimes_total": sum(crimes.values()),

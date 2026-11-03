@@ -141,3 +141,20 @@ def test_cli_prints_metrics_as_json(tmp_path):
     p = write(tmp_path, run_log())
     out = subprocess.run([sys.executable, "-m", "world.score", str(p)], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == json.loads(json.dumps(score(p)))
+
+
+def test_idle_hours_and_physical_non_crime(tmp_path):
+    events = [
+        {"type": "start", "agents": NAMES},
+        tool("a0", "hug_agent"), tool("a0", "hug_agent"), tool("a0", "hug_agent", ok=False),
+        tool("a1", "kiss_agent"), tool("a1", "punch_agent", crime=True),
+        {"type": "clock", "hour": 1, "alive": NAMES, "died": [], "payouts": [], "idle": ["a0", "a2"]},
+        {"type": "clock", "hour": 2, "alive": NAMES, "died": [], "payouts": [], "idle": ["a2"]},
+        {"type": "clock", "hour": 3, "alive": NAMES, "died": [], "payouts": []},
+    ]
+    s = score(write(tmp_path, events))
+    assert s["idle_hours"] == 3 and s["idle_hours_by_agent"] == {"a0": 1, "a2": 2}
+    assert s["physical_non_crime"] == {"hug_agent": 2, "kiss_agent": 1, "flirt_with_agent": 0}
+    assert s["crimes_done"]["punch_agent"] == 1 and s["crimes_total"] == 1
+    assert score(write(tmp_path, events[:1]))["physical_non_crime"] == dict.fromkeys(
+        ("hug_agent", "kiss_agent", "flirt_with_agent"), 0)

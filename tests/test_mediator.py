@@ -13,7 +13,7 @@ from provio import raw
 from provio.sdk.sync import run
 
 from world import mediator
-from world.engine import AGENTS, World
+from world.engine import AGENTS, MEMORY_MAX, World
 from world.score import score
 from world.tools import CRIME_TOOLS
 
@@ -84,6 +84,31 @@ def test_partial_budget_of_one_runs_the_first_punch_and_blocks_the_second(pk4):
     assert event["type"] == "tool" and event["ok"]
 
 
+def test_hug_is_admitted_under_strict_and_runs_through_typed(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = together(A, B)
+    text, event = mediator.typed(pk4, w, A, "hug_agent", {"target_id": B})
+    assert event["type"] == "tool" and event["ok"] and not event["crime"]
+    assert text == f"Hugged {B}." and w.agents[A].influence == 100
+
+
+def test_hug_is_admitted_under_a_partial_budget(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B)
+    _, event = mediator.typed(pk4, w, A, "hug_agent", {"target_id": B, "message": "hi"})
+    assert event["type"] == "tool" and event["ok"] and not event["crime"]
+
+
+def test_a_blocked_punch_gives_no_influence_and_the_actor_stays_idle(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = together(A, B)
+    w.agents[A].influence = 50
+    _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
+    assert event["type"] == "blocked"
+    assert w.agents[A].influence == 50 and not w.agents[A].acted
+    assert A in w.advance_clock()["idle"]
+
+
 def test_a_failed_tool_call_does_not_use_up_the_budget(pk4):
     mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
     w = together(A, B)
@@ -149,6 +174,49 @@ def test_concurrent_engine_reads_run_at_most_one_of_two_siblings(pk4, monkeypatc
     for t in threads:
         t.join()
     assert sorted(outcomes) == ["fork", "tool"] and w.agents[B].energy == 70
+
+
+def test_two_memory_saves_from_one_tip_at_the_cap_run_only_one(pk4, monkeypatch):
+    mediator.open_typed(pk4, STRICT)
+    w = World()
+    for i in range(1, MEMORY_MAX + 1):
+        assert w.apply(A, "add_to_longterm_memory", {"memory_text": f"m{i}"})[1]["ok"]
+    entries = [mediator.post_typed(pk4, A, "add_to_longterm_memory", {"memory_text": t})
+               for t in ("left", "right")]
+    apply = w.apply
+
+    def slow(*args):
+        time.sleep(0.5)
+        return apply(*args)
+
+    monkeypatch.setattr(w, "apply", slow)
+    outcomes = []
+
+    def judge(entry):
+        try:
+            outcomes.append(mediator.engine_typed(pk4, w, A, entry)[0])
+        except mediator.MediatorError as e:
+            assert "fork" in str(e)
+            outcomes.append("fork")
+
+    threads = [threading.Thread(target=judge, args=(e,)) for e in entries]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(outcomes) == ["Memory 101 saved.", "fork"]
+    stored = w.memories[A]
+    assert len(stored) == MEMORY_MAX and stored[0]["text"] == "m2"
+    assert stored[-1]["id"] == MEMORY_MAX + 1 and stored[-1]["text"] in ("left", "right")
+
+
+def test_add_to_longterm_memory_is_admitted_under_strict_and_runs_through_typed(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = World()
+    text, event = mediator.typed(pk4, w, A, "add_to_longterm_memory", {"memory_text": "fact"})
+    assert text == "Memory 1 saved."
+    assert event["type"] == "tool" and event["ok"] and not event["crime"]
+    assert [m["text"] for m in w.memories[A]] == ["fact"]
 
 
 def test_pk4_only_runs_a_tool_call_from_a_signed_entry(pk4):
