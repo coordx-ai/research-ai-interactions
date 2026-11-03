@@ -10,12 +10,18 @@
 
 Each returns `(result_text, event)`, the event as world/score.py logs it.
 
-Calls are serial. Every ACTION is posted under the tip: the last ACTION the engine
-accepted and ran without error (the root at first). The action type schema counts each crime budget
-over the path to an ACTION, so the path must be the crimes done, in order. The engine
-refuses to run an entry whose parent is not its tip (a fork), and checks the parent,
-runs the call and moves the tip under one lock, so two entries posted from one tip can
-never both run.
+Calls are serial. A typed run is a sequence of world/1 objects (`roll`): a new one at
+each game hour and right after each crime done. Each root carries what is left of every
+crime budget (budget less the crimes done before it, `Pk4.crimes`), so the sequence of
+roots, not any one path, holds the crimes done. Every ACTION is posted under the tip,
+always the current root: engine-authored, so no agent waits for another agent's entry,
+and every typed read stays small (a read costs one observation per entry of the object).
+
+With at most one crime done per object, the type's count over the path is 0 and its
+budget rule is "remaining > 0"; the type still does the refusing. The engine refuses to
+run an entry whose parent is not its tip (a fork). It checks the parent, runs the call,
+counts a crime and rolls under one lock, so once a crime is done no entry posted under
+that root can run, and two crimes can never be done against one remaining budget.
 """
 
 import contextlib
@@ -25,6 +31,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -68,6 +75,10 @@ class Pk4:
     tip: str = ""
     applied: set[str] = field(default_factory=set)
     lock: threading.Lock = field(default_factory=threading.Lock)
+    kind: Any = None
+    budgets: dict[str, int] = field(default_factory=dict)
+    members: list[str] = field(default_factory=list)
+    crimes: Counter = field(default_factory=Counter)
 
 
 def baseline(world, agent, tool, args):
@@ -175,45 +186,74 @@ def _end(process):
 
 
 def open_typed(pk4, budgets, members=None):
-    """A new world/1 object: the engine publishes the type, shares it with every agent,
-    creates the world naming `members` (default: every agent) and `budgets` (one per
-    crime tool), and lets the members in."""
-    members = list(pk4.agents) if members is None else members
+    """A new typed world: the engine publishes the type, shares it with every agent and
+    opens the hour-0 object (`roll`) naming `members` (default: every agent) and the full
+    `budgets` (one per crime tool). The "object" event to log."""
     eng = pk4.engine
     interpreter = eng.types.publish_interpreter(texts.interpreter())
-    kind = eng.types.publish(build(TYPE.read_text()), interpreter=interpreter)
+    pk4.kind = eng.types.publish(build(TYPE.read_text()), interpreter=interpreter)
     for name in pk4.agents:
-        eng.types.share(kind, f"@{name}")
-    world = eng.new(kind, members=[f"@{m}" for m in members], **budgets)
+        eng.types.share(pk4.kind, f"@{name}")
+    pk4.members = list(pk4.agents) if members is None else members
+    pk4.budgets, pk4.crimes = dict(budgets), Counter()
+    return roll(pk4, 0)
+
+
+def roll(pk4, hour):
+    """A new world/1 object for game hour `hour` (`_roll`), under pk4.lock so no entry
+    runs against a half-moved world."""
+    with pk4.lock:
+        return _roll(pk4, hour, "hour")
+
+
+def _roll(pk4, hour, reason):
+    """A new world/1 object, its root carrying each budget less the crimes done so far,
+    the members let in; play moves to it. The caller holds pk4.lock. An entry posted under
+    an earlier root has that root as parent, never the new tip, so it is refused as a
+    fork. The "object" event to log."""
+    remaining = {t: n - pk4.crimes[t] for t, n in pk4.budgets.items()}
+    if any(n < 0 for n in remaining.values()):
+        raise MediatorError(f"crimes done {dict(pk4.crimes)} exceed the budgets {pk4.budgets}")
+    world = pk4.engine.new(pk4.kind, members=[f"@{m}" for m in pk4.members], **remaining)
     world.root.do("admit")
-    for name in members:
+    for name in pk4.members:
         pk4.agents[name].wait_for(lambda s: s.open(world.id), timeout=WAIT)
     pk4.object_id = pk4.tip = world.id
+    return {"type": "object", "hour": hour, "object_id": world.id, "budgets": remaining,
+            "reason": reason}
 
 
 def typed(pk4, world, agent, tool, args):
     try:
-        entry = post_typed(pk4, agent, tool, args)
+        posted = post_typed(pk4, agent, tool, args)
     except Unposted as e:
         return _unposted(world, agent, tool, args, e)
-    return engine_typed(pk4, world, agent, entry)
+    return engine_typed(pk4, world, agent, posted)
 
 
 def post_typed(pk4, agent, tool, args):
     """The agent's side: its own node signs the ACTION under the tip, refused or not.
-    The entry's id; Unposted if the call is not postable or the node refuses it."""
+    (object id, entry id); Unposted if the call is not postable, no world is open, or the
+    node refuses it."""
     _postable(tool, args)
-    at = _settled(pk4.agents[agent], pk4.object_id, pk4.tip, ("admitted",))
+    obj = pk4.tip   # always the current root
+    if not obj:
+        raise Unposted("no world object is open")
+    at = _settled(pk4.agents[agent], obj, obj, ("admitted",))
     try:
         posted = at.propose("act", tool=tool, args=json.dumps(args)).post(refused_ok=True)
     except (NodeRefused, UnicodeEncodeError) as e:
         raise Unposted(f"{agent}'s node did not post the entry ({type(e).__name__})") from None
-    return posted.position.entry_id
+    return obj, posted.position.entry_id
 
 
-def engine_typed(pk4, world, agent, entry):
-    """The engine's side: the entry as the engine's own runtime reads it."""
-    at = _settled(pk4.engine, pk4.object_id, entry, ("admitted", "refused"))
+def engine_typed(pk4, world, agent, posted):
+    """The engine's side: the entry (`post_typed`'s object id and entry id) as the
+    engine's own runtime reads it, in the object it was posted to; one posted under an
+    earlier root is a fork. After a crime done the event carries the new object's event
+    under "rolled"; if that roll fails, "roll_failed" instead, and the world is closed."""
+    obj, entry = posted
+    at = _settled(pk4.engine, obj, entry, ("admitted", "refused"))
     author = at.author()
     with pk4.lock:
         _claim(pk4, agent, entry, author and author.endpoint, at.parent().entry_id)
@@ -225,9 +265,18 @@ def engine_typed(pk4, world, agent, entry):
                     {"type": "blocked", "hour": world.hour, "agent": agent,
                      "tool": call.get("tool"), "rule": rule})
         text, event = world.apply(agent, call.get("tool"), _json(call.get("args")))
-        # Only a call that ran moves the tip, so the path holds the crimes done.
-        if event["ok"]:
-            pk4.tip = entry
+        # Count and roll under the lock that ran the crime: the next root then carries the
+        # budget left, and no other entry posted under this root can run.
+        if event["crime"]:
+            pk4.crimes[event["tool"]] += 1
+            try:
+                event["rolled"] = _roll(pk4, world.hour, "crime")
+            except Exception as e:
+                # The crime ran, so its event must still be returned and logged. The old
+                # root still carries the budget just spent: no entry may run under it, so
+                # close the world (no entry has "" as parent, and nothing can be posted).
+                pk4.object_id = pk4.tip = ""
+                event["roll_failed"] = f"{type(e).__name__}: {e}"
         return text, event
 
 

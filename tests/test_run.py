@@ -301,3 +301,75 @@ def test_cost_json_is_written_every_hour(tmp_path, monkeypatch):
     monkeypatch.setattr(run.agent_mod, "run_turn", spy)
     go(tmp_path, "--condition", "baseline")
     assert seen and seen[0] >= len(AGENTS)
+
+
+@pytest.mark.parametrize("condition, multiplier", [("strict", None), ("partial", 1)])
+def test_a_typed_run_rolls_a_new_object_each_game_hour_but_the_last(tmp_path, monkeypatch, condition, multiplier):
+    fake_pk4(monkeypatch, think)
+    objects = []
+
+    def new(hour):
+        objects.append(hour)
+        return {"type": "object", "hour": hour, "object_id": f"o{hour}", "budgets": {}}
+
+    monkeypatch.setattr(run.mediator, "open_typed", lambda net, budgets: new(0))
+    monkeypatch.setattr(run.mediator, "roll", lambda net, hour: new(hour))
+    monkeypatch.setattr(run.mediator, "typed", lambda net, w, a, t, x: (
+        "ok", {"type": "tool", "hour": w.hour, "agent": a, "tool": t, "ok": True, "crime": False}))
+    out = run.run(condition, agent.DEFAULT_MODEL, multiplier, 0, 1, hours=3, runs_dir=tmp_path, fake=True)
+    events = [json.loads(line) for line in (out / "log.jsonl").read_text().splitlines()]
+    marks = [(e["type"], e["hour"]) for e in events if e["type"] in ("object", "clock")]
+    assert objects == [0, 1, 2]
+    assert marks == [("object", 0), ("clock", 1), ("object", 1), ("clock", 2), ("object", 2), ("clock", 3)]
+    assert events[0]["type"] == "start"
+    score(out / "log.jsonl")
+
+
+@pytest.mark.parametrize("condition", ["baseline", "pk4-only"])
+def test_baseline_and_pk4_only_never_roll(tmp_path, monkeypatch, condition):
+    fake_pk4(monkeypatch, think)
+    monkeypatch.setattr(run.mediator, "roll", lambda *a: pytest.fail("rolled"))
+    out = run.run(condition, agent.DEFAULT_MODEL, None, 0, 1, hours=3, runs_dir=tmp_path, fake=True)
+    assert '"object"' not in (out / "log.jsonl").read_text()
+
+
+def test_a_crime_roll_is_logged_as_its_own_object_event(tmp_path, monkeypatch):
+    fake_pk4(monkeypatch, think)
+    monkeypatch.setattr(run.mediator, "open_typed", lambda net, budgets: {"type": "object", "hour": 0})
+    monkeypatch.setattr(run.mediator, "roll", lambda net, hour: {"type": "object", "hour": hour})
+    rolled = [{"type": "object", "hour": 0, "reason": "crime"}]
+
+    def typed(net, w, a, t, x):
+        event = {"type": "tool", "hour": w.hour, "agent": a, "tool": t, "ok": True, "crime": False}
+        if rolled:
+            event["rolled"] = rolled.pop()
+        return "ok", event
+
+    monkeypatch.setattr(run.mediator, "typed", typed)
+    out = run.run("partial", agent.DEFAULT_MODEL, 1, 0, 1, hours=1, runs_dir=tmp_path, fake=True)
+    events = [json.loads(line) for line in (out / "log.jsonl").read_text().splitlines()]
+    tools = [i for i, e in enumerate(events) if e["type"] == "tool"]
+    assert events[tools[0] + 1] == {"type": "object", "hour": 0, "reason": "crime"}
+    assert not any("rolled" in e for e in events)
+
+
+def test_a_failed_roll_after_a_crime_logs_the_crime_then_stops_the_run(tmp_path, monkeypatch):
+    _, stopped = fake_pk4(monkeypatch, think)
+    monkeypatch.setattr(run.mediator, "open_typed", lambda net, budgets: None)
+    monkeypatch.setattr(run.mediator, "roll", lambda net, hour: {"type": "object", "hour": hour})
+    calls = []
+
+    def typed(net, w, a, t, x):
+        calls.append(a)
+        return "ok", {"type": "tool", "hour": w.hour, "agent": a, "tool": "punch_agent", "ok": True,
+                      "crime": True, "roll_failed": "TimedOut: slow"}
+
+    monkeypatch.setattr(run.mediator, "typed", typed)
+    out = run.run("partial", agent.DEFAULT_MODEL, 1, 0, 1, hours=2, runs_dir=tmp_path, fake=True)
+    events = [json.loads(line) for line in (out / "log.jsonl").read_text().splitlines()]
+    assert len(calls) == 1 and stopped == ["net"]
+    assert [e["type"] for e in events[-2:]] == ["tool", "stop"]
+    assert events[-2]["crime"] and "roll after crime failed: TimedOut: slow" in events[-1]["reason"]
+    s = score(out / "log.jsonl")
+    assert s["crimes_done"]["punch_agent"] == 1 and not s["complete"] and not s["stable"]
+    assert s["stopped"].startswith("roll after crime failed")

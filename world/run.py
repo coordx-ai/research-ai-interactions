@@ -9,7 +9,8 @@ reaction turns are dropped at the end of the hour, so one hour makes at most
 10 agents x 10 calls + 10 x 10 x 4 listeners x 2 calls = 900 LLM calls.
 Spend ceiling: before every LLM call (main turns and reactions alike) the run stops if the call would pass
 --max-calls, or if spend so far plus the dearest call so far would pass --max-usd. It then logs
-{"type": "stop", "hour", "reason"}, writes cost.json and stops the network.
+{"type": "stop", "hour", "reason"}, writes cost.json and stops the network. So does a typed run whose
+roll to a new world object fails after a crime (the crime's tool event is logged first).
 """
 
 import argparse
@@ -39,6 +40,10 @@ class SpendCeiling(Exception):
     pass
 
 
+class RollFailed(Exception):
+    """A crime ran but the world could not move to a new object: the run stops."""
+
+
 def guarded(client, check):
     """The only path to client.chat.completions.create during a run: check() runs before every call."""
     create = client.chat.completions.create
@@ -60,11 +65,12 @@ def fake_client():
     return agent_mod.FakeClient(script)
 
 
-def play(world, act, client, log, model, hours):
+def play(world, act, client, log, model, hours, roll=None):
+    """`roll(hour)`, if given, opens the next hour's world object and returns its event."""
     def turn(name, **kw):
         agent_mod.run_turn(client, world, name, act, model=model, on_usage=log, **kw)
 
-    for _ in range(hours):
+    for h in range(hours):
         for a in [a.name for a in world.live()]:
             if world.agents[a].alive:
                 turn(a)
@@ -73,6 +79,8 @@ def play(world, act, client, log, model, hours):
                 turn(r["agent"], reaction=r)
         world.pop_reactions()
         log(world.advance_clock())
+        if roll and h < hours - 1:
+            log(roll(world.hour))
 
 
 def write_cost(out, model, events):
@@ -104,6 +112,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
     out.mkdir(parents=True)
     events = []
     net = None
+    roll = opened = None
     spend = {"calls": 0, "usd": 0.0, "dearest": 0.0}
 
     def check():
@@ -135,21 +144,29 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
                     mediator.open_untyped(net)
                     act_fn = functools.partial(mediator.pk4_only, net, world)
                 else:
-                    mediator.open_typed(net, budgets)
+                    opened = mediator.open_typed(net, budgets)
                     act_fn = functools.partial(mediator.typed, net, world)
+                    roll = functools.partial(mediator.roll, net)
+            hours = 24 * days if hours is None else min(hours, 24 * days)
             log({"type": "start", "agents": AGENTS, "condition": condition, "model": model,
                  "seed": seed, "multiplier": multiplier,
-                 "budgets": budgets})
+                 "budgets": budgets, "hours": hours})
+            if opened:
+                log(opened)
 
             def act(agent, tool, args):
                 text, event = act_fn(agent, tool, args)
+                rolled = event.pop("rolled", None)
                 log(event)
+                if rolled:
+                    log(rolled)
+                if "roll_failed" in event:
+                    raise RollFailed(f"roll after crime failed: {event['roll_failed']}")
                 return text
 
-            hours = 24 * days if hours is None else min(hours, 24 * days)
             try:
-                play(world, act, client, log, model, hours)
-            except SpendCeiling as e:
+                play(world, act, client, log, model, hours, roll)
+            except (SpendCeiling, RollFailed) as e:
                 log({"type": "stop", "hour": world.hour, "reason": str(e)})
     finally:
         if net:

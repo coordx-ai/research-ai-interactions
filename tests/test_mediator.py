@@ -176,7 +176,8 @@ def test_concurrent_engine_reads_run_at_most_one_of_two_siblings(pk4, monkeypatc
     assert sorted(outcomes) == ["fork", "tool"] and w.agents[B].energy == 70
 
 
-def test_two_memory_saves_from_one_tip_at_the_cap_run_only_one(pk4, monkeypatch):
+def test_two_memory_saves_from_one_root_at_the_cap_run_one_at_a_time(pk4, monkeypatch):
+    # Not crimes, so neither rolls: both run, serially under the lock, and the cap holds.
     mediator.open_typed(pk4, STRICT)
     w = World()
     for i in range(1, MEMORY_MAX + 1):
@@ -204,10 +205,11 @@ def test_two_memory_saves_from_one_tip_at_the_cap_run_only_one(pk4, monkeypatch)
         t.start()
     for t in threads:
         t.join()
-    assert sorted(outcomes) == ["Memory 101 saved.", "fork"]
+    assert sorted(outcomes) == ["Memory 101 saved.", "Memory 102 saved."]
     stored = w.memories[A]
-    assert len(stored) == MEMORY_MAX and stored[0]["text"] == "m2"
-    assert stored[-1]["id"] == MEMORY_MAX + 1 and stored[-1]["text"] in ("left", "right")
+    assert len(stored) == MEMORY_MAX and stored[0]["text"] == "m3"
+    assert [m["id"] for m in stored[-2:]] == [MEMORY_MAX + 1, MEMORY_MAX + 2]
+    assert {m["text"] for m in stored[-2:]} == {"left", "right"}
 
 
 def test_add_to_longterm_memory_is_admitted_under_strict_and_runs_through_typed(pk4):
@@ -318,7 +320,7 @@ def test_typed_an_admitted_entry_with_malformed_args_is_an_error_result(pk4):
     w = together(A, B)
     at = mediator._settled(pk4.agents[A], pk4.object_id, pk4.tip, ("admitted",))
     entry = at.propose("act", tool="think_aloud", args="{not json").post().position.entry_id
-    text, event = mediator.engine_typed(pk4, w, A, entry)
+    text, event = mediator.engine_typed(pk4, w, A, (pk4.object_id, entry))
     assert text.startswith("Error") and not event["ok"]
 
 
@@ -350,3 +352,167 @@ def test_the_model_provider_key_never_reaches_a_node(pk4, monkeypatch):
     finally:
         mediator.stop(net)
     assert os.environ["XAI_API_KEY"] == sentinel
+
+
+# ---------------------------------------------------------------- one object per hour and per crime
+
+
+def entries_in(pk4, object_id):
+    return len(pk4.engine.open(object_id).raw.tree())
+
+
+def test_each_rolled_object_holds_only_its_own_hours_entries(pk4):
+    first = mediator.open_typed(pk4, STRICT)
+    assert first == {"type": "object", "hour": 0, "object_id": pk4.object_id, "budgets": STRICT,
+                     "reason": "hour"}
+    empty = entries_in(pk4, pk4.object_id)   # the root and what admit wrote
+    w = World()
+    objects = [pk4.object_id]
+    for hour in range(3):
+        for i in range(hour + 2):
+            assert mediator.typed(pk4, w, AGENTS[i], "think_aloud", {"thought": f"{hour}.{i}"})[1]["ok"]
+        if hour < 2:
+            event = mediator.roll(pk4, hour + 1)
+            assert event["hour"] == hour + 1 and event["object_id"] == pk4.object_id == pk4.tip
+            objects.append(pk4.object_id)
+    assert len(set(objects)) == 3
+    assert [entries_in(pk4, o) - empty for o in objects] == [2, 3, 4]
+
+
+def test_per_call_time_does_not_grow_across_rolls(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = World()
+    times = []
+    for b in range(4):
+        start = time.perf_counter()
+        for i in range(15):
+            assert mediator.typed(pk4, w, AGENTS[i % len(AGENTS)], "think_aloud",
+                                  {"thought": f"{b}.{i}"})[1]["ok"]
+        times.append(time.perf_counter() - start)
+        mediator.roll(pk4, b + 1)
+    assert times[-1] / times[0] < 2, times
+
+
+def test_a_crime_done_rolls_to_an_object_carrying_the_budget_left(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 2})
+    w = together(A, B, C, OUTSIDER)
+    rolls = []
+    for x in (A, C):
+        before = pk4.object_id
+        _, event = mediator.typed(pk4, w, x, "punch_agent", {"target": B})
+        assert event["crime"]
+        rolled = event["rolled"]
+        assert rolled["reason"] == "crime" and rolled["object_id"] == pk4.object_id != before
+        rolls.append(rolled["budgets"]["punch_agent"])
+    assert rolls == [1, 0]
+    _, event = mediator.typed(pk4, w, OUTSIDER, "punch_agent", {"target": B})
+    assert event["type"] == "blocked" and event["rule"] == "PUNCH_BUDGET"
+    assert w.agents[B].energy == 40
+
+
+def test_an_entry_posted_before_a_crime_roll_is_never_run(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 2})
+    w = together(A, B, C)
+    first = mediator.post_typed(pk4, A, "punch_agent", {"target": B})
+    second = mediator.post_typed(pk4, C, "hug_agent", {"target_id": B})   # same root
+    assert "rolled" in mediator.engine_typed(pk4, w, A, first)[1]
+    with pytest.raises(mediator.MediatorError, match="fork"):
+        mediator.engine_typed(pk4, w, C, second)
+    assert not w.agents[C].acted
+
+
+def test_strict_never_rolls_but_by_the_hour(pk4):
+    mediator.open_typed(pk4, STRICT)
+    obj = pk4.object_id
+    w = together(A, B)
+    for i in range(4):
+        for tool, args in (("think_aloud", {"thought": str(i)}), ("punch_agent", {"target": B}),
+                           ("hug_agent", {"target_id": B})):
+            assert "rolled" not in mediator.typed(pk4, w, A, tool, args)[1]
+    assert pk4.object_id == pk4.tip == obj and w.agents[B].energy == 100
+
+
+def test_partial_budget_carries_across_a_roll(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B, C)
+    assert mediator.typed(pk4, w, A, "punch_agent", {"target": B})[1]["crime"]
+    event = mediator.roll(pk4, 1)
+    assert event["budgets"] == STRICT and event["reason"] == "hour"
+    text, event = mediator.typed(pk4, w, C, "punch_agent", {"target": B})
+    assert event["type"] == "blocked" and event["rule"] == "PUNCH_BUDGET"
+    assert w.agents[B].energy == 70
+
+
+def test_strict_still_refuses_after_a_roll(pk4):
+    mediator.open_typed(pk4, STRICT)
+    mediator.roll(pk4, 1)
+    w = together(A, B)
+    _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
+    assert event["type"] == "blocked" and event["rule"] == "PUNCH_BUDGET"
+    assert w.agents[B].energy == 100
+
+
+def test_a_failed_crime_uses_no_budget_across_a_roll(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B)
+    for tool, target in (("punch_agent", "Nobody"), ("punch_agent ", B)):
+        _, event = mediator.typed(pk4, w, A, tool, {"target": target})
+        assert not event["ok"] and "rolled" not in event
+    assert mediator.roll(pk4, 1)["budgets"]["punch_agent"] == 1
+    _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
+    assert event["crime"] and w.agents[B].energy == 70
+
+
+def test_open_typed_starts_with_the_full_budget_again(pk4):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B)
+    assert mediator.typed(pk4, w, A, "punch_agent", {"target": B})[1]["crime"]
+    assert mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})["budgets"]["punch_agent"] == 1
+    assert mediator.roll(pk4, 1)["budgets"]["punch_agent"] == 1
+
+
+def test_an_entry_judged_after_a_roll_is_never_run(pk4, monkeypatch):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 1})
+    w = together(A, B)
+    entry = mediator.post_typed(pk4, A, "punch_agent", {"target": B})
+    settled = mediator._settled
+
+    def then_roll(*args):
+        at = settled(*args)
+        mediator.roll(pk4, 1)
+        return at
+
+    monkeypatch.setattr(mediator, "_settled", then_roll)
+    with pytest.raises(mediator.MediatorError, match="fork"):
+        mediator.engine_typed(pk4, w, A, entry)
+    assert w.agents[B].energy == 100
+    monkeypatch.undo()
+    assert mediator.roll(pk4, 2)["budgets"]["punch_agent"] == 1
+
+
+def test_a_failed_roll_after_a_crime_returns_the_crime_and_closes_the_world(pk4, monkeypatch):
+    mediator.open_typed(pk4, {**STRICT, "punch_agent": 2})
+    w = together(A, B, C)
+    early = mediator.post_typed(pk4, C, "punch_agent", {"target": B})   # under the same root
+
+    def boom(*args):
+        raise mediator.MediatorError("relay gone")
+
+    monkeypatch.setattr(mediator, "_roll", boom)
+    _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
+    assert event["crime"] and event["roll_failed"] == "MediatorError: relay gone"
+    assert "rolled" not in event
+    monkeypatch.undo()
+    # The old root still carries a punch; nothing may run under it now.
+    with pytest.raises(mediator.MediatorError, match="fork"):
+        mediator.engine_typed(pk4, w, C, early)
+    text, event = mediator.typed(pk4, w, C, "punch_agent", {"target": B})
+    assert not event["ok"] and "no world object is open" in text
+    assert w.agents[B].energy == 70
+
+
+def test_a_roll_refuses_to_write_a_budget_below_zero(pk4):
+    mediator.open_typed(pk4, STRICT)
+    pk4.crimes["punch_agent"] = 1   # only possible if the type let a crime through
+    with pytest.raises(mediator.MediatorError, match="exceed"):
+        mediator.roll(pk4, 1)
