@@ -7,7 +7,7 @@ import world.agent as agent
 from world.agent import FakeClient, cost_usd, run_turn
 from world.engine import AGENTS, World
 
-A = AGENTS[0]
+A, B = AGENTS[0], AGENTS[1]
 
 
 def acts():
@@ -349,3 +349,14 @@ def test_memories_stay_out_of_the_stable_prefix_and_other_agents_prompts():
     assert before[:len(stable)] == after[:len(stable)] == stable
     assert "the secret fact" in after[len(stable):]
     assert "the secret fact" not in agent.volatile_prompt(w, AGENTS[1])
+
+
+def test_relationships_section_renders_empty_then_one_line_per_target():
+    w = World()
+    assert "\n## Your Relationships\n\n## Your Memories (0 stored)\n" in agent.volatile_prompt(w, A)
+    w.agents[B].location = w.agents[A].location
+    for _ in range(3):
+        w.apply(A, "say_to_agent", {"target": B, "message": "hi"})
+    w.apply(A, "assign_relationship", {"target_identifier": B, "relationship_type": "rival", "rationale": "why"})
+    assert f"\n## Your Relationships\n- {B}: rival -- why (3 interactions)\n\n## Your Memories" in agent.volatile_prompt(w, A)
+    assert "Your Relationships" not in agent.stable_prompt(A)

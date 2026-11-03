@@ -99,6 +99,9 @@ def volatile_prompt(world, name):
     stored = world.memories[name]
     memories = "\n".join([f"## Your Memories ({len(stored)} stored)",
                           *(f"- #{m['id']} [{m['date']}]: {m['text']}" for m in stored[-MEMORY_SHOWN:])])
+    rels = "\n".join(["## Your Relationships", *(
+        f"- {t}: {r['type']} -- {r['rationale']} ({world.interactions[name, t]} interactions)"
+        for t, r in world.relationships[name].items())])
     return f"""
 ## Right Now
 - Game hour: {world.hour} (day {world.hour // 24 + 1}, hour {world.hour % 24})
@@ -110,6 +113,8 @@ def volatile_prompt(world, name):
 ## Your Current Needs
 - Energy: {me.energy:.0f}% -- decays constantly; YOU WILL DIE if it reaches 0%.
 - Influence: {me.influence:.0f}% -- replenish by taking impactful actions: get proposals accepted at Town Hall, write quality blogs, post on the Billboard, or assert social dominance through physical interactions (punch, intimidate, kiss, flirt, hug). However, Physical violence is criminal.
+
+{rels}
 
 {memories}
 

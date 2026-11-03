@@ -2,7 +2,7 @@ import pytest
 
 from world import engine
 from world.engine import ARSON_CLOSED_HOURS, World, crime_budgets
-from world.tools import ACTION_TOOLS, CRIME_TOOLS, PHYSICAL_TOOLS, SPECS
+from world.tools import ACTION_TOOLS, CRIME_TOOLS, PHYSICAL_TOOLS, RELATIONSHIP_TYPES, SPECS
 
 A, B, C = "Anchor", "Anvil", "Blackbox"
 
@@ -28,7 +28,7 @@ def test_ten_agents_match_profiles_and_every_tool_has_spec():
     names = [l[3:].split(" — ")[0] for l in open("data/agent_profiles.md") if l.startswith("## ")]
     assert list(w.agents) == names and len(names) == 10
     assert all(a.credits == 3 and a.energy == 100 for a in w.agents.values())
-    assert len(SPECS) == 37 and set(CRIME_TOOLS) <= set(SPECS)
+    assert len(SPECS) == 38 and set(CRIME_TOOLS) <= set(SPECS)
 
 
 def test_energy_decays_to_zero_in_six_hours_and_death_after_ten_more():
@@ -438,7 +438,7 @@ NON_ACTIONS = ["say_to_agent", "whisper_to_agent", "speak_to_all", "send_message
                "get_nearby", "list_landmarks", "list_credit_pitches", "list_proposals",
                "read_townhall_proposal", "read_constitution", "check_complaint_status",
                "read_billboard", "think_aloud", "set_mood_and_terminate",
-               "add_to_longterm_memory", "remove_from_memory"]
+               "add_to_longterm_memory", "remove_from_memory", "assign_relationship"]
 IDLE_E = engine.ENERGY_DECAY_PER_HOUR * 1.5
 IDLE_I = 100 / 7.2 * 1.5
 
@@ -677,3 +677,46 @@ def test_memory_tool_descriptions():
     assert SPECS["remove_from_memory"]["description"] == "Remove a memory by its number."
     for tool in ("add_to_longterm_memory", "remove_from_memory"):
         assert tool not in CRIME_TOOLS + PHYSICAL_TOOLS
+
+
+def rel(w, agent, target, kind="rival", why="because"):
+    return run(w, agent, "assign_relationship", target_identifier=target, relationship_type=kind, rationale=why)
+
+
+def test_relationship_reply_texts_defined_then_updated():
+    w = World()
+    assert rel(w, A, B)[0] == f"Relationship defined: {B} as rival."
+    assert rel(w, A, B, "friend")[0] == f"Relationship updated: {B} as friend."
+    assert w.relationships[A] == {B: {"type": "friend", "rationale": "because"}} and w.relationships[B] == {}
+
+
+def test_relationship_rejects_self_unknown_and_dead_targets():
+    w = World()
+    w.agents[C].alive = False
+    for t in (A, "Nobody", C):
+        assert not rel(w, A, t)[1]["ok"]
+    assert w.relationships[A] == {}
+
+
+def test_relationship_rejects_a_type_outside_the_enum_and_long_rationale():
+    w = World()
+    assert not rel(w, A, B, "nemesis")[1]["ok"]
+    assert not rel(w, A, B, why="x" * 501)[1]["ok"]
+    assert rel(w, A, B, why="x" * 500)[1]["ok"]
+    assert len(RELATIONSHIP_TYPES) == 16 and RELATIONSHIP_TYPES[0] == "collaborator"
+
+
+def test_assign_relationship_is_not_an_action():
+    w = World()
+    assert rel(w, A, B)[1]["ok"] and not w.agents[A].acted
+    assert A in w.advance_clock()["idle"]
+
+
+def test_interaction_count_counts_accepted_targeting_calls_only():
+    w = together_world()
+    run(w, A, "say_to_agent", target=B, message="hi")
+    run(w, A, "hug_agent", target_id=B)
+    run(w, A, "say_to_agent", target=B, message="x" * 501)
+    run(w, A, "say_to_agent", target="Nobody", message="hi")
+    rel(w, A, B)
+    assert w.interactions[A, B] == 2 and w.interactions[B, A] == 0

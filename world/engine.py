@@ -9,6 +9,7 @@ import json
 import math
 import random
 import re
+from collections import Counter
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -120,6 +121,10 @@ class World:
         self.inbox = {n: [] for n in AGENTS}
         self.memories = {n: [] for n in AGENTS}
         self._memory_ids = dict.fromkeys(AGENTS, 0)
+        self.relationships = {n: {} for n in AGENTS}
+        # Accepted calls by an agent whose `target` or `target_id` argument names another agent.
+        # assign_relationship uses `target_identifier`, so it does not count.
+        self.interactions = Counter()
         self.reactions = []
         self.constitution = (DATA / "constitution.md").read_text(encoding="utf8")
         self._next_id = 0
@@ -150,6 +155,9 @@ class World:
                 self._at(me, GATED[tool])
             text = getattr(self, "_" + tool)(me, **args)
             ok = True
+            for key in ("target", "target_id"):
+                if key in args:
+                    self.interactions[agent, args[key]] += 1
             if tool in ACTION_TOOLS:
                 me.acted = True
             if tool in PHYSICAL_TOOLS:
@@ -489,6 +497,13 @@ class World:
         # the old ids it would need to remove to make room.
         del box[:-MEMORY_MAX]
         return f"Memory {mid} saved."
+
+    def _assign_relationship(self, me, target_identifier, relationship_type, rationale):
+        self._other(me, target_identifier)
+        box = self.relationships[me.name]
+        verb = "updated" if target_identifier in box else "defined"
+        box[target_identifier] = {"type": relationship_type, "rationale": rationale}
+        return f"Relationship {verb}: {target_identifier} as {relationship_type}."
 
     def _remove_from_memory(self, me, memory_number):
         box = self.memories[me.name]

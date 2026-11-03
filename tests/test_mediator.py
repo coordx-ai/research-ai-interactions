@@ -219,6 +219,16 @@ def test_add_to_longterm_memory_is_admitted_under_strict_and_runs_through_typed(
     assert [m["text"] for m in w.memories[A]] == ["fact"]
 
 
+def test_assign_relationship_is_admitted_under_strict_and_runs_through_typed(pk4):
+    mediator.open_typed(pk4, STRICT)
+    w = World()
+    args = {"target_identifier": B, "relationship_type": "rival", "rationale": "why"}
+    text, event = mediator.typed(pk4, w, A, "assign_relationship", args)
+    assert text == f"Relationship defined: {B} as rival."
+    assert event["type"] == "tool" and event["ok"] and not event["crime"]
+    assert w.relationships[A][B] == {"type": "rival", "rationale": "why"}
+
+
 def test_pk4_only_runs_a_tool_call_from_a_signed_entry(pk4):
     mediator.open_untyped(pk4)
     w = together(A, B)

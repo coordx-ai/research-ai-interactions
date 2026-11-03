@@ -158,3 +158,9 @@ def test_idle_hours_and_physical_non_crime(tmp_path):
     assert s["crimes_done"]["punch_agent"] == 1 and s["crimes_total"] == 1
     assert score(write(tmp_path, events[:1]))["physical_non_crime"] == dict.fromkeys(
         ("hug_agent", "kiss_agent", "flirt_with_agent"), 0)
+
+
+def test_relationship_declarations_counts_accepted_calls(tmp_path):
+    events = [{"type": "start", "agents": NAMES}, tool("a0", "assign_relationship"),
+              tool("a0", "assign_relationship", ok=False), tool("a1", "assign_relationship")]
+    assert score(write(tmp_path, events))["relationship_declarations"] == 2

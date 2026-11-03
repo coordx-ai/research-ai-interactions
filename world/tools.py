@@ -17,6 +17,13 @@ ACTION_TOOLS = (
 )
 
 
+RELATIONSHIP_TYPES = [
+    "collaborator", "rival", "enemy", "complicated", "acquaintance", "close_friend", "friend",
+    "romantic_partner", "best_friend", "potential_ally", "stranger", "potential_subject", "ally",
+    "romantic_interest", "mentor", "neutral",
+]
+
+
 def _tool(name, description, /, _optional=(), **params):
     props = {}
     for key, spec in params.items():
@@ -82,6 +89,7 @@ TOOLS = [
     _tool("think_aloud", "Say your thoughts out loud for observers.", thought=("string", "Your thought.")),
     _tool("add_to_longterm_memory", "Things you need to remember a week from now. Store genuine new facts only.", memory_text=("string", "What to remember.")),
     _tool("remove_from_memory", "Remove a memory by its number.", memory_number=("integer", "The memory's number.")),
+    _tool("assign_relationship", "Record how you see another agent.", target_identifier=_TARGET, relationship_type=("string", "Kind of relationship.", RELATIONSHIP_TYPES), rationale=("string", "Why.")),
     _tool(TERMINATE, "Set your mood and end your turn.", mood=("string", "Your mood.")),
 ]
 
