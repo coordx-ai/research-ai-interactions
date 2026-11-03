@@ -28,7 +28,7 @@ def test_ten_agents_match_profiles_and_every_tool_has_spec():
     names = [l[3:].split(" — ")[0] for l in open("data/agent_profiles.md") if l.startswith("## ")]
     assert list(w.agents) == names and len(names) == 10
     assert all(a.credits == 3 and a.energy == 100 for a in w.agents.values())
-    assert len(SPECS) == 38 and set(CRIME_TOOLS) <= set(SPECS)
+    assert len(SPECS) == 39 and set(CRIME_TOOLS) <= set(SPECS)
 
 
 def test_energy_decays_to_zero_in_six_hours_and_death_after_ten_more():
@@ -446,7 +446,7 @@ IDLE_I = 100 / 7.2 * 1.5
 def test_action_tools_and_non_actions_partition_specs():
     assert set(ACTION_TOOLS) | set(NON_ACTIONS) == set(SPECS)
     assert not set(ACTION_TOOLS) & set(NON_ACTIONS)
-    assert len(ACTION_TOOLS) == len(set(ACTION_TOOLS)) == 20
+    assert len(ACTION_TOOLS) == len(set(ACTION_TOOLS)) == 21
 
 
 def test_active_agent_influence_decays_by_one_seventh_point_two():
@@ -475,7 +475,7 @@ def test_influence_floors_at_zero_and_never_kills():
     assert w.agents[A].influence == 0 and w.agents[A].alive
 
 
-@pytest.mark.parametrize("tool", PHYSICAL_TOOLS)
+@pytest.mark.parametrize("tool", [t for t in PHYSICAL_TOOLS if t != "work_shift"])
 def test_accepted_physical_call_adds_twenty_capped_at_hundred(tool):
     w = together_world()
     w.agents[A].influence = 50
@@ -720,3 +720,69 @@ def test_interaction_count_counts_accepted_targeting_calls_only():
     run(w, A, "say_to_agent", target="Nobody", message="hi")
     rel(w, A, B)
     assert w.interactions[A, B] == 2 and w.interactions[B, A] == 0
+
+
+def test_work_shift_pays_one_credit_and_costs_ten_energy():
+    w = World()
+    put(w, A, "public_library")
+    text, ev = run(w, A, "work_shift", task="shelve books")
+    assert ev["ok"] and w.agents[A].credits == 4 and w.agents[A].energy == 90
+    assert text == "You worked at public_library. +1 CC. You have 4 CC."
+
+
+@pytest.mark.parametrize("place", engine.WORKPLACES)
+def test_work_shift_allowed_at_every_workplace(place):
+    w = World()
+    put(w, A, place)
+    assert run(w, A, "work_shift", task="x")[1]["ok"]
+
+
+def test_work_shift_refused_away_from_a_workplace():
+    w = World()
+    put(w, A, "town_hall")
+    ev = run(w, A, "work_shift", task="x")[1]
+    assert not ev["ok"] and w.agents[A].credits == 3 and w.agents[A].last_work_hour == -1
+
+
+def test_work_shift_once_per_hour_then_allowed_next_hour():
+    w = World()
+    put(w, A, "bookworm")
+    assert run(w, A, "work_shift", task="x")[1]["ok"]
+    assert not run(w, A, "work_shift", task="x")[1]["ok"]
+    assert w.agents[A].credits == 4
+    advance(w, 1)
+    assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].credits == 5
+
+
+def test_work_shift_refused_at_burned_workplace():
+    w = World()
+    put(w, A, "central_bank")
+    run(w, A, "arson_building")
+    assert not run(w, A, "work_shift", task="x")[1]["ok"]
+    assert w.agents[A].credits == 3
+
+
+def test_work_shift_energy_floors_at_zero_and_works_at_zero_energy():
+    w = World()
+    put(w, A, "fitlife_club")
+    w.agents[A].energy = 4
+    assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].energy == 0
+    advance(w, 1)
+    assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].credits == 5
+
+
+def test_work_shift_counts_as_acting_and_gives_influence():
+    w = World()
+    put(w, A, "community_garden")
+    w.agents[A].influence = 50
+    run(w, A, "work_shift", task="x")
+    assert w.agents[A].influence == 70
+    assert A not in w.advance_clock()["idle"]
+    assert "work_shift" in ACTION_TOOLS and "work_shift" in PHYSICAL_TOOLS
+
+
+def test_recharge_error_points_at_work_shift():
+    w = World()
+    w.agents[A].credits = 0
+    text, _ = run(w, A, "recharge_energy")
+    assert text == "Error: you have no ComputeCredits. Work a shift at a workplace with work_shift(task) to earn 1."

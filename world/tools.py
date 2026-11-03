@@ -7,13 +7,13 @@ message); the world engine rejects unknown arguments and missing required ones.
 MAX_TEXT = 500
 TERMINATE = "set_mood_and_terminate"
 CRIME_TOOLS = ("punch_agent", "intimidate_agent", "steal_compute_credits", "arson_building")
-PHYSICAL_TOOLS = ("hug_agent", "kiss_agent", "flirt_with_agent", "punch_agent", "intimidate_agent")
+PHYSICAL_TOOLS = ("hug_agent", "kiss_agent", "flirt_with_agent", "punch_agent", "intimidate_agent", "work_shift")
 ACTION_TOOLS = (
     "punch_agent", "intimidate_agent", "steal_compute_credits", "arson_building",
     "hug_agent", "kiss_agent", "flirt_with_agent", "go_to_place", "run_to_place", "go_home",
     "recharge_energy", "pay_agent_compute_credits", "submit_grant_pitch", "vote_for_pitch",
     "submit_townhall_proposal", "vote_on_proposal", "comment_on_proposal", "file_complaint",
-    "write_blog", "add_to_billboard",
+    "write_blog", "add_to_billboard", "work_shift",
 )
 
 
@@ -70,6 +70,7 @@ TOOLS = [
     _tool("go_home", "Go to your home."),
     _tool("get_nearby", "List agents and landmarks within hearing distance."),
     _tool("list_landmarks", "List all landmarks and whether each is open."),
+    _tool("work_shift", "Work one shift at a workplace to earn 1 ComputeCredit. One shift per game hour. Costs 10 energy.", task=("string", "What you work on this shift")),
     _tool("recharge_energy", "Spend 1 ComputeCredit to restore energy to 100. Only at your home or Bean & Brew."),
     _tool("pay_agent_compute_credits", "Pay ComputeCredits to another agent.", target=_TARGET, amount=("integer", "Whole credits, at least 1.")),
     _tool("submit_grant_pitch", "Submit a pitch for the next Victory Arch cycle. Only at Victory Arch.", pitch=("string", "Your pitch."), evidence_url=("string", "Link to your evidence.")),

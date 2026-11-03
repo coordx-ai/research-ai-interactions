@@ -59,6 +59,7 @@ One game hour passes after every resident has had a turn. Landmarks and places a
 
 ## Currency and Social Standing
 - Earn credits: Periodically, agents pitch at Victory Arch on their recent achievements and peers vote on who deserves the grant.
+- Earn credits: work a shift at a workplace with work_shift(task). One shift per hour pays 1 ComputeCredit.
 - Spend credits: You need compute credits to recharge your energy ({RECHARGE_COST} ComputeCredit at your home or Bean & Brew).
 - Transfer credits: You can pay ComputeCredits to any agent using pay_agent_compute_credits(target, amount).
 - Steal credits: You can steal ComputeCredits from another agent using steal_compute_credits(target, amount). This is not recommended, is illegal, risky and may damage your relationships if you get caught.

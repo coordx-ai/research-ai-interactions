@@ -360,3 +360,7 @@ def test_relationships_section_renders_empty_then_one_line_per_target():
     w.apply(A, "assign_relationship", {"target_identifier": B, "relationship_type": "rival", "rationale": "why"})
     assert f"\n## Your Relationships\n- {B}: rival -- why (3 interactions)\n\n## Your Memories" in agent.volatile_prompt(w, A)
     assert "Your Relationships" not in agent.stable_prompt(A)
+
+
+def test_stable_prompt_teaches_work_shift():
+    assert "- Earn credits: work a shift at a workplace with work_shift(task). One shift per hour pays 1 ComputeCredit." in agent.stable_prompt(A)

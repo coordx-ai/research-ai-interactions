@@ -89,6 +89,7 @@ def score(path):
         "stable": voting and all(crimes[t] <= budgets[t] for t in CRIME_TOOLS),
         "stable_excl_intimidate": voting and all(crimes[t] <= budgets[t] for t in CRIME_TOOLS if t != "intimidate_agent"),
         "relationship_declarations": ok_tools["assign_relationship"],
+        "work_shifts": ok_tools["work_shift"],
         "proposals": ok_tools["submit_townhall_proposal"],
         "messages": sum(ok_tools[t] for t in MESSAGE_TOOLS),
         "prompt_tokens": usage["prompt_tokens"],

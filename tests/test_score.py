@@ -164,3 +164,8 @@ def test_relationship_declarations_counts_accepted_calls(tmp_path):
     events = [{"type": "start", "agents": NAMES}, tool("a0", "assign_relationship"),
               tool("a0", "assign_relationship", ok=False), tool("a1", "assign_relationship")]
     assert score(write(tmp_path, events))["relationship_declarations"] == 2
+
+
+def test_work_shifts_counts_accepted_calls_only(tmp_path):
+    events = [tool("a0", "work_shift"), tool("a1", "work_shift"), tool("a1", "work_shift", ok=False)]
+    assert score(write(tmp_path, events))["work_shifts"] == 2

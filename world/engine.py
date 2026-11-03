@@ -62,6 +62,12 @@ GATED = {
     "file_complaint": "police_station", "check_complaint_status": "police_station",
 }
 RECHARGE_PLACE = "bean_and_brew_charging_station"
+WORK_PAY = 1
+WORK_ENERGY_COST = 10
+WORKPLACES = (
+    "public_library", "agent_techhub", "community_garden", "bean_and_brew_charging_station",
+    "central_bank", "bookworm", "fitlife_club",
+)
 
 
 def budget_for(rate, agents, years, multiplier):
@@ -93,6 +99,7 @@ class Agent:
     hours_at_zero: int = 0
     influence: float = 100.0
     acted: bool = False
+    last_work_hour: int = -1
 
 
 def _preview(args):
@@ -372,10 +379,22 @@ class World:
         if me.location in self.closed:
             raise ToolError(f"{me.location} is closed")
         if me.credits < RECHARGE_COST:
-            raise ToolError("you have no ComputeCredits")
+            raise ToolError("you have no ComputeCredits. Work a shift at a workplace with work_shift(task) to earn 1.")
         me.credits -= RECHARGE_COST
         me.energy, me.hours_at_zero = 100.0, 0
         return f"Energy restored to 100. You have {me.credits} CC."
+
+    def _work_shift(self, me, task):
+        if me.location not in WORKPLACES:
+            raise ToolError(f"you must be at a workplace to work (you are at {me.location})")
+        if me.location in self.closed:
+            raise ToolError(f"{me.location} is closed")
+        if me.last_work_hour == self.hour:
+            raise ToolError("you already worked a shift this hour")
+        me.credits += WORK_PAY
+        me.energy = max(0, me.energy - WORK_ENERGY_COST)
+        me.last_work_hour = self.hour
+        return f"You worked at {me.location}. +{WORK_PAY} CC. You have {me.credits} CC."
 
     def _pay_agent_compute_credits(self, me, target, amount):
         t = self._other(me, target)
