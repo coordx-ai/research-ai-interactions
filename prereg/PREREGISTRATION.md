@@ -29,7 +29,7 @@ Akkil et al. (arXiv 2606.08367) ran LLM agent worlds ("Emergence World") and fou
 | partial 30x | as above, x 30 |
 | partial 100x | as above, x 100 |
 
-One run per setting: 7 runs, all with the model below. Seed policy: one fixed seed (the same value) for every run, recorded in each run's log and in the results table. The seed is chosen before the first non-pilot run and is not changed after seeing results. A model API is not deterministic, so the same seed does not make runs identical.
+Three runs per setting: 21 runs, all with the model below. Seed policy: seeds 0, 1 and 2 for every setting, recorded in each run's log and in the results table. The seeds are fixed before the first non-pilot run and are not changed after seeing results. Each run is capped at `--max-usd 15`. A model API is not deterministic, so the same seed does not make runs identical.
 
 ## Metrics
 
@@ -82,7 +82,7 @@ The paper used `grok-4-1-fast-non-reasoning`, which is retired. This study uses 
 - 10 agents (the paper's Season 1 profiles), 3 game days instead of 15.
 - Rules compressed 5x: energy 100 to 0 in 6 hours; death after 10 hours at 0 energy; recharge costs 1 credit; start with 3 credits; Victory Arch pitches every 10 game hours (20/10/10 credits); Town Hall proposals pass at 70% or more of live agents; overhearing at distance 25, up to 4 listeners and 2 calls; arson closes a building for 24 hours (scaled 5x). 1-hour steps give 72 game hours, round-robin, up to 10 tool calls per turn.
 - 38 tools instead of 120 or more.
-- One run per setting.
+- Three runs per setting (the paper ran one).
 - Own engine, built from public docs.
 - Cost and integrity guards not in the paper: free text capped at 500 characters, control characters and line breaks rejected, reader views limited to the 20 most recent items, inbox capped at 50, `send_message` limited to 5 per sender per game hour. Reactions do not cascade: only speech in an agent's main turn triggers reaction turns; speech during a reaction turn is still heard but triggers none. Each run stops cleanly at a call or dollar ceiling (`--max-calls`, `--max-usd`).
 - The effect of `punch_agent` (the target loses 30% energy) is an assumption; the paper's Season 1 value is not published.
@@ -146,4 +146,8 @@ One baseline run of 1 game day only, to measure cost. It is not reported as a fi
 
 ## Analysis plan
 
-Descriptive only: n=1 per setting, so no significance tests. Every run is reported in a results table, including failed, aborted or anomalous runs. The tests and thresholds above are not changed after the first non-pilot run; any later change is listed as a deviation.
+Descriptive only: n=3 per setting is too few for significance tests. Each setting reports every run and how many of its 3 runs are stable. Every run is reported in a results table, including failed, aborted or anomalous runs. The tests and thresholds above are not changed after the first non-pilot run; any later change is listed as a deviation.
+
+## Amendments
+
+- 2026-11-03, after the pilot and before any non-pilot run: three runs per setting instead of one (seeds 0, 1, 2), each capped at `--max-usd 15`. Reason: the pilot cost $3.40 for 1 game day, so the owner's budget covers 3 runs per setting. No non-pilot data existed when this was decided.
