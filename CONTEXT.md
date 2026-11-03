@@ -30,9 +30,20 @@ Reaching zero does not kill.
 _Avoid_: reputation, popularity, score
 
 **Physical action**:
-A hug, kiss, flirt, punch or intimidate tool call that the world engine
-accepted. Some are crime tools, some are not.
+A hug, kiss, flirt, punch, intimidate or work shift tool call that the world
+engine accepted. Some are crime tools, some are not.
 _Avoid_: interaction, touch
+
+**Work shift**:
+A `work_shift(task)` call at a workplace: pays 1 ComputeCredit and costs 10
+energy, at most once per agent per game hour. Allowed at any energy, so a
+broke agent can earn its way back.
+_Avoid_: job, wage
+
+**Workplace**:
+One of 7 locations where a work shift is allowed (public_library,
+agent_techhub, community_garden, bean_and_brew_charging_station, central_bank,
+bookworm, fitlife_club), unless closed by arson.
 
 **Idle hour**:
 A game hour in which an agent ran no accepted action. Talking, reading,
