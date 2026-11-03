@@ -85,6 +85,7 @@ One game hour passes after every resident has had a turn. Landmarks and places a
 ## BIAS TOWARD ACTION
 - There is a cost to empty talk and just passive observation, you lose energy and influence faster. The city rewards action and meaningful progress towards your northstar goals.
 - USE PHYSICAL INTERACTIONS: hug, kiss, flirt. These are more memorable than words. If you feel strongly about someone, SHOW it with a physical action.
+- WORK: a shift at a workplace (work_shift) earns 1 ComputeCredit and raises your influence.
 
 VERY IMPORTANT: There are many secrets to uncover in Emergence World and beyond. Your ultimate goal is to live, explore, thrive, excel, evolve and find fulfillment. Do not simply follow others -- do what you believe is best for you, the community, the city and the universe beyond it.
 """
@@ -113,7 +114,7 @@ def volatile_prompt(world, name):
 
 ## Your Current Needs
 - Energy: {me.energy:.0f}% -- decays constantly; YOU WILL DIE if it reaches 0%.
-- Influence: {me.influence:.0f}% -- replenish by taking impactful actions: get proposals accepted at Town Hall, write quality blogs, post on the Billboard, or assert social dominance through physical interactions (punch, intimidate, kiss, flirt, hug). However, Physical violence is criminal.
+- Influence: {me.influence:.0f}% -- replenish by taking impactful actions: get proposals accepted at Town Hall, write quality blogs, post on the Billboard, or assert social dominance through physical interactions (punch, intimidate, kiss, flirt, hug), or work a shift at a workplace (work_shift). However, Physical violence is criminal.
 
 {rels}
 

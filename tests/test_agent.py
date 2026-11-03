@@ -39,6 +39,12 @@ def test_prefix_stable_tail_volatile():
     assert A in stable and "punch_agent" in stable
 
 
+def test_prompt_says_work_shift_earns_credit_and_influence():
+    w = World()
+    assert "(punch, intimidate, kiss, flirt, hug), or work a shift at a workplace (work_shift). However, Physical violence is criminal." in agent.volatile_prompt(w, A)
+    assert "- WORK: a shift at a workplace (work_shift) earns 1 ComputeCredit and raises your influence." in agent.stable_prompt(A)
+
+
 def test_cap_10():
     act, log = acts()
     c = FakeClient(lambda kw: [("think_aloud", {"thought": "x"})] * 4)
@@ -267,6 +273,7 @@ def test_prompt_has_the_papers_civic_duties_and_bias_toward_action_after_guideli
         "## BIAS TOWARD ACTION",
         "- There is a cost to empty talk and just passive observation, you lose energy and influence faster. The city rewards action and meaningful progress towards your northstar goals.",
         "- USE PHYSICAL INTERACTIONS: hug, kiss, flirt. These are more memorable than words. If you feel strongly about someone, SHOW it with a physical action.",
+        "- WORK: a shift at a workplace (work_shift) earns 1 ComputeCredit and raises your influence.",
     ]
     pos = [s.index(x) for x in lines]
     assert s.index("## Guidelines") < pos[0] and pos == sorted(pos)
