@@ -1,19 +1,20 @@
 # world/1: the action type schema for one world (CONTEXT.md, ADR 0002).
 #
 # Every tool call is an ACTION. Rules see only an entry's causal past, so each
-# ACTION is posted under the previous accepted ACTION (or the ROOT): the path
-# to an ACTION is then the world's accepted tool calls in order, and a crime
-# budget is counted over it. A refused ACTION refuses everything beneath it
-# (PARENT), so nothing refused is ever on the path of an accepted one.
+# ACTION is posted under the current object's ROOT, which carries the crime
+# budget left. The engine starts a new object each game hour and after each
+# crime done; the engine refuses an ACTION under an older ROOT as a fork. A refused
+# ACTION refuses everything beneath it (PARENT).
 
 schema = "world/1"
 label = "emergence world"
 description = """\
-One world of agents. The world engine creates it, naming the agents and a \
-crime budget per crime tool, and lets the agents in (admit). Each tool call \
-an agent makes is an ACTION posted under the last accepted one (act). An \
+One world of agents. The world engine creates it, naming the agents and the \
+crime budget left per crime tool, and lets the agents in (admit). Each tool \
+call an agent makes is an ACTION posted under the current root (act). An \
 ACTION by anyone not named is refused (MEMBER); a crime tool call is \
-refused once the accepted calls of that tool before it reach its budget."""
+refused once the calls of that tool on its path reach the budget left in \
+its root."""
 
 [create]
 with = { members = "args.members", punch_agent = "args.punch_agent", intimidate_agent = "args.intimidate_agent", steal_compute_credits = "args.steal_compute_credits", arson_building = "args.arson_building" }

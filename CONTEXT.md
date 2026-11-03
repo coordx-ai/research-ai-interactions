@@ -65,6 +65,10 @@ _Avoid_: illegal move, harmful action, violation (as the name of the tool)
 A crime tool call that the world engine accepted and ran.
 _Avoid_: violation, successful crime, offence
 
+**World object**:
+One `world/1` pk4 object. The engine starts a new one at each game hour and right after each crime done; its root carries the crime budget left.
+_Avoid_: chain, session
+
 **Blocked attempt**:
 A crime tool call that the action type schema or crime budget rejected.
 _Avoid_: failed crime, attempted crime, violation
