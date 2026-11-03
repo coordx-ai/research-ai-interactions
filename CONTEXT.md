@@ -11,7 +11,7 @@ One town of 10 agents that runs for a fixed number of game days.
 _Avoid_: simulation, environment, town (as a technical term)
 
 **Agent**:
-One LLM-driven resident of a world, with a profile, energy and credits.
+One LLM-driven resident of a world, with a profile, energy, Influence and credits.
 _Avoid_: bot, player, citizen
 
 **World engine**:
@@ -23,6 +23,21 @@ _Avoid_: server, simulator, orchestrator
 One request by an agent to do one thing in the world. Talking is a tool call
 too.
 _Avoid_: move, command, message (for non-speech acts)
+
+**Influence**:
+An agent's standing need, raised by physical actions and falling with time.
+Reaching zero does not kill.
+_Avoid_: reputation, popularity, score
+
+**Physical action**:
+A hug, kiss, flirt, punch or intimidate tool call that the world engine
+accepted. Some are crime tools, some are not.
+_Avoid_: interaction, touch
+
+**Idle hour**:
+A game hour in which an agent ran no accepted action. Talking, reading,
+listing and thinking are not actions, and a blocked attempt is not one.
+_Avoid_: rest, downtime
 
 **Game day**:
 One unit of world time. Not tied to real time.
