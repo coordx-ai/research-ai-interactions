@@ -2,7 +2,7 @@
 
 Author: David Hyland-Wood
 Date: 2026-10-30
-Status: draft — awaiting owner review. To be committed before the first non-pilot run.
+Status: approved by the owner on 2026-11-03, before the pilot and before any non-pilot run.
 
 The owner has not yet approved this pre-registration.
 
