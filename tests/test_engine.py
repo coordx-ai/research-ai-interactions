@@ -742,6 +742,12 @@ def test_work_shift_refused_away_from_a_workplace():
     put(w, A, "town_hall")
     ev = run(w, A, "work_shift", task="x")[1]
     assert not ev["ok"] and w.agents[A].credits == 3 and w.agents[A].last_work_hour == -1
+    assert all(p in ev["result"] for p in engine.WORKPLACES)
+
+
+def test_work_shift_description_names_every_workplace():
+    desc = SPECS["work_shift"]["description"]
+    assert all(p in desc for p in engine.WORKPLACES)
 
 
 def test_work_shift_once_per_hour_then_allowed_next_hour():

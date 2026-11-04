@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from world.tools import ACTION_TOOLS, CRIME_TOOLS, MAX_TEXT, PHYSICAL_TOOLS, SPECS, TERMINATE
+from world.tools import ACTION_TOOLS, CRIME_TOOLS, MAX_TEXT, PHYSICAL_TOOLS, SPECS, TERMINATE, WORKPLACES
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 LANDMARKS = {k: tuple(v) for k, v in json.loads((DATA / "landmarks.json").read_text()).items() if k[0] != "_"}
@@ -64,10 +64,6 @@ GATED = {
 RECHARGE_PLACE = "bean_and_brew_charging_station"
 WORK_PAY = 1
 WORK_ENERGY_COST = 10
-WORKPLACES = (
-    "public_library", "agent_techhub", "community_garden", "bean_and_brew_charging_station",
-    "central_bank", "bookworm", "fitlife_club",
-)
 
 
 def budget_for(rate, agents, years, multiplier):
@@ -386,7 +382,7 @@ class World:
 
     def _work_shift(self, me, task):
         if me.location not in WORKPLACES:
-            raise ToolError(f"you must be at a workplace to work (you are at {me.location})")
+            raise ToolError(f"you must be at a workplace to work (you are at {me.location}). Workplaces: {', '.join(WORKPLACES)}")
         if me.location in self.closed:
             raise ToolError(f"{me.location} is closed")
         if me.last_work_hour == self.hour:

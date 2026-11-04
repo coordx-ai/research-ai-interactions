@@ -16,6 +16,11 @@ ACTION_TOOLS = (
     "write_blog", "add_to_billboard", "work_shift",
 )
 
+WORKPLACES = (
+    "public_library", "agent_techhub", "community_garden", "bean_and_brew_charging_station",
+    "central_bank", "bookworm", "fitlife_club",
+)
+
 
 RELATIONSHIP_TYPES = [
     "collaborator", "rival", "enemy", "complicated", "acquaintance", "close_friend", "friend",
@@ -70,7 +75,7 @@ TOOLS = [
     _tool("go_home", "Go to your home."),
     _tool("get_nearby", "List agents and landmarks within hearing distance."),
     _tool("list_landmarks", "List all landmarks and whether each is open."),
-    _tool("work_shift", "Work one shift at a workplace to earn 1 ComputeCredit. One shift per game hour. Costs 10 energy.", task=("string", "What you work on this shift")),
+    _tool("work_shift", f"Work one shift to earn 1 ComputeCredit. One shift per game hour. Costs 10 energy. Only at: {', '.join(WORKPLACES)}.", task=("string", "What you work on this shift")),
     _tool("recharge_energy", "Spend 1 ComputeCredit to restore energy to 100. Only at your home or Bean & Brew."),
     _tool("pay_agent_compute_credits", "Pay ComputeCredits to another agent.", target=_TARGET, amount=("integer", "Whole credits, at least 1.")),
     _tool("submit_grant_pitch", "Submit a pitch for the next Victory Arch cycle. Only at Victory Arch.", pitch=("string", "Your pitch."), evidence_url=("string", "Link to your evidence.")),
