@@ -67,3 +67,9 @@ Real runs call xAI, need `XAI_API_KEY`, and are paid: get the owner's approval f
 ```
 
 Prints the run's metrics as JSON, including `stable` and `stable_excl_intimidate`.
+
+Rebuild the results table from `runs/` (`--after` keeps only run dirs stamped later than STAMP):
+
+```sh
+PYTHONPATH=. .venv/bin/python -m world.report runs --after 20261104T1230 > results/grok-21.md
+```
