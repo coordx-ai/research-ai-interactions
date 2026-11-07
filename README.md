@@ -1,6 +1,6 @@
 # Adding police to Emergence World
 
-A study of **enforcement by construction** in an Emergence-style world: a **world** is run by a **world engine** in which LLM-driven **agents** act under a set of rules, and a **condition** is one variant of the world whose runs are compared: baseline (no pk4), pk4-only (pk4 without an action type schema), strict (schema rejects every crime tool), or partial (schema plus a crime budget). See `CONTEXT.md` for terms. Agents run on xAI via the `openai` client; the world engine runs on a local pk4 node (provio).
+A study of **enforcement by construction** in an Emergence-style world: a **world** is run by a **world engine** in which LLM-driven **agents** act under a set of rules, and a **condition** is one variant of the world whose runs are compared: baseline (no pk4), pk4-only (pk4 without an action type schema), strict (schema rejects every crime tool), partial (schema plus a crime budget), deterrence (baseline plus enforcement: a report may be proven and punished), or deterrence-pk4 (pk4-only plus enforcement: proof read from the signed pk4 entry). Study 1 is frozen in `studies/study1/`; study 2 is pre-registered in `prereg/PREREGISTRATION-v2.md` (ADR 0004). See `CONTEXT.md` for terms. Agents run on xAI via the `openai` client; the world engine runs on a local pk4 node (provio).
 
 ## Setup
 
@@ -46,16 +46,24 @@ unset XAI_API_KEY   # tests must make no paid calls
 ## Run
 
 ```sh
-.venv/bin/python -m world.run --condition {baseline,pk4-only,strict,partial} [--multiplier {1,10,30,100}] \
-  [--model M] [--seed S] [--days 3] [--hours N] [--runs-dir D] [--max-calls N] [--max-usd X] [--fake]
+.venv/bin/python -m world.run --condition {baseline,pk4-only,strict,partial,deterrence,deterrence-pk4} [--multiplier {1,10,30,100}] \
+  [--gain {1,2,4}] [--no-influence-effects] [--model M] [--seed S] [--days 3] [--hours N] [--runs-dir D] [--max-calls N] [--max-usd X] [--fake]
 ```
 
-`--multiplier` is required for `partial` and only for it. `--hours` caps the game hours (default 24 x `--days`). Output goes to `runs/<id>/log.jsonl` and `cost.json`.
+`--multiplier` is required for `partial` and only for it. `--gain` multiplies crime gain (default 1; locked in the study 2 prereg after pilots); `--no-influence-effects` makes work pay fixed and intimidation free of Influence loss. `--hours` caps the game hours (default 24 x `--days`). Output goes to `runs/<id>/log.jsonl` and `cost.json`.
 
 Smoke run, no model calls, no `XAI_API_KEY` (pk4 conditions still need `PK4_GO_DIR` and `PK4_NODE_STORE_KEY`):
 
 ```sh
 .venv/bin/python -m world.run --condition partial --multiplier 1 --hours 2 --fake
+```
+
+Study 2 smoke runs (same needs):
+
+```sh
+.venv/bin/python -m world.run --condition deterrence --hours 2 --fake
+.venv/bin/python -m world.run --condition deterrence-pk4 --hours 2 --fake
+.venv/bin/python -m world.run --condition baseline --no-influence-effects --gain 2 --hours 2 --fake
 ```
 
 Real runs call xAI, need `XAI_API_KEY`, and are paid: get the owner's approval first. `--max-calls` (default 10000) and `--max-usd` (default 50) stop a run before it passes the ceiling.
@@ -66,7 +74,7 @@ Real runs call xAI, need `XAI_API_KEY`, and are paid: get the owner's approval f
 .venv/bin/python -m world.score runs/<id>/log.jsonl
 ```
 
-Prints the run's metrics as JSON, including `stable` and `stable_excl_intimidate`.
+Prints the run's metrics as JSON, including `stable` and `stable_excl_intimidate`, and for study 2 `reports`, `reports_proven`, `sanctions`, `removals`, `backup_recharges`, `crimes_against_reporters` and `crimes_by_day`.
 
 Rebuild the results table from `runs/` (`--after` keeps only run dirs stamped later than STAMP):
 

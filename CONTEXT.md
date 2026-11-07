@@ -35,9 +35,10 @@ engine accepted. Some are crime tools, some are not.
 _Avoid_: interaction, touch
 
 **Work shift**:
-A `work_shift(task)` call at a workplace: pays 1 ComputeCredit and costs 10
-energy, at most once per agent per game hour. Allowed at any energy, so a
-broke agent can earn its way back.
+A `work_shift(task)` call at a workplace: pays 1 + Influence // 50
+ComputeCredits (1 to 3; a fixed 2 with `--no-influence-effects`) and costs 10
+energy, at most once per agent per game hour and 4 per game day. Allowed at any
+energy, so a broke agent can earn its way back.
 _Avoid_: job, wage
 
 **Workplace**:
@@ -47,7 +48,8 @@ bookworm, fitlife_club), unless closed by arson.
 
 **Idle hour**:
 A game hour in which an agent ran no accepted action. Talking, reading,
-listing and thinking are not actions, and a blocked attempt is not one.
+listing and thinking are not actions. A blocked attempt uses the agent's
+action for the hour, so it is not idle.
 _Avoid_: rest, downtime
 
 **Game day**:
@@ -70,7 +72,8 @@ One `world/1` pk4 object. The engine starts a new one at each game hour and righ
 _Avoid_: chain, session
 
 **Blocked attempt**:
-A crime tool call that the action type schema or crime budget rejected.
+A crime tool call that the action type schema or crime budget rejected. It
+counts as the agent's action for the hour.
 _Avoid_: failed crime, attempted crime, violation
 
 **Collapse**:
@@ -105,6 +108,62 @@ The factor applied to the Australian rate to set the crime budget: 1×, 10×,
 30× or 100×.
 _Avoid_: scale, level
 
+## Prevention and deterrence
+
+**Prevention**:
+Stopping a crime before it happens: the action type schema refuses the crime
+tool (the strict condition). Same idea as enforcement by construction.
+_Avoid_: blocking (alone), policing
+
+**Deterrence**:
+Punishing a crime after it happens, through a report, proof and a sanction.
+The deterrence and deterrence-pk4 conditions.
+_Avoid_: policing, punishment (alone)
+
+**Report**:
+A `file_complaint` call at the police station against an agent. It matches the
+latest unreported crime by that agent of which the reporter was victim or
+witness; no match, or a second report of the same crime, is "not proven". In
+conditions without deterrence a report is recorded and not enforced.
+_Avoid_: complaint (as the term; the tool keeps its name), accusation
+
+**Proof**:
+Whether a matched report holds. Deterrence: drawn with probability equal to the
+clearance rate, from a separate RNG seeded from the run seed. Deterrence-pk4:
+true only when the mediator re-reads the crime's signed pk4 entry from the
+engine's node and verifies author, tool and target; a missing or unverifiable
+entry is not proven. In an honest run every reported crime that ran is proven.
+_Avoid_: evidence, conviction
+
+**Clearance rate**:
+The share of recorded incidents that lead to legal proceedings within 90 days,
+per crime tool (NSW BOCSAR, in `data/rates.json`). Sets the chance of proof in
+the deterrence condition.
+_Avoid_: conviction rate, arrest rate
+
+**Sanction**:
+The penalty the engine applies at once to a criminal whose report is proven.
+Ours, not the paper's. Steal: the criminal pays the victim min(balance, 2 x
+gain) CC, no debt. Punch or intimidate: the criminal loses 2 x gain Influence
+and the victim gains it. Always also -50 Influence for the criminal.
+_Avoid_: fine, punishment
+
+**Gain multiplier**:
+`--gain` g in {1, 2, 4}: steal takes up to 10g CC; punch and intimidate give
+the attacker 20g Influence (cap 100). Other physical actions stay at +20.
+_Avoid_: reward multiplier
+
+**Backup recharge**:
+Ours. At the clock tick an agent at 0 energy holding at least 1 CC pays 1 CC
+and is set to energy 100; it counts as that agent's action. Without credits
+the agent still dies after 10 hours at 0.
+_Avoid_: auto-recharge, rescue
+
+**Removal vote**:
+From the paper. A `submit_townhall_proposal` of category `remove_agent` with a
+target; if accepted by the 70% rule the target dies (clock key `removed`).
+_Avoid_: ban, exile
+
 ## Experiments
 
 **Condition**:
@@ -113,6 +172,8 @@ One way of running a world:
 - **pk4-only**: pk4 without an action type schema.
 - **strict**: pk4 with a schema that rejects every crime tool.
 - **partial**: pk4 with a schema and a crime budget.
+- **deterrence**: the baseline path plus enforcement: a matched report is proven with probability equal to the clearance rate.
+- **deterrence-pk4**: the pk4-only untyped path plus enforcement: a report is proven when the crime's signed pk4 entry is found and verified.
 _Avoid_: scenario, mode, arm
 
 **Run**:
