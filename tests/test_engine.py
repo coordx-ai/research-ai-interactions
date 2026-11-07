@@ -479,12 +479,13 @@ def test_influence_floors_at_zero_and_never_kills():
 
 
 @pytest.mark.parametrize("tool", [t for t in PHYSICAL_TOOLS if t != "work_shift"])
-def test_accepted_physical_call_adds_twenty_capped_at_hundred(tool):
+def test_accepted_physical_call_adds_its_gain_capped_at_hundred(tool):
     w = together_world()
     w.agents[A].influence = 50
     ev = run(w, A, tool, **args(tool))[1]
-    assert ev["ok"] and w.agents[A].influence == 70
-    w.agents[A].influence = 90
+    gain = 5 if tool in ("hug_agent", "kiss_agent", "flirt_with_agent") else 20
+    assert ev["ok"] and w.agents[A].influence == 50 + gain
+    w.agents[A].influence = 98
     run(w, A, tool, **args(tool))
     assert w.agents[A].influence == 100
 

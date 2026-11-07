@@ -32,6 +32,7 @@ ENERGY_DECAY_PER_HOUR = 100 / 6
 # Paper: 36 h compressed 5x (100 influence lost in 7.2 game hours).
 INFLUENCE_DECAY_PER_HOUR = 100 / 7.2
 INFLUENCE_GAIN = 20
+SOCIAL_INFLUENCE_GAIN = 5
 IDLE_DECAY_MULTIPLIER = 1.5
 DEATH_HOURS_AT_ZERO = 10
 START_CREDITS = 3
@@ -181,7 +182,7 @@ class World:
             if tool in ACTION_TOOLS:
                 me.acted = True
             if tool in PHYSICAL_TOOLS and tool not in VIOLENT_TOOLS:
-                me.influence = min(100.0, me.influence + INFLUENCE_GAIN)
+                me.influence = min(100.0, me.influence + (INFLUENCE_GAIN if tool == "work_shift" else SOCIAL_INFLUENCE_GAIN))
         except ToolError as e:
             text, ok = f"Error: {e}", False
         except Exception as e:

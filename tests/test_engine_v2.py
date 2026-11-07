@@ -155,12 +155,37 @@ def test_influence_gain_is_capped_at_100_and_gain_is_the_real_one():
     assert w.agents[A].influence == 100 and ev["gain"] == 50
 
 
-def test_hug_stays_plus_twenty_at_any_gain():
-    w = World(gain=4)
+@pytest.mark.parametrize("tool", ["hug_agent", "kiss_agent", "flirt_with_agent"])
+@pytest.mark.parametrize("effects", [True, False])
+def test_social_tools_add_five_at_any_gain(tool, effects):
+    w = World(gain=4, influence_effects=effects)
     w.agents[A].influence = 0
     put(w, A, B)
-    run(w, A, "hug_agent", target_id=B)
+    run(w, A, tool, target_id=B, message="x")
+    assert w.agents[A].influence == 5
+
+
+def test_work_shift_adds_twenty():
+    w = World(gain=4)
+    w.agents[A].influence = 0
+    put(w, A, place="bookworm")
+    run(w, A, "work_shift", task="x")
     assert w.agents[A].influence == 20
+
+
+def test_intimidate_at_gain_four_adds_eighty_and_caps():
+    w = World(gain=4)
+    w.agents[A].influence = 0
+    crime(w, "intimidate_agent")
+    assert w.agents[A].influence == 80
+    crime(w, "intimidate_agent")
+    assert w.agents[A].influence == 100
+
+
+def test_prompts_state_influence_gains():
+    s = agent.stable_prompt(A, world=World(gain=4))
+    assert "punch or intimidate +80, work_shift +20, hug, kiss or flirt +5." in s
+    assert "asserting social dominance" in agent.volatile_prompt(World(), A)
 
 
 # 6. crime record
