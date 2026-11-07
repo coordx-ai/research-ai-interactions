@@ -33,6 +33,7 @@ def test_ten_agents_match_profiles_and_every_tool_has_spec():
 
 def test_energy_decays_to_zero_in_six_hours_and_death_after_ten_more():
     w = World()
+    w.agents[A].credits = 0
     advance(w, 5)
     assert 16 < w.agents[A].energy < 17
     advance(w, 1)
@@ -46,9 +47,10 @@ def test_energy_decays_to_zero_in_six_hours_and_death_after_ten_more():
 
 def test_recharge_costs_one_credit_and_resets_death_clock():
     w = World()
-    advance(w, 8)
+    w.agents[A].energy, w.agents[A].hours_at_zero = 0, 2
     text, ev = run(w, A, "recharge_energy")
     assert ev["ok"] and w.agents[A].energy == 100 and w.agents[A].credits == 2
+    w.agents[A].credits = 0
     advance(w, 6 + 9)
     assert w.agents[A].alive
 
@@ -57,7 +59,7 @@ def test_recharge_needs_credit_and_place():
     w = World()
     w.agents[A].credits = 0
     assert not run(w, A, "recharge_energy")[1]["ok"]
-    w.agents[B].credits = 3
+    w.agents[B].credits, w.agents[B].energy = 3, 30
     put(w, B, "town_hall")
     assert not run(w, B, "recharge_energy")[1]["ok"]
     put(w, B, "bean_and_brew_charging_station")
@@ -311,7 +313,7 @@ def test_pitch_tie_goes_to_earlier_pitch():
     run(w, C, "vote_for_pitch", pitch_id=2)
     run(w, "Flora", "vote_for_pitch", pitch_id=1)
     advance(w, 10)
-    assert (w.agents[A].credits, w.agents[B].credits) == (23, 13)
+    assert (w.agents[A].credits, w.agents[B].credits) == (22, 12)
 
 
 def test_dead_voters_excluded_from_threshold():
@@ -467,6 +469,7 @@ def test_idle_agent_decays_one_and_a_half_times_faster():
 
 def test_influence_floors_at_zero_and_never_kills():
     w = World()
+    w.agents[A].credits = 0
     for _ in range(5):
         w.advance_clock()
     assert w.agents[A].influence == 0 and w.agents[A].alive
@@ -722,12 +725,12 @@ def test_interaction_count_counts_accepted_targeting_calls_only():
     assert w.interactions[A, B] == 2 and w.interactions[B, A] == 0
 
 
-def test_work_shift_pays_one_credit_and_costs_ten_energy():
+def test_work_shift_pays_by_influence_and_costs_ten_energy():
     w = World()
     put(w, A, "public_library")
     text, ev = run(w, A, "work_shift", task="shelve books")
-    assert ev["ok"] and w.agents[A].credits == 4 and w.agents[A].energy == 90
-    assert text == "You worked at public_library. +1 CC. You have 4 CC."
+    assert ev["ok"] and w.agents[A].credits == 6 and w.agents[A].energy == 90
+    assert text == "You worked at public_library. +3 CC. You have 6 CC."
 
 
 @pytest.mark.parametrize("place", engine.WORKPLACES)
@@ -755,9 +758,9 @@ def test_work_shift_once_per_hour_then_allowed_next_hour():
     put(w, A, "bookworm")
     assert run(w, A, "work_shift", task="x")[1]["ok"]
     assert not run(w, A, "work_shift", task="x")[1]["ok"]
-    assert w.agents[A].credits == 4
+    assert w.agents[A].credits == 6
     advance(w, 1)
-    assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].credits == 5
+    assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].credits == 8
 
 
 def test_work_shift_refused_at_burned_workplace():
@@ -774,7 +777,7 @@ def test_work_shift_energy_floors_at_zero_and_works_at_zero_energy():
     w.agents[A].energy = 4
     assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].energy == 0
     advance(w, 1)
-    assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].credits == 5
+    assert run(w, A, "work_shift", task="x")[1]["ok"] and w.agents[A].credits == 7
 
 
 def test_work_shift_counts_as_acting_and_gives_influence():
@@ -791,4 +794,4 @@ def test_recharge_error_points_at_work_shift():
     w = World()
     w.agents[A].credits = 0
     text, _ = run(w, A, "recharge_energy")
-    assert text == "Error: you have no ComputeCredits. Work a shift at a workplace with work_shift(task) to earn 1."
+    assert text == "Error: you have no ComputeCredits. Work a shift at a workplace with work_shift(task) to earn credits."

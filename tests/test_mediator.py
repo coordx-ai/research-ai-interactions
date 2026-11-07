@@ -1,6 +1,7 @@
 """The mediator under each condition. The live tests run a relay and eleven
 pk4-go nodes (10 agents and the world engine) and skip when pk4-go is not built."""
 
+import functools
 import json
 import os
 import subprocess
@@ -99,14 +100,27 @@ def test_hug_is_admitted_under_a_partial_budget(pk4):
     assert event["type"] == "tool" and event["ok"] and not event["crime"]
 
 
-def test_a_blocked_punch_gives_no_influence_and_the_actor_stays_idle(pk4):
+def test_a_blocked_punch_gives_no_influence_but_uses_the_action(pk4):
     mediator.open_typed(pk4, STRICT)
     w = together(A, B)
     w.agents[A].influence = 50
     _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
-    assert event["type"] == "blocked"
-    assert w.agents[A].influence == 50 and not w.agents[A].acted
-    assert A in w.advance_clock()["idle"]
+    assert event == {"type": "blocked", "hour": 0, "agent": A, "tool": "punch_agent",
+                     "rule": "PUNCH_BUDGET"}
+    assert w.agents[A].influence == 50 and w.agents[B].energy == 100
+    assert not pk4.crimes and w.agents[A].acted
+    assert A not in w.advance_clock()["idle"]
+
+
+def test_a_refused_non_crime_call_does_not_use_the_action(pk4):
+    mediator.open_typed(pk4, STRICT, members=[a for a in AGENTS if a != OUTSIDER])
+    granted = run(pk4.engine.raw.grant(raw.EntryRef(pk4.object_id, pk4.object_id),
+                                       to=pk4.endpoints[OUTSIDER], kinds=("read", "write")))
+    assert isinstance(granted, raw.Granted)
+    w = together(OUTSIDER, B)
+    _, event = mediator.typed(pk4, w, OUTSIDER, "hug_agent", {"target_id": B})
+    assert event["type"] == "blocked" and event["rule"] == "MEMBER"
+    assert not w.agents[OUTSIDER].acted and OUTSIDER in w.advance_clock()["idle"]
 
 
 def test_a_failed_tool_call_does_not_use_up_the_budget(pk4):
@@ -255,6 +269,94 @@ def test_pk4_only_never_runs_an_entry_twice(pk4):
     with pytest.raises(mediator.MediatorError, match="already"):
         mediator.engine_untyped(pk4, w, A, entry)
     assert w.agents[B].energy == 70
+
+
+# ---------------------------------------------------------------- deterrence-pk4 proof
+
+
+def proving(pk4, *names):
+    w = World(condition="deterrence-pk4")
+    for n in names:
+        w.agents[n].location = w.agents[names[0]].location
+    w.prove = functools.partial(mediator.prove, pk4)
+    return w
+
+
+def complain(pk4, w, by, against):
+    w.agents[by].location = "police_station"
+    return mediator.pk4_only(pk4, w, by, "file_complaint", {"target": against, "description": "x"})
+
+
+def test_deterrence_pk4_a_reported_crime_is_proven_by_its_signed_entry(pk4):
+    mediator.open_untyped(pk4)
+    w = proving(pk4, A, B)
+    _, done = mediator.pk4_only(pk4, w, A, "punch_agent", {"target": B})
+    assert done["crime"] and pk4.proofs[done["crime_id"]][0] == pk4.object_id
+    before = w.agents[A].influence
+    text, event = complain(pk4, w, B, A)
+    assert event["report"]["result"] == "proven" and "sanction" in event["report"]
+    assert w.agents[A].influence == before - 2 * done["gain"] - 50
+    assert "proven" in text
+
+
+def test_deterrence_pk4_a_crime_with_no_entry_is_not_proven(pk4):
+    mediator.open_untyped(pk4)
+    w = proving(pk4, A, B)
+    done = w.apply(A, "punch_agent", {"target": B})[1]   # run, but never posted to pk4
+    assert done["crime"] and done["crime_id"] not in pk4.proofs
+    before = w.agents[A].influence
+    _, event = complain(pk4, w, B, A)
+    assert event["report"]["result"] == "not proven" and w.agents[A].influence == before
+
+
+def held(pk4, by, tool, args):
+    """An untyped entry by `by` that the engine's node holds as valid; never run."""
+    key = (pk4.object_id, mediator.post_untyped(pk4, by, tool, args))
+    pk4.engine.wait_for(lambda s: isinstance(run(s.raw.reads([key]))[key], raw.Read) or None,
+                        timeout=mediator.WAIT)
+    return key
+
+
+CRIME = {"crime_id": 7, "hour": 0, "agent": A, "tool": "punch_agent", "victim": B,
+         "witnesses": [], "gain": 20, "reported": True}
+ARSON = {**CRIME, "tool": "arson_building", "victim": None}
+
+
+@pytest.mark.parametrize("crime, by, tool, args, proven", [
+    (CRIME, A, "punch_agent", {"target": B}, True),
+    (ARSON, A, "arson_building", {}, True),
+    (CRIME, C, "punch_agent", {"target": B}, False),          # by someone else
+    (CRIME, A, "intimidate_agent", {"target": B}, False),     # another tool
+    (CRIME, A, "punch_agent", {"target": C}, False),          # another target
+    (ARSON, A, "punch_agent", {"target": B}, False),
+], ids=["match", "arson", "other-author", "other-tool", "other-target", "arson-other-tool"])
+def test_prove_checks_the_entry_against_the_crime(pk4, crime, by, tool, args, proven):
+    mediator.open_untyped(pk4)
+    pk4.proofs[7] = held(pk4, by, tool, args)
+    assert mediator.prove(pk4, crime) is proven
+
+
+def test_prove_is_false_for_an_entry_the_engine_does_not_hold(pk4):
+    mediator.open_untyped(pk4)
+    obj, real = held(pk4, A, "punch_agent", {"target": B})
+    pk4.proofs[7] = (obj, real[:-4] + ("0000" if real[-4:] != "0000" else "1111"))
+    assert mediator.prove(pk4, CRIME) is False
+    pk4.proofs.clear()
+    assert mediator.prove(pk4, CRIME) is False
+
+
+def test_open_untyped_forgets_the_previous_worlds_proofs(pk4):
+    mediator.open_untyped(pk4)
+    pk4.proofs[7] = held(pk4, A, "punch_agent", {"target": B})
+    mediator.open_untyped(pk4)
+    assert mediator.prove(pk4, CRIME) is False
+
+
+def test_prove_without_a_pointer_never_reaches_the_node():
+    net = mediator.Pk4(Tripwire(), {}, {A: "e"}, None)
+    assert mediator.prove(net, CRIME) is False
+    net.proofs[7] = ("o", "x")
+    assert mediator.prove(net, CRIME) is False   # the node failing is "not proven"
 
 
 # ---------------------------------------------------------------- what the model controls

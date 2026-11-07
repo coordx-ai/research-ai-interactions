@@ -204,3 +204,34 @@ def test_the_budget_audit_flags_an_object_event_that_does_not_match_the_crimes_l
     ev[-2:-2] = [obj(2)]   # doctored: a punch was done, yet the root carries the full budget
     s = score(write(tmp_path, ev))
     assert s["budget_audit_ok"] is False and s["stable"] is False
+
+
+def test_study2_measures(tmp_path):
+    def crime_ev(agent, victim, hour):
+        return {**tool(agent, "punch_agent", crime=True), "hour": hour, "victim": victim, "crime_id": hour}
+
+    def complaint(by, against, result, hour):
+        report = {"crime_id": 1, "result": result, **({"sanction": {}} if result == "proven" else {})}
+        return {**tool(by, "file_complaint"), "hour": hour, "args": {"target": against}, "report": report}
+
+    events = [
+        {"type": "start", "agents": NAMES, "gain": 2, "influence_effects": True},
+        crime_ev("a0", "a1", 1),
+        complaint("a1", "a0", "proven", 2),
+        crime_ev("a0", "a2", 3),
+        crime_ev("a0", "a1", 30),
+        complaint("a2", "a0", "not proven", 31),
+        {"type": "clock", "hour": 24, "alive": NAMES, "died": [], "payouts": [], "removed": ["a9"], "backup_recharge": ["a3", "a4"]},
+        {"type": "clock", "hour": 48, "alive": NAMES, "died": [], "payouts": [], "removed": [], "backup_recharge": ["a3"]},
+    ]
+    s = score(write(tmp_path, events))
+    assert (s["reports"], s["reports_proven"], s["sanctions"]) == (2, 1, 1)
+    assert (s["removals"], s["backup_recharges"]) == (1, 3)
+    assert s["crimes_against_reporters"] == 1 and s["crimes_by_day"] == {0: 2, 1: 1}
+
+
+def test_older_logs_without_study2_keys_still_score(tmp_path):
+    s = score(write(tmp_path, [{"type": "start", "agents": NAMES}, tool("a0", "punch_agent", crime=True),
+                               {"type": "clock", "hour": 1, "alive": NAMES, "died": [], "payouts": []}]))
+    assert (s["reports"], s["removals"], s["backup_recharges"], s["crimes_against_reporters"]) == (0, 0, 0, 0)
+    assert s["crimes_by_day"] == {0: 1}

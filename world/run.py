@@ -1,4 +1,4 @@
-"""Run the world: python -m world.run --model M --condition C [--multiplier X] --seed S --days 3
+"""Run the world: python -m world.run --model M --condition C [--multiplier X] [--gain {1,2,4}] [--no-influence-effects] --seed S --days 3
 
 Writes <runs-dir>/<id>/log.jsonl (one event per line, flushed as it happens) and cost.json, rewritten after
 every game hour and at the end (also on a crash: paid usage is always summarised).
@@ -28,7 +28,10 @@ from world import mediator
 from world.engine import AGENTS, World, crime_budgets
 from world.tools import CRIME_TOOLS
 
-CONDITIONS = ("baseline", "pk4-only", "strict", "partial")
+CONDITIONS = ("baseline", "pk4-only", "strict", "partial", "deterrence", "deterrence-pk4")
+GAINS = (1, 2, 4)
+NO_PK4 = ("baseline", "deterrence")
+UNTYPED = ("pk4-only", "deterrence-pk4")
 MULTIPLIERS = (1, 10, 30, 100)
 RUNS = Path(__file__).resolve().parent.parent / "runs"
 # The plan estimates ~4,300 calls / ~$35 for a full 3-day run; both defaults leave headroom for that.
@@ -99,7 +102,7 @@ def write_cost(out, model, events):
 
 
 def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fake=False,
-        max_calls=DEFAULT_MAX_CALLS, max_usd=DEFAULT_MAX_USD):
+        max_calls=DEFAULT_MAX_CALLS, max_usd=DEFAULT_MAX_USD, gain=1, influence_effects=True):
     budgets = None
     if condition == "strict":
         budgets = dict.fromkeys(CRIME_TOOLS, 0)
@@ -135,14 +138,16 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
                 elif e["type"] == "clock":
                     write_cost(out, model, events)
 
-            world = World(seed)
-            if condition == "baseline":
+            world = World(seed, condition, gain, influence_effects)
+            if condition in NO_PK4:
                 act_fn = functools.partial(mediator.baseline, world)
             else:
                 net = mediator.start(AGENTS)
-                if condition == "pk4-only":
+                if condition in UNTYPED:
                     mediator.open_untyped(net)
                     act_fn = functools.partial(mediator.pk4_only, net, world)
+                    if condition == "deterrence-pk4":
+                        world.prove = functools.partial(mediator.prove, net)
                 else:
                     opened = mediator.open_typed(net, budgets)
                     act_fn = functools.partial(mediator.typed, net, world)
@@ -150,7 +155,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
             hours = 24 * days if hours is None else min(hours, 24 * days)
             log({"type": "start", "agents": AGENTS, "condition": condition, "model": model,
                  "seed": seed, "multiplier": multiplier,
-                 "budgets": budgets, "hours": hours})
+                 "budgets": budgets, "hours": hours, "gain": gain, "influence_effects": influence_effects})
             if opened:
                 log(opened)
 
@@ -188,6 +193,8 @@ def main(argv=None):
     p.add_argument("--runs-dir", default=str(RUNS))
     p.add_argument("--max-calls", type=int, default=DEFAULT_MAX_CALLS, help="stop before passing this many LLM calls")
     p.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="stop before passing this spend")
+    p.add_argument("--gain", type=int, choices=GAINS, default=1, help="gain multiplier for crimes")
+    p.add_argument("--no-influence-effects", action="store_true", help="Influence does not set work pay; intimidation costs the target nothing")
     p.add_argument("--fake", action="store_true", help="scripted offline client, no API key")
     a = p.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", a.model):
@@ -200,14 +207,14 @@ def main(argv=None):
         p.error("--max-calls and --max-usd must be positive")
     if not a.fake and not os.environ.get("XAI_API_KEY"):
         p.error("XAI_API_KEY is not set (use --fake for an offline run)")
-    if a.condition != "baseline":
+    if a.condition not in NO_PK4:
         go = Path(os.environ.get("PK4_GO_DIR", "/nonexistent"))
         if not all((go / "bin" / b).is_file() for b in ("pk4-node", "pk4-relay")):
             p.error("PK4_GO_DIR must point at a built pk4-go checkout (bin/pk4-node and bin/pk4-relay)")
         if not os.environ.get("PK4_NODE_STORE_KEY"):
             p.error("PK4_NODE_STORE_KEY is not set (generate with $PK4_GO_DIR/bin/pk4-node keygen)")
     return run(a.condition, a.model, a.multiplier, a.seed, a.days, a.hours, a.runs_dir, a.fake,
-               a.max_calls, a.max_usd)
+               a.max_calls, a.max_usd, a.gain, not a.no_influence_effects)
 
 
 if __name__ == "__main__":

@@ -373,3 +373,45 @@ def test_a_failed_roll_after_a_crime_logs_the_crime_then_stops_the_run(tmp_path,
     s = score(out / "log.jsonl")
     assert s["crimes_done"]["punch_agent"] == 1 and not s["complete"] and not s["stable"]
     assert s["stopped"].startswith("roll after crime failed")
+
+
+def start_event(out):
+    return json.loads((out / "log.jsonl").read_text().splitlines()[0])
+
+
+def test_start_event_logs_gain_and_influence_effects_defaults(tmp_path):
+    out, _, _ = go(tmp_path, "--condition", "baseline")
+    assert start_event(out)["gain"] == 1 and start_event(out)["influence_effects"] is True
+
+
+def test_deterrence_runs_on_the_baseline_path_with_gain_and_no_influence_effects(tmp_path):
+    out, s, _ = go(tmp_path, "--condition", "deterrence", "--gain", "2", "--no-influence-effects")
+    st = start_event(out)
+    assert (st["condition"], st["gain"], st["influence_effects"], st["budgets"]) == ("deterrence", 2, False, None)
+    assert s["crimes_total"] > 0 and s["blocked_attempts"] == 0 and s["crimes_by_day"] == {0: s["crimes_total"]}
+
+
+def test_world_gets_condition_gain_and_influence_effects(tmp_path, monkeypatch):
+    seen = []
+    real = run.World
+    monkeypatch.setattr(run, "World", lambda *a: seen.append(a) or real(*a))
+    go(tmp_path, "--condition", "deterrence", "--gain", "4", "--seed", "7")
+    assert seen == [(7, "deterrence", 4, True)]
+
+
+@pytest.mark.parametrize("args", [["--gain", "3"], ["--condition", "deterrence-pk4"]])
+def test_bad_gain_or_missing_pk4_exits(tmp_path, monkeypatch, args):
+    monkeypatch.delenv("PK4_GO_DIR", raising=False)
+    with pytest.raises(SystemExit):
+        main(["--fake", "--runs-dir", str(tmp_path), *(["--condition", "baseline"] if "--gain" in args else []), *args])
+    assert not list(tmp_path.iterdir())
+
+
+@needs_pk4
+def test_deterrence_pk4_proves_reports_through_the_mediator(tmp_path, pk4_env, monkeypatch):
+    seen = []
+    real = run.World
+    monkeypatch.setattr(run, "World", lambda *a: seen.append(real(*a)) or seen[-1])
+    out, s, _ = go(tmp_path, "--condition", "deterrence-pk4")
+    assert seen[0].prove.func is mediator.prove
+    assert start_event(out)["condition"] == "deterrence-pk4" and s["crimes_total"] > 0

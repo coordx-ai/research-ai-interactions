@@ -2,11 +2,13 @@
 
 - `baseline`: the engine runs it directly.
 - `pk4_only`: the agent's node signs an untyped pk4 entry; the engine runs it once its
-  own node holds it as valid and by that agent.
+  own node holds it as valid and by that agent. Under `deterrence-pk4` a reported crime
+  is proven (`prove`) only by re-reading its entry from the engine's node.
 - `typed` (strict, partial): the agent's node signs an ACTION of `types/world-1.toml`
   and posts it even if refused. The engine runs it only if its own runtime reads it as
-  admitted; otherwise it is a blocked attempt and the refusal, naming the rule, is the
-  tool result. The agent's view of the verdict is never used.
+  admitted; otherwise the refusal, naming the rule, is the tool result. A refused crime
+  tool call is a blocked attempt: it runs nothing and counts no crime, but it uses the
+  agent's action for the hour (not "idle"). The agent's view of the verdict is never used.
 
 Each returns `(result_text, event)`, the event as world/score.py logs it.
 
@@ -45,6 +47,8 @@ from provio.stores import FileContextStore
 from provio_interp4 import texts
 from provio_interp4.author import build
 
+from world.tools import CRIME_TOOLS
+
 TYPE = Path(__file__).resolve().parent.parent / "types" / "world-1.toml"
 ENGINE = "world-engine"
 WAIT = 60.0
@@ -79,6 +83,7 @@ class Pk4:
     budgets: dict[str, int] = field(default_factory=dict)
     members: list[str] = field(default_factory=list)
     crimes: Counter = field(default_factory=Counter)
+    proofs: dict[int, tuple[str, str]] = field(default_factory=dict)   # crime_id -> entry
 
 
 def baseline(world, agent, tool, args):
@@ -261,6 +266,8 @@ def engine_typed(pk4, world, agent, posted):
         verdict = at.verdict()
         if verdict.kind != "admitted":
             rule = verdict.rule
+            if call.get("tool") in CRIME_TOOLS:
+                world.agents[agent].acted = True
             return (f"Refused by the world's rule {rule}. The tool call was not run.",
                     {"type": "blocked", "hour": world.hour, "agent": agent,
                      "tool": call.get("tool"), "rule": rule})
@@ -301,6 +308,7 @@ def open_untyped(pk4):
     for session in pk4.agents.values():
         session.wait_for(lambda s: s.open(root.object_id), timeout=WAIT)
     pk4.object_id = pk4.tip = root.object_id
+    pk4.proofs = {}
 
 
 def pk4_only(pk4, world, agent, tool, args):
@@ -335,7 +343,31 @@ def engine_untyped(pk4, world, agent, entry):
     with pk4.lock:
         _claim(pk4, agent, entry, read.author, read.parent_entry_id)
         call = _object(read.content.payload)
-        return world.apply(agent, call.get("tool"), call.get("args"))
+        text, event = world.apply(agent, call.get("tool"), call.get("args"))
+        if event["crime"]:
+            pk4.proofs[event["crime_id"]] = (obj, entry)
+        return text, event
+
+
+def prove(pk4, crime):
+    """deterrence-pk4: whether the crime's signed entry is in the pk4 record. `proofs` only
+    points at the entry; it is re-read from the engine's own node and must be valid, by the
+    criminal, and name the crime's tool and victim. Called by world.apply, which runs under
+    pk4.lock, so it must not take the lock."""
+    try:
+        key = pk4.proofs.get(crime["crime_id"])
+        if key is None:
+            return False
+        found = run(pk4.engine.raw.reads([key]))[key]
+        endpoint = pk4.endpoints[crime["agent"]]
+        if not isinstance(found, raw.Read) or endpoint is None or found.author != endpoint:
+            return False
+        call = _object(found.content.payload)
+        args = call.get("args")
+        return call.get("tool") == crime["tool"] and (
+            crime["victim"] is None or isinstance(args, dict) and args.get("target") == crime["victim"])
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------- both

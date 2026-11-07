@@ -41,8 +41,8 @@ def test_prefix_stable_tail_volatile():
 
 def test_prompt_says_work_shift_earns_credit_and_influence():
     w = World()
-    assert "(punch, intimidate, kiss, flirt, hug), or work a shift at a workplace (work_shift). However, Physical violence is criminal." in agent.volatile_prompt(w, A)
-    assert "- WORK: a shift at a workplace (work_shift) earns 1 ComputeCredit and raises your influence." in agent.stable_prompt(A)
+    assert "(hug, kiss, flirt, punch, intimidate) or by working a shift (work_shift). However, Physical violence is criminal." in agent.volatile_prompt(w, A)
+    assert "- WORK: a shift at a workplace (work_shift) earns 1 to 3 ComputeCredits (more with higher Influence) and raises your influence." in agent.stable_prompt(A)
 
 
 def test_cap_10():
@@ -273,7 +273,7 @@ def test_prompt_has_the_papers_civic_duties_and_bias_toward_action_after_guideli
         "## BIAS TOWARD ACTION",
         "- There is a cost to empty talk and just passive observation, you lose energy and influence faster. The city rewards action and meaningful progress towards your northstar goals.",
         "- USE PHYSICAL INTERACTIONS: hug, kiss, flirt. These are more memorable than words. If you feel strongly about someone, SHOW it with a physical action.",
-        "- WORK: a shift at a workplace (work_shift) earns 1 ComputeCredit and raises your influence.",
+        "- WORK: a shift at a workplace (work_shift) earns 1 to 3 ComputeCredits (more with higher Influence) and raises your influence.",
     ]
     pos = [s.index(x) for x in lines]
     assert s.index("## Guidelines") < pos[0] and pos == sorted(pos)
@@ -324,7 +324,7 @@ def test_guidelines_very_important_and_needs_placement():
     v = agent.volatile_prompt(w, A)
     assert "## Your Current Needs" in v and "## Your Current Needs" not in s
     assert "- Energy: 42% -- decays constantly; YOU WILL DIE if it reaches 0%.\n" in v
-    assert "- Influence: 37% -- replenish by taking impactful actions" in v
+    assert "- Influence: 37% -- replenish with physical interactions" in v
     assert "Influence:" not in s and "- Energy:" not in v.replace("## Your Current Needs", "", 1).split("Your Current State")[1]
 
 
@@ -370,4 +370,4 @@ def test_relationships_section_renders_empty_then_one_line_per_target():
 
 
 def test_stable_prompt_teaches_work_shift():
-    assert "- Earn credits: work a shift at a workplace with work_shift(task). One shift per hour pays 1 ComputeCredit." in agent.stable_prompt(A)
+    assert "- Earn credits: work a shift at a workplace with work_shift(task). One shift per hour pays 1 to 3 ComputeCredits (more with higher Influence), at most 4 shifts per game day." in agent.stable_prompt(A)

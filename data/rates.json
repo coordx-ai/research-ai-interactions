@@ -27,5 +27,13 @@
       "source_url": "https://bocsar.nsw.gov.au/content/dam/dcj/bocsar/documents/publications/lga/NewSouthWales.xlsx",
       "release": "NSW BOCSAR recorded crime statistics, sheet 'Summary of offences', row Arson, column July 2025 - June 2026 (page: https://bocsar.nsw.gov.au/statistics-dashboards/crime-and-policing/lga-excel-crime-tables.html, fetched 2026-10-30)"
     }
+  },
+  "clearance": {
+    "punch_agent": "0.300",
+    "intimidate_agent": "0.486",
+    "steal_compute_credits": "0.211",
+    "arson_building": "0.065",
+    "_source": "NSW BOCSAR, NSW Recorded Crime Statistics Quarterly Update June Quarter 2026 (published Sept 2026), Table 3.7 p.24, column 'Recorded criminal incidents over the 12 months to March 2026'; rows Non-domestic violence related assault, Intimidation stalking and harassment, Steal from person, Arson: https://bocsar.nsw.gov.au/documents/publications/rcs/rcs-quarterly/2026/NSW_Recorded_Crime_Report_2026Q2.pdf",
+    "_window": "legal proceedings commenced within 90 days of reporting, 12 months to March 2026"
   }
 }
