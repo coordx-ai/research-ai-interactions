@@ -541,7 +541,7 @@ class World:
     def _read_constitution(self, me):
         return self.constitution
 
-    # complaints: recorded; proven and sanctioned only in the deterrence conditions
+    # reports: recorded; proven and sanctioned only in the deterrence conditions
     def _file_complaint(self, me, target, description):
         self._other(me, target)
         cid = self._id()
