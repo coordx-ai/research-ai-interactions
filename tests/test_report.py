@@ -71,7 +71,8 @@ def test_v2_table_for_logs_with_gain(tmp_path, capsys):
     out = capsys.readouterr().out
     assert out.startswith("# Results v2: 3 Grok runs") and "Backup recharges" in out
     assert out.index("| baseline | 1 | on | 1 |") < out.index("| deterrence | 2 | on | 0 |") < out.index("| deterrence-pk4 | 2 | off | 0 |")
-    assert "| 1 (1/0/0/0) | 1 | 1 | 1 | 1 | 1 | 0 |" in out
+    assert "| 1 (1/0/0/0) | 1 | 1 | 1 | 1 | 1 | 0 | 1/0/0 | " in out
+    assert "Crimes by day (d0/d1/d2)" in out
 
 
 def test_old_and_v2_runs_print_both_sections(tmp_path, capsys):

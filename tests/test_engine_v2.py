@@ -6,7 +6,7 @@ import random
 import pytest
 
 from world import agent
-from world.engine import DEATH_HOURS_AT_ZERO, World
+from world.engine import DEATH_HOURS_AT_ZERO, IDLE_DECAY_MULTIPLIER, World
 from world.tools import SPECS
 
 A, B, C = "Anchor", "Anvil", "Blackbox"
@@ -47,7 +47,7 @@ def test_recharge_refused_above_floor_and_allowed_at_it():
     assert run(w, A, "recharge_energy")[1]["ok"] and w.agents[A].energy == 100
 
 
-def test_backup_recharge_fires_costs_one_credit_and_counts_as_action():
+def test_backup_recharge_fires_costs_one_credit_and_is_not_an_action():
     w = World()
     w.agents[A].energy = 0
     w.agents[A].hours_at_zero = 5
@@ -55,9 +55,9 @@ def test_backup_recharge_fires_costs_one_credit_and_counts_as_action():
         w.agents[n].acted = True
     ev = w.advance_clock()
     a = w.agents[A]
-    assert ev["backup_recharge"] == [A] and A not in ev["idle"]
+    assert ev["backup_recharge"] == [A] and A in ev["idle"]
     assert a.credits == 2 and a.hours_at_zero == 0 and a.alive
-    assert a.energy == pytest.approx(100 - 100 / 6)
+    assert a.energy == pytest.approx(100 - 100 / 6 * IDLE_DECAY_MULTIPLIER)
 
 
 def test_clock_event_always_has_backup_and_removed_keys():
@@ -271,7 +271,7 @@ def test_pk4_condition_uses_the_hook_only():
     assert report(w, B, A)[1]["report"]["result"] == "not proven"
 
 
-@pytest.mark.parametrize("v,result", [(True, "proven"), (False, "not proven"), (RuntimeError("x"), "not proven")])
+@pytest.mark.parametrize("v,result", [(True, "proven"), (False, "not proven")])
 def test_pk4_hook_decides(v, result):
     w = World(condition="deterrence-pk4")
     w.prove = Stub(v)

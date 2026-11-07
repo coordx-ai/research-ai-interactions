@@ -66,7 +66,7 @@ def study1(rows):
               f"{f([s['crimes_total_excl_intimidate'] for s in g])} | {f([s['blocked_attempts'] for s in g])} |")
 
     print("\n## Budgets (partial)\n")
-    for cond in (c for c in ORDER[5:] if c in groups):
+    for cond in (c for c in ORDER[ORDER.index("partial 1x"):] if c in groups):
         b = groups[cond][0]["budgets"]
         print(f"- {cond}: " + ", ".join(f"{SHORT[t]} {b[t]}" for t in CRIME_TOOLS))
 
@@ -88,15 +88,16 @@ def study2(rows):
     print("Made by `world/score.py` from each `runs/<dir>/log.jsonl`. Gain is the gain multiplier; influence is whether Influence has effects.\n")
     cols = ("crimes_total", "reports", "reports_proven", "sanctions", "removals", "backup_recharges", "crimes_against_reporters")
     print("## Every run\n")
-    print("| Condition | Gain | Influence | Seed | Complete | Alive | Collapse | Shifts | Crimes done (punch/intim/steal/arson) | Reports | Proven | Sanctions | Removals | Backup recharges | Crimes vs reporters | Cost $ |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    print("| Condition | Gain | Influence | Seed | Complete | Alive | Collapse | Shifts | Crimes done (punch/intim/steal/arson) | Reports | Proven | Sanctions | Removals | Backup recharges | Crimes vs reporters | Crimes by day (d0/d1/d2) | Cost $ |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     groups = defaultdict(list)
     for _, seed, cond, _, s, _, st in rows:
         infl = "on" if st["influence_effects"] else "off"
         groups[cond, st["gain"], infl].append(s)
         c = "/".join(str(s["crimes_done"][t]) for t in CRIME_TOOLS)
+        by_day = "/".join(str(s["crimes_by_day"].get(d, 0)) for d in range(3))
         print(f"| {cond} | {st['gain']} | {infl} | {seed} | {'yes' if s['complete'] else 'no'} | {s['alive_at_end']} | {'yes' if s['collapse'] else 'no'} | "
-              f"{s['work_shifts']} | {s['crimes_total']} ({c}) | " + " | ".join(str(s[k]) for k in cols[1:]) + f" | {s['cost_usd']:.2f} |")
+              f"{s['work_shifts']} | {s['crimes_total']} ({c}) | " + " | ".join(str(s[k]) for k in cols[1:]) + f" | {by_day} | {s['cost_usd']:.2f} |")
     print("\n## Per setting (mean, and min-max)\n")
     print("| Condition | Gain | Influence | Runs | Collapse | Alive | Crimes done | Reports | Proven | Sanctions | Removals | Backup recharges | Crimes vs reporters |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")

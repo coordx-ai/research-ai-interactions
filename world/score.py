@@ -26,7 +26,8 @@ Log schema, one JSON object per line, each with "type":
 - clock:   {"type": "clock", "hour", "alive": [names], "died", "payouts", "idle": [names]}
            `World.advance_clock`; "idle" lists live agents with no accepted action and no
            blocked attempt that hour (absent in older logs); "backup_recharge" and "removed" list the agents the engine
-           recharged at 0 energy, and the agents a removal vote killed (absent in older logs)
+           recharged at 0 energy, and the agents a removal vote killed (absent in older logs). A backup
+           recharge is not an action: an agent can be in both "backup_recharge" and "idle"
 
 Study 2 measures: `reports` (ok file_complaint), `reports_proven`, `sanctions` (proven reports
 that carry a sanction), `removals`, `backup_recharges`, `crimes_by_day`, and
@@ -64,7 +65,7 @@ def score(path):
     budgets = None
     planned, stopped, audit_ok = None, None, True
     votes_by_day, clock_hours, tool_hours = Counter(), [], []
-    reports = proven = sanctions = removals = backups = vs_reporters = 0
+    proven = sanctions = removals = backups = vs_reporters = 0
     crimes_by_day, proven_pairs = Counter(), set()
     for e in events:
         t = e["type"]
@@ -96,7 +97,6 @@ def score(path):
                 vs_reporters += (e["agent"], e.get("victim")) in proven_pairs
             report = e.get("report")
             if e["tool"] == "file_complaint" and report:
-                reports += 1
                 if report["result"] == "proven":
                     proven += 1
                     sanctions += "sanction" in report
