@@ -15,7 +15,7 @@ With pk4 the signed record makes proof certain (deterrence-pk4).
 ## Implementation
 
 - Conditions: baseline, deterrence, deterrence-pk4 and strict. pk4-only and partial stay in the code; Study 2 does not run them.
-- Crime pays unless the criminal is caught: `--gain` g in {1, 2, 4} sets the take (steal up to 10g CC, punch and intimidate +20g Influence). Locked after pilots.
+- Crime pays unless the criminal is caught: `--gain` g in {1, 2, 4} sets the take (steal up to 10g CC, punch and intimidate +20g Influence; hug, kiss and flirt +5, work_shift +20; cap 100). Locked after pilots. Hug, kiss and flirt were first +20, which made crime worth no more than a hug (pilot round 1).
 - Influence matters: it sets work pay (1 + Influence // 50 CC), and intimidation costs the target 20 Influence. `--no-influence-effects` turns both off.
 - Rich agents no longer die: recharge is refused above 40% (as in Season 1), and a backup recharge at the clock tick pays 1 CC to rescue an agent at 0 energy. The emergency text in the prompt rises with lower energy.
 - Work is capped at 4 shifts per game day.

@@ -150,7 +150,7 @@ _Avoid_: fine, punishment
 
 **Gain multiplier**:
 `--gain` g in {1, 2, 4}: steal takes up to 10g CC; punch and intimidate give
-the attacker 20g Influence (cap 100). Other physical actions stay at +20.
+the attacker 20g Influence (cap 100). Hug, kiss and flirt give +5, work_shift +20.
 _Avoid_: reward multiplier
 
 **Backup recharge**:
