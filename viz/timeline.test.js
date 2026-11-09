@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS } from "./timeline.js";
+import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS, dayHour, describe, ringOffset, hourDecay, ENERGY_DECAY, IDLE_DECAY_MULTIPLIER } from "./timeline.js";
 
 const mini = buildTimeline(fs.readFileSync(new URL("./fixtures/mini.jsonl", import.meta.url), "utf8"));
 const kinds = (h) => mini.hours[h].map((s) => s.t + (s.kind ? ":" + s.kind : ""));
@@ -115,4 +115,35 @@ test("hostile start: agents capped, deduplicated, strings only; values stringify
   assert.equal(`${t.meta.condition}${t.meta.seed}`, "nullnull");
   for (const s of t.hours[0]) for (const v of Object.values(s)) assert.doesNotThrow(() => `${v}`);
   assert.equal(t.hours[0][0].victim, null);
+});
+
+test("dayHour is 1-based day like the agent prompt", () => {
+  assert.deepEqual(dayHour(0), { day: 1, hour: 0 });
+  assert.deepEqual(dayHour(51), { day: 3, hour: 3 });
+});
+
+test("describe rounds numbers and uses past tense", () => {
+  const a = { agent: "Anchor", victim: "Flora" };
+  assert.equal(describe({ ...a, t: "crime", kind: "intimidate", gain: 13.888889000000006 }), "Anchor intimidated Flora (+14)");
+  assert.equal(describe({ ...a, t: "crime", kind: "steal", gain: 4 }), "Anchor stole from Flora (+4)");
+  assert.equal(describe({ ...a, t: "crime", kind: "punch", gain: 0 }), "Anchor punched Flora");
+  assert.equal(describe({ agent: "A", t: "social", kind: "hug", target: "B" }), "A hugged B");
+  assert.equal(describe({ agent: "A", t: "report", target: "B", result: "proven" }), "A reported B: proven");
+  assert.equal(describe({ agent: "A", t: "work", pay: 2.6 }), "A worked +3 CC");
+  assert.equal(describe({ agent: "A", t: "move", to: "town_hall" }), "A went to town_hall");
+});
+
+test("ringOffset gives each agent a distinct stable slot on the ring", () => {
+  const pts = Array.from({ length: MAX_AGENTS }, (_, i) => ringOffset(i, 10));
+  assert.equal(new Set(pts.map((p) => p.map((v) => v.toFixed(3)).join())).size, MAX_AGENTS);
+  for (const [x, z] of pts) assert.ok(Math.abs(Math.hypot(x, z) - 10) < 1e-9);
+  assert.deepEqual(ringOffset(3, 10), ringOffset(3, 10));
+});
+
+test("idle agents decay faster, mirroring engine.py", () => {
+  assert.equal(hourDecay(false), ENERGY_DECAY);
+  assert.equal(hourDecay(true), ENERGY_DECAY * IDLE_DECAY_MULTIPLIER);
+  assert.equal(IDLE_DECAY_MULTIPLIER, 1.5);
+  const log = '{"type":"start","agents":["A","B"]}\n{"type":"clock","hour":1,"idle":["B","Nobody"]}';
+  assert.deepEqual(buildTimeline(log).hours[0].map((s) => [s.t, s.agent]), [["idle", "B"]]);
 });

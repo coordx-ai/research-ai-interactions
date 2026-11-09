@@ -16,6 +16,8 @@
   #overlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .tag { position: absolute; transform: translate(-50%, -100%); text-align: center; color: #fff; text-shadow: 0 0 3px #000; font-weight: 600; white-space: nowrap; }
   .tag.ghost { opacity: .45; }
+  .plabel { position: absolute; transform: translate(-50%, -100%); color: #fff; background: rgba(20,24,32,.6); padding: 1px 5px; border-radius: 4px; font-size: 11px; white-space: nowrap; }
+  #overlay.nolabels .plabel { display: none !important; }
   .bar { width: 44px; height: 4px; margin: 1px auto; background: rgba(0,0,0,.55); }
   .bar i { display: block; height: 100%; }
   .bar.energy i { background: #5be37d; }
@@ -53,6 +55,7 @@
 <div class="panel" id="controls">
   <button id="play">Play</button>
   <span id="speeds"></span>
+  <button id="labels">Labels</button>
   <input type="range" id="slider" min="0" max="0" value="0">
   <span id="clock"></span>
   <input type="file" id="file" accept=".jsonl,.json,.txt">

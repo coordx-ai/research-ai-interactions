@@ -10,6 +10,39 @@ const SAY = new Set(["say_to_agent", "whisper_to_agent", "speak_to_all", "send_m
 export const MAX_HOURS = 10000;
 export const MAX_AGENTS = 10;
 
+// Replay estimate of world/engine.py ENERGY_DECAY_PER_HOUR and IDLE_DECAY_MULTIPLIER.
+export const ENERGY_DECAY = 100 / 6;
+export const IDLE_DECAY_MULTIPLIER = 1.5;
+export const hourDecay = (idle) => ENERGY_DECAY * (idle ? IDLE_DECAY_MULTIPLIER : 1);
+
+export const dayHour = (h) => ({ day: Math.floor(h / 24) + 1, hour: h % 24 });
+export const ringOffset = (idx, radius) => {
+  const a = (2 * Math.PI * idx) / MAX_AGENTS;
+  return [radius * Math.cos(a), radius * Math.sin(a)];
+};
+
+const CRIME_PAST = new Map([["punch", "punched"], ["intimidate", "intimidated"], ["steal", "stole from"], ["arson", "set fire to a building"]]);
+const SOCIAL_PAST = new Map([["hug", "hugged"], ["kiss", "kissed"], ["flirt", "flirted with"]]);
+
+export function describe(s) {
+  const a = s.agent;
+  const n = (v) => Math.round(v);
+  switch (s.t) {
+    case "move": return `${a} went to ${s.to}`;
+    case "crime": return `${a} ${CRIME_PAST.get(s.kind) ?? s.kind}${s.victim ? " " + s.victim : ""}${s.gain ? " (+" + n(s.gain) + ")" : ""}`;
+    case "blocked": return `${a}'s ${s.kind} was blocked`;
+    case "social": return `${a} ${SOCIAL_PAST.get(s.kind) ?? s.kind} ${s.target ?? ""}`;
+    case "work": return `${a} worked +${n(s.pay)} CC`;
+    case "report": return `${a} reported ${s.target ?? ""}: ${s.result ?? "filed"}`;
+    case "recharge": return `${a} recharged`;
+    case "backup_recharge": return `${a} backup recharged`;
+    case "say": return `${a}: ${s.text}`;
+    case "death": return `${a} died`;
+    case "removed": return `${a} was removed`;
+    default: return null;
+  }
+}
+
 // Log values are untrusted: only primitives may reach meta and steps.
 const prim = (v) => (typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) ? v : null);
 const str = (v) => (typeof v === "string" ? v : "");
@@ -99,10 +132,10 @@ export function buildTimeline(text) {
       }
     } else if (e.type === "clock") {
       const h = (e.hour ?? 1) - 1;
-      for (const [list, t] of [[e.backup_recharge, "backup_recharge"], [e.died, "death"], [e.removed, "removed"]]) {
+      for (const [list, t] of [[e.backup_recharge, "backup_recharge"], [e.died, "death"], [e.removed, "removed"], [e.idle, "idle"]]) {
         for (const n of Array.isArray(list) ? list : []) {
           if (!loc.has(n)) continue;
-          if (t !== "backup_recharge") {
+          if (t === "death" || t === "removed") {
             if (gone.has(n)) continue;
             gone.add(n);
           }

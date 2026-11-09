@@ -79,6 +79,12 @@ for name, (x, z) in LANDMARKS.items():
             for i in range(8):
                 add("Prop_WoodenFence_Single", x - 7 + 2 * i, z + 8, 0)
                 add("Prop_WoodenFence_Single", x - 7 + 2 * i, z - 8, 0)
+        if name in ("central_park", "riverside_park"):
+            for i in range(8):
+                add("Prop_WoodenFence_Single", x - 7 + 2 * i, z + 8, 0)
+                add("Prop_WoodenFence_Single", x - 7 + 2 * i, z - 8, 0)
+                add("Prop_WoodenFence_Single", x + 8, z - 7 + 2 * i, math.pi / 2)
+                add("Prop_WoodenFence_Single", x - 8, z - 7 + 2 * i, math.pi / 2)
         if name == "central_plaza":
             add("Chest", x, z, scale=1.5)
     elif name == "victory_arch":

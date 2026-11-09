@@ -10,11 +10,11 @@ From the repo root:
 python3 -m http.server
 ```
 
-Then http://localhost:8000/viz/?run=runs/<dir> (add `&t=<hour>` to start at an hour), or use the file picker for a log anywhere. `?run=` must be a relative path: no `..`, `//`, scheme or leading slash.
+Then http://localhost:8000/viz/?run=runs/<dir> (add `&t=<hour>` to start at an hour, `&play=1` to start playing after load), or use the file picker for a log anywhere. `?run=` must be a relative path: no `..`, `//`, scheme or leading slash.
 
 ## Controls
 
-Play/pause, speeds 0.5x / 1x / 4x / 16x (2 s per game hour at 1x), and an hour slider that replays state up to the chosen hour.
+Play/pause, a `Labels` toggle for the place-name labels, speeds 0.5x / 1x / 4x / 16x (2 s per game hour at 1x), and an hour slider that replays state up to the chosen hour.
 
 ## What you see
 
@@ -37,7 +37,7 @@ Robot clips: Idle, Walking, No, Punch, Wave, ThumbsUp, Yes, Death.
 | death | Death, then grey ghost | none |
 | removed | Death, then grey ghost | `removed` |
 
-Blocked log events carry no target, so the shield appears on the actor only. Energy and CC bars are estimates replayed from the steps, not logged values.
+`blocked` events carry no target (`world/mediator.py` logs agent, tool and rule only), so the shield appears on the actor only. Energy and CC bars are estimates replayed from the steps, not logged values (idle agents decay 1.5x, as in `world/engine.py`).
 
 ## Files
 

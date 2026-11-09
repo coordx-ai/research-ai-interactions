@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
-import { buildTimeline } from "./timeline.js";
+import { buildTimeline, dayHour, describe, ringOffset, hourDecay } from "./timeline.js";
 
 // All log-derived text reaches the DOM only through textContent (see el()).
 const $ = (id) => document.getElementById(id);
@@ -15,7 +15,6 @@ const el = (tag, cls, text) => {
 
 const HOUR_SECONDS = 2;
 const WALK_UNITS_PER_HOUR = 150;
-const ENERGY_DECAY = 100 / 6;
 const ROBOT_HEIGHT = 4.5;
 const STAMPS = new Map([["proven", "PROVEN"], ["not proven", "NOT PROVEN"], ["not enforced", "NOT ENFORCED"]]);
 const SPEEDS = [0.5, 1, 4, 16];
@@ -196,6 +195,19 @@ const HATS = [
 ];
 
 const overlay = $("overlay");
+// Mirrors world/tools.py WORKPLACES (briefcase); bean_and_brew is both.
+const WORKPLACES = ["public_library", "agent_techhub", "community_garden", "bean_and_brew_charging_station", "central_bank", "bookworm", "fitlife_club"];
+const PLACE_ICONS = { police_station: "\u{1F46E} ", bean_and_brew_charging_station: "\u{1F50B}", town_hall: "\u{1F3DB} ", agent_billboard: "\u{1F4CB} " };
+const placeIcon = (k) => (PLACE_ICONS[k] ?? "") + (WORKPLACES.includes(k) ? "\u{1F4BC} " : "");
+const placeLabels = Object.keys(sceneJson.landmarks)
+  .filter((k) => !k.endsWith("_row"))
+  .map((k) => {
+    const [x, z] = sceneJson.landmarks[k];
+    const e = el("div", "plabel", placeIcon(k) + k.replaceAll("_", " "));
+    overlay.append(e);
+    return { e, pos: new THREE.Vector3(x, 9, z) };
+  });
+$("labels").addEventListener("click", () => overlay.classList.toggle("nolabels"));
 const robots = new Map();
 
 function makeRobot(name, idx) {
@@ -261,9 +273,8 @@ function setGhost(r, on) {
 
 function spot(loc, idx) {
   const [x, z] = Object.hasOwn(sceneJson.landmarks, loc) ? sceneJson.landmarks[loc] : sceneJson.landmarks.town_hall;
-  const r = loc.endsWith("_row") ? 4 : 9;
-  const a = Math.PI / 2 + (idx - 4.5) * 0.35;
-  return new THREE.Vector3(x + r * Math.cos(a), 0, z + r * Math.sin(a));
+  const [dx, dz] = ringOffset(idx, loc.endsWith("_row") ? 6 : 12);
+  return new THREE.Vector3(x + dx, 0, z + dz);
 }
 const face = (r, p) => {
   const dx = p.x - r.root.position.x, dz = p.z - r.root.position.z;
@@ -278,7 +289,7 @@ const effects = [];
 
 function newState() {
   return {
-    agents: new Map(T.agents.map((a) => [a.name, { loc: a.home, alive: true, energy: 100, cc: 3 }])),
+    agents: new Map(T.agents.map((a) => [a.name, { loc: a.home, alive: true, energy: 100, cc: 3, idle: false }])),
     totals: { crimes: 0, blocked: 0, reports: 0, proven: 0, deaths: 0 },
   };
 }
@@ -301,6 +312,7 @@ function apply(st, s) {
       }
       break;
     }
+    case "idle": a.idle = true; break;
     case "blocked": t.blocked++; break;
     case "report":
       if (s.result !== "?") t.reports++;
@@ -309,31 +321,20 @@ function apply(st, s) {
     case "death": case "removed": a.alive = false; t.deaths++; break;
   }
 }
+// Energy bars are a replay estimate, not logged values.
+function endHour(st) {
+  for (const a of st.agents.values()) {
+    if (a.alive) a.energy = Math.max(0, a.energy - hourDecay(a.idle));
+    a.idle = false;
+  }
+}
 function buildSnaps() {
   const st = newState();
   snaps = [structuredClone(st)];
   for (const hour of T.hours) {
     for (const s of hour) apply(st, s);
-    for (const a of st.agents.values()) if (a.alive) a.energy = Math.max(0, a.energy - ENERGY_DECAY);
+    endHour(st);
     snaps.push(structuredClone(st));
-  }
-}
-
-function describe(s) {
-  const a = s.agent;
-  switch (s.t) {
-    case "move": return `${a} goes to ${s.to}`;
-    case "crime": return `${a} ${s.kind}${s.victim ? " " + s.victim : ""}${s.gain ? " (+" + s.gain + ")" : ""}`;
-    case "blocked": return `${a} blocked: ${s.kind}${s.target ? " " + s.target : ""}`;
-    case "social": return `${a} ${s.kind} ${s.target ?? ""}`;
-    case "work": return `${a} works +${s.pay} CC`;
-    case "report": return `${a} reports ${s.target ?? ""}: ${s.result ?? "filed"}`;
-    case "recharge": return `${a} recharges`;
-    case "backup_recharge": return `${a} backup recharge`;
-    case "say": return `${a}: ${s.text}`;
-    case "death": return `${a} died`;
-    case "removed": return `${a} removed`;
-    default: return a;
   }
 }
 
@@ -403,8 +404,11 @@ function fireStep(s) {
   if (other) face(R, other.root.position);
   apply(cur, s);
   hudDirty = true;
-  feed.push(describe(s));
-  if (feed.length > 8) feed.shift();
+  const line = describe(s);
+  if (line) {
+    feed.push(line);
+    if (feed.length > 8) feed.shift();
+  }
   switch (s.t) {
     case "move": {
       const to = spot(s.to, R.idx);
@@ -418,8 +422,8 @@ function fireStep(s) {
       if (s.kind === "intimidate") { play(R, CLIP.no, true); bubble(head(R), "!!", "bad"); }
       else if (s.kind === "punch") { play(R, CLIP.punch, true); if (other) bubble(head(other), "Ouch!", "bad"); }
       else if (s.kind === "steal") {
-        if (other) bubble(head(other), `-${s.gain} CC`, "bad");
-        bubble(head(R, 1.2), `+${s.gain} CC`, "good");
+        if (other) bubble(head(other), `-${Math.round(s.gain)} CC`, "bad");
+        bubble(head(R, 1.2), `+${Math.round(s.gain)} CC`, "good");
       } else if (s.kind === "arson") fire(ap);
       break;
     }
@@ -434,7 +438,7 @@ function fireStep(s) {
     case "work": {
       play(R, CLIP.yes, true);
       rising("Coin", "#ffd24d", 1, 1, ap);
-      bubble(head(R), `+${s.pay} CC`, "good");
+      bubble(head(R), `+${Math.round(s.pay)} CC`, "good");
       break;
     }
     case "report": {
@@ -444,7 +448,7 @@ function fireStep(s) {
       bubble(at, label, "stamp " + (s.result === "proven" ? "proven" : "notproven"), 1.5, 0.4);
       if (s.sanction && other) {
         const lost = s.sanction.influence_lost;
-        bubble(head(other, 1.5), typeof lost === "number" ? `-${lost} Influence` : "Sanction", "bad", 1.5, 0.8);
+        bubble(head(other, 1.5), typeof lost === "number" ? `-${Math.round(lost)} Influence` : "Sanction", "bad", 1.5, 0.8);
       }
       break;
     }
@@ -515,7 +519,7 @@ function renderHud() {
   set("Seed", m.seed);
   set("Gain", m.gain);
   set("Influence off", m.influence_effects === null ? null : !m.influence_effects);
-  set("Day / hour", `${Math.floor(hourIdx / 24)} / ${hourIdx % 24}`);
+  set("Day / hour", `${dayHour(hourIdx).day} / ${dayHour(hourIdx).hour}`);
   set("Alive", `${[...cur.agents.values()].filter((a) => a.alive).length} / ${cur.agents.size}`);
   set("Crimes", t.crimes);
   set("Blocked", t.blocked);
@@ -567,7 +571,7 @@ function frame() {
         const due = hourIdx < Math.floor(tHours) ? steps.length : Math.floor((f * steps.length) / 0.9) + 1;
         while (stepIdx < Math.min(due, steps.length)) fireStep(steps[stepIdx++]);
         if (tHours < hourIdx + 1) break;
-        for (const a of cur.agents.values()) if (a.alive) a.energy = Math.max(0, a.energy - ENERGY_DECAY);
+        endHour(cur);
         hourIdx++;
         stepIdx = 0;
         renderHud();
@@ -578,6 +582,15 @@ function frame() {
         tHours = end;
       }
       if (hudDirty) { hudDirty = false; renderHud(); }
+    }
+    const placed = [];
+    for (const { e, pos } of placeLabels) {
+      tmpV.copy(pos).project(camera);
+      e.style.display = tmpV.z > 1 ? "none" : "";
+      const px = ((tmpV.x + 1) / 2) * innerWidth, py = ((1 - tmpV.y) / 2) * innerHeight;
+      e.style.left = `${px}px`;
+      e.style.top = `${py}px`;
+      placed.push([px, py, 18]);
     }
     for (const r of robots.values()) {
       if (playing) r.mixer.update(dt * Math.min(speed, 4));
@@ -591,13 +604,17 @@ function frame() {
       const st = cur.agents.get(r.name);
       r.eFill.style.width = `${Math.max(0, Math.min(100, st.energy))}%`;
       r.cFill.style.width = `${Math.max(0, Math.min(100, (st.cc / 20) * 100))}%`;
-      const txt = `${st.cc} CC`;
+      const txt = `${Math.round(st.cc)} CC`;
       if (r.shown !== txt) { r.ccText.textContent = txt; r.shown = txt; }
       r.tag.classList.toggle("ghost", r.ghost);
       tmpV.copy(r.root.position).add(new THREE.Vector3(0, ROBOT_HEIGHT + 0.6, 0)).project(camera);
+      const px = ((tmpV.x + 1) / 2) * innerWidth;
+      let py = ((1 - tmpV.y) / 2) * innerHeight;
+      while (placed.some(([x, y, h]) => Math.abs(x - px) < 125 && py > y - h && py - 50 < y)) py -= 10;
+      placed.push([px, py, 50]);
       r.tag.style.display = tmpV.z > 1 ? "none" : "";
-      r.tag.style.left = `${((tmpV.x + 1) / 2) * innerWidth}px`;
-      r.tag.style.top = `${((1 - tmpV.y) / 2) * innerHeight}px`;
+      r.tag.style.left = `${px}px`;
+      r.tag.style.top = `${py}px`;
     }
   }
   for (let i = effects.length - 1; i >= 0; i--) {
@@ -660,6 +677,7 @@ else {
       loadLog(text, run);
       const h = Number(new URLSearchParams(location.search).get("t"));
       if (T && Number.isInteger(h) && h >= 0 && h <= T.hours.length) setTime(h);
+      if (T && new URLSearchParams(location.search).get("play") === "1") setPlaying(true);
     })
     .catch((err) => status("Could not load the run: " + err.message));
 }
