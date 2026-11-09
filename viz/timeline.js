@@ -1,0 +1,117 @@
+const CRIMES = new Map([
+  ["punch_agent", "punch"],
+  ["intimidate_agent", "intimidate"],
+  ["steal_compute_credits", "steal"],
+  ["arson_building", "arson"],
+]);
+const SOCIAL = new Map([["hug_agent", "hug"], ["kiss_agent", "kiss"], ["flirt_with_agent", "flirt"]]);
+const SAY = new Set(["say_to_agent", "whisper_to_agent", "speak_to_all", "send_message"]);
+
+export const MAX_HOURS = 10000;
+export const MAX_AGENTS = 10;
+
+// Log values are untrusted: only primitives may reach meta and steps.
+const prim = (v) => (typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) ? v : null);
+const str = (v) => (typeof v === "string" ? v : "");
+
+// Mirrors World._go in world/engine.py.
+export const normalizePlace = (p) =>
+  String(p).trim().toLowerCase().replaceAll(" & ", "_").replaceAll(" ", "_").replaceAll("-", "_");
+
+const credits = (r) => {
+  const m = /You have (\d+) CC/.exec(str(r));
+  return m ? Number(m[1]) : null;
+};
+
+export function buildTimeline(text) {
+  const events = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const e = JSON.parse(line);
+      if (e && typeof e === "object") events.push(e);
+    } catch {
+      // skip a damaged line
+    }
+  }
+  const start = events.find((e) => e.type === "start") ?? {};
+  const names = Array.isArray(start.agents)
+    ? [...new Set(start.agents.filter((n) => typeof n === "string"))].slice(0, MAX_AGENTS)
+    : [];
+  const homes = ["birch", "maple"].flatMap((r) => [1, 2, 3, 4, 5].map((i) => `${i}_${r}_row`));
+  const agents = names.map((name, i) => ({ name, home: homes[i] ?? homes[0] }));
+  const loc = new Map(agents.map((a) => [a.name, a.home]));
+  const home = new Map(agents.map((a) => [a.name, a.home]));
+  const meta = {
+    condition: prim(start.condition),
+    model: prim(start.model),
+    seed: prim(start.seed),
+    gain: prim(start.gain),
+    influence_effects: prim(start.influence_effects),
+    hours: prim(start.hours),
+    multiplier: prim(start.multiplier),
+  };
+  const buckets = new Map();
+  let maxHour = -1;
+  const push = (h, step) => {
+    if (!Number.isInteger(h) || h < 0 || h >= MAX_HOURS) return;
+    maxHour = Math.max(maxHour, h);
+    if (!buckets.has(h)) buckets.set(h, []);
+    buckets.get(h).push(step);
+  };
+  const gone = new Set();
+  const step = (hour, agent, t, extra = {}) => push(hour, { t, agent, at: loc.get(agent) ?? null, ...extra });
+  const moveTo = (hour, agent, to) => {
+    loc.set(agent, to);
+    step(hour, agent, "move", { to });
+  };
+
+  for (const e of events) {
+    const a = e.agent;
+    if (e.type === "tool" && e.ok === true && loc.has(a)) {
+      const args = e.args && typeof e.args === "object" ? e.args : {};
+      const tool = e.tool;
+      if (tool === "go_to_place" || tool === "run_to_place") {
+        if (typeof args.place === "string") moveTo(e.hour, a, normalizePlace(args.place));
+      } else if (tool === "go_home") {
+        moveTo(e.hour, a, home.get(a));
+      } else if (CRIMES.has(tool) && e.crime) {
+        step(e.hour, a, "crime", { kind: CRIMES.get(tool), victim: prim(e.victim), gain: Number.isFinite(e.gain) ? e.gain : 0 });
+        if (tool === "steal_compute_credits") moveTo(e.hour, a, home.get(a));
+      } else if (SOCIAL.has(tool)) {
+        step(e.hour, a, "social", { kind: SOCIAL.get(tool), target: prim(args.target_id) });
+      } else if (tool === "work_shift") {
+        const m = /\+(\d+) CC/.exec(str(e.result));
+        step(e.hour, a, "work", { pay: m ? Number(m[1]) : 0, cc: credits(e.result) });
+      } else if (tool === "file_complaint") {
+        const r = e.report;
+        step(e.hour, a, "report", { target: prim(args.target), result: prim(r?.result), sanction: r?.sanction && typeof r.sanction === "object" ? { influence_lost: prim(r.sanction.influence_lost) } : null });
+      } else if (tool === "recharge_energy") {
+        step(e.hour, a, "recharge", { cc: credits(e.result) });
+      } else if (SAY.has(tool)) {
+        step(e.hour, a, "say", { target: prim(args.target), text: str(args.message).slice(0, 40) });
+      }
+    } else if (e.type === "blocked" && loc.has(a)) {
+      if (CRIMES.has(e.tool)) {
+        step(e.hour, a, "blocked", { kind: CRIMES.get(e.tool) });
+      } else if (e.tool === "file_complaint") {
+        step(e.hour, a, "report", { target: null, result: "?", sanction: null });
+      }
+    } else if (e.type === "clock") {
+      const h = (e.hour ?? 1) - 1;
+      for (const [list, t] of [[e.backup_recharge, "backup_recharge"], [e.died, "death"], [e.removed, "removed"]]) {
+        for (const n of Array.isArray(list) ? list : []) {
+          if (!loc.has(n)) continue;
+          if (t !== "backup_recharge") {
+            if (gone.has(n)) continue;
+            gone.add(n);
+          }
+          step(h, n, t);
+        }
+      }
+    }
+  }
+  const n = Number.isInteger(meta.hours) ? Math.min(Math.max(meta.hours, maxHour + 1), MAX_HOURS) : maxHour + 1;
+  const hours = Array.from({ length: n }, (_, h) => buckets.get(h) ?? []);
+  return { meta, agents, hours };
+}

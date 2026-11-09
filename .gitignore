@@ -5,3 +5,5 @@ __pycache__/
 .env
 *.env
 studies/*/runs/
+viz/assets/raw/
+.DS_Store

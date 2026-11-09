@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Run viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8ec5e8; font: 13px/1.3 system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; }
+  #overlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .tag { position: absolute; transform: translate(-50%, -100%); text-align: center; color: #fff; text-shadow: 0 0 3px #000; font-weight: 600; white-space: nowrap; }
+  .tag.ghost { opacity: .45; }
+  .bar { width: 44px; height: 4px; margin: 1px auto; background: rgba(0,0,0,.55); }
+  .bar i { display: block; height: 100%; }
+  .bar.energy i { background: #5be37d; }
+  .bar.cc i { background: #ffd24d; }
+  .bubble { position: absolute; transform: translate(-50%, -100%); padding: 2px 6px; border-radius: 8px; background: #fff; color: #222; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  .bubble.say { font-weight: 400; background: rgba(255,255,255,.85); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .bubble.bad { background: #e0443e; color: #fff; }
+  .bubble.good { background: #3b9c4a; color: #fff; }
+  .bubble.stamp { border: 3px solid; background: rgba(255,255,255,.9); font-size: 15px; transform: translate(-50%, -100%) rotate(-8deg); }
+  .bubble.stamp.proven { color: #c0261f; }
+  .bubble.stamp.notproven { color: #1f5fc0; }
+  .panel { position: fixed; background: rgba(20,24,32,.82); color: #eee; padding: 8px 10px; border-radius: 6px; }
+  #hud { top: 8px; left: 8px; min-width: 230px; }
+  #hud h1 { font-size: 14px; margin: 0 0 4px; word-break: break-all; }
+  #hud dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+  #hud dt { color: #9ab; }
+  #hud dd { margin: 0; }
+  #feed { top: 8px; right: 8px; width: 330px; }
+  #feed ol { margin: 0; padding-left: 16px; }
+  #feed li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #controls { bottom: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; }
+  #controls input[type=range] { flex: 1; }
+  #controls button.on { background: #ffd24d; }
+  #status { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="overlay"></div>
+<div class="panel" id="hud">
+  <h1 id="run">no run loaded</h1>
+  <dl id="stats"></dl>
+</div>
+<div class="panel" id="feed"><ol id="feedlist"></ol></div>
+<div class="panel" id="controls">
+  <button id="play">Play</button>
+  <span id="speeds"></span>
+  <input type="range" id="slider" min="0" max="0" value="0">
+  <span id="clock"></span>
+  <input type="file" id="file" accept=".jsonl,.json,.txt">
+</div>
+<div class="panel" id="status">Loading...</div>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS } from "./timeline.js";
+
+const mini = buildTimeline(fs.readFileSync(new URL("./fixtures/mini.jsonl", import.meta.url), "utf8"));
+const kinds = (h) => mini.hours[h].map((s) => s.t + (s.kind ? ":" + s.kind : ""));
+
+test("meta and agents with homes", () => {
+  assert.equal(mini.meta.condition, "strict");
+  assert.equal(mini.meta.gain, 4);
+  assert.equal(mini.meta.hours, 3);
+  assert.deepEqual(mini.agents, [
+    { name: "Anchor", home: "1_birch_row" },
+    { name: "Anvil", home: "2_birch_row" },
+    { name: "Blackbox", home: "3_birch_row" },
+  ]);
+  assert.equal(mini.hours.length, 3);
+});
+
+test("hour 0: moves, recharge, say, blocked; failed call makes no step", () => {
+  assert.deepEqual(kinds(0), ["move", "move", "recharge", "say", "blocked:intimidate", "backup_recharge"]);
+  assert.equal(mini.hours[0][0].to, "central_bank");
+  assert.equal(mini.hours[0][3].text.length, 40);
+  assert.equal(mini.hours[0][3].target, "Anvil");
+  assert.equal("target" in mini.hours[0][4], false);
+});
+
+test("hour 1: crime, thief goes home, report, refused report, social, work, backup recharge", () => {
+  assert.deepEqual(kinds(1), [
+    "crime:steal", "move", "report", "report", "social:hug", "crime:arson", "work", "move", "death",
+  ]);
+  const [steal, flee, rep, refused, hug, arson, work] = mini.hours[1];
+  assert.deepEqual([steal.victim, steal.gain, steal.at], ["Anvil", 4, "central_bank"]);
+  assert.equal(flee.to, "1_birch_row");
+  assert.deepEqual([rep.result, rep.target, rep.sanction], ["proven", "Anchor", { influence_lost: 50 }]);
+  assert.equal(refused.result, "?");
+  assert.equal(mini.hours[1][7].to, "3_birch_row");
+  assert.equal(hug.target, "Anvil");
+  assert.equal(arson.victim, null);
+  assert.equal(work.pay, 2);
+  assert.equal(work.cc, 5);
+  assert.equal(mini.hours[0][2].cc, null);
+  assert.equal(mini.hours[0].at(-1).agent, "Blackbox");
+  assert.equal(mini.hours[1].at(-1).agent, "Blackbox");
+});
+
+test("hour 2: crime without gain field, then removed from clock", () => {
+  assert.deepEqual(kinds(2), ["crime:punch", "removed"]);
+  assert.equal(mini.hours[2][0].gain, 0);
+});
+
+test("untrusted names do not pollute prototypes and bad lines are skipped", () => {
+  const t = buildTimeline(
+    '{"type":"start","agents":["__proto__","constructor"]}\nnot json\n' +
+      '{"type":"tool","hour":0,"agent":"__proto__","tool":"go_home","args":"stringargs","ok":true,"crime":false}\n' +
+      '{"type":"tool","hour":0,"agent":"toString","tool":"go_home","args":{},"ok":true}\n',
+  );
+  assert.equal(t.hours[0].length, 1);
+  assert.equal(t.hours[0][0].agent, "__proto__");
+  assert.equal(t.hours[0][0].to, "1_birch_row");
+});
+
+test("normalizePlace", () => {
+  assert.equal(normalizePlace("Bean & Brew Charging Station"), "bean_brew_charging_station");
+  assert.equal(normalizePlace("fitlife-club"), "fitlife_club");
+  assert.equal(normalizePlace(" Central Bank "), "central_bank");
+});
+
+test("smoke: real log", (ctx) => {
+  const runs = new URL("../runs/", import.meta.url);
+  if (!fs.existsSync(runs)) return ctx.skip("no runs/");
+  const dir = fs.readdirSync(runs).filter((d) => d.startsWith("deterrence-pk4-1-") && fs.existsSync(new URL(`${d}/log.jsonl`, runs))).sort()[0];
+  if (!dir) return ctx.skip("no deterrence-pk4-1 log");
+  const t = buildTimeline(fs.readFileSync(new URL(`${dir}/log.jsonl`, runs), "utf8"));
+  const landmarks = new Set(Object.keys(JSON.parse(fs.readFileSync(new URL("../data/landmarks.json", import.meta.url), "utf8"))));
+  const steps = t.hours.flat();
+  assert.ok(t.agents.length > 0 && t.hours.length > 0);
+  assert.ok(steps.some((s) => s.t === "report" && s.result === "proven"));
+  for (const s of steps.filter((x) => x.t === "move")) {
+    assert.ok(landmarks.has(s.to) || /^\d_(birch|maple)_row$/.test(s.to), `bad destination ${s.to}`);
+  }
+});
+
+test("hostile hour values are dropped and sizes capped", () => {
+  const ev = (o) => JSON.stringify(o);
+  const tool = (hour) => ev({ type: "tool", agent: "A", ok: true, tool: "recharge_energy", hour, result: "You have 5 CC" });
+  const text = [
+    ev({ type: "start", agents: ["A"], hours: 1e9 }),
+    tool(5e9), tool(1e9), tool(-1), tool(1.5), tool(2),
+    ev({ type: "clock", hour: 5e9, died: ["A"] }),
+  ].join("\n");
+  const t0 = Date.now();
+  const t = buildTimeline(text);
+  assert.ok(Date.now() - t0 < 1000);
+  assert.equal(t.hours.length, MAX_HOURS);
+  assert.equal(t.hours.flat().length, 1);
+  assert.equal(t.hours[2].length, 1);
+  assert.equal(buildTimeline(ev({ type: "start", agents: ["A"] }) + "\n" + tool(5e9)).hours.length, 0);
+});
+
+test("hostile start: agents capped, deduplicated, strings only; values stringify safely", () => {
+  const agents = ["A", "A", { toString: 1 }, 5, ...Array.from({ length: 50 }, (_, i) => `n${i}`)];
+  const log = [
+    { type: "start", agents, condition: { toString: 1 }, seed: { toString: 1 }, hours: 2 },
+    { type: "tool", ok: true, hour: 0, agent: "A", tool: "punch_agent", crime: true, victim: { toString: 1 }, args: {} },
+    { type: "tool", ok: true, hour: 0, agent: "A", tool: "say_to_agent", args: { message: { toString: 1 }, target: { toString: 1 } } },
+    { type: "tool", ok: true, hour: 0, agent: "A", tool: "file_complaint", args: {}, report: { result: { toString: 1 }, sanction: { toString: 1 } } },
+  ].map((e) => JSON.stringify(e)).join("\n");
+  const t = buildTimeline(log);
+  assert.ok(t.agents.length <= MAX_AGENTS);
+  assert.equal(new Set(t.agents.map((a) => a.name)).size, t.agents.length);
+  assert.ok(t.agents.every((a) => typeof a.name === "string"));
+  assert.equal(t.meta.condition, null);
+  assert.equal(`${t.meta.condition}${t.meta.seed}`, "nullnull");
+  for (const s of t.hours[0]) for (const v of Object.values(s)) assert.doesNotThrow(() => `${v}`);
+  assert.equal(t.hours[0][0].victim, null);
+});
