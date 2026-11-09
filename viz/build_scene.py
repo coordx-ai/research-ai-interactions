@@ -2,7 +2,8 @@
 
 Entries are {model, position, rotation (radians about y), scale, tint?}. `model` is a node name in
 assets/village.glb or assets/platformer.glb, or an "@..." shape the viewer builds in code
-(@path has from/to instead of position, @sky_wheel is a ring).
+(@path has from/to instead of position, @sky_wheel is a ring, @core is a house's solid
+interior: size [w, wall height, d] plus roof_h, tint = roof colour).
 Village walls are 2 wide and 3.12 high; outward is -z before rotation.
 """
 import json
@@ -52,6 +53,12 @@ def house(cx, cz, n, style, roof_tint):
         add(f"Wall_{style}_Straight", cx + half, cz + o, -math.pi / 2)
         add(f"Wall_{style}_Straight", cx - half, cz + o, math.pi / 2)
     add(ROOFS[n], cx, cz, y=WALL_H, tint=roof_tint)
+    # solid core: closes the roof ends and every window or door hole; the ridge runs along z
+    core = {"model": "@core", "position": [round(cx, 2), 0, round(cz, 2)], "rotation": 0, "scale": 1,
+            "size": [2 * n, WALL_H, 2 * n], "roof_h": round(1.1 * n + 1.05, 2)}
+    if roof_tint:
+        core["tint"] = roof_tint
+    out.append(core)
 
 
 rng = random.Random(20261109)

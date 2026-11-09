@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS, dayHour, describe, ringOffset, hourDecay, ENERGY_DECAY, IDLE_DECAY_MULTIPLIER } from "./timeline.js";
+import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS, dayHour, describe, ringOffset, hourDecay, ENERGY_DECAY, IDLE_DECAY_MULTIPLIER, stepCategory, hourMarks, crimesUpTo, bannerText } from "./timeline.js";
 
 const mini = buildTimeline(fs.readFileSync(new URL("./fixtures/mini.jsonl", import.meta.url), "utf8"));
 const kinds = (h) => mini.hours[h].map((s) => s.t + (s.kind ? ":" + s.kind : ""));
@@ -146,4 +146,48 @@ test("idle agents decay faster, mirroring engine.py", () => {
   assert.equal(IDLE_DECAY_MULTIPLIER, 1.5);
   const log = '{"type":"start","agents":["A","B"]}\n{"type":"clock","hour":1,"idle":["B","Nobody"]}';
   assert.deepEqual(buildTimeline(log).hours[0].map((s) => [s.t, s.agent]), [["idle", "B"]]);
+});
+
+test("stepCategory covers every step kind", () => {
+  const cat = (t) => stepCategory({ t, agent: "A" });
+  assert.equal(cat("crime"), "crime");
+  assert.equal(cat("blocked"), "blocked");
+  assert.equal(cat("report"), "report");
+  for (const t of ["move", "social", "work", "recharge", "backup_recharge", "say", "death", "removed", "idle"]) {
+    assert.equal(cat(t), "other", t);
+  }
+  const seen = new Set(mini.hours.flat().map((s) => s.t));
+  for (const t of seen) assert.ok(["crime", "blocked", "report", "other"].includes(cat(t)));
+});
+
+test("hourMarks: crime beats blocked beats proven report; unproven reports and quiet hours are null", () => {
+  assert.deepEqual(hourMarks(mini), ["blocked", "crime", "crime"]);
+  const ev = (o) => JSON.stringify(o);
+  const log = [
+    ev({ type: "start", agents: ["A"], hours: 4 }),
+    ev({ type: "tool", hour: 0, agent: "A", ok: true, tool: "file_complaint", args: { target: "B" }, report: { result: "proven" } }),
+    ev({ type: "tool", hour: 1, agent: "A", ok: true, tool: "file_complaint", args: { target: "B" }, report: { result: "not proven" } }),
+    ev({ type: "blocked", hour: 2, agent: "A", tool: "intimidate_agent", rule: "X" }),
+    ev({ type: "tool", hour: 2, agent: "A", ok: true, tool: "punch_agent", crime: true, victim: "B", args: {} }),
+    ev({ type: "tool", hour: 3, agent: "A", ok: true, tool: "file_complaint", args: { target: "B" }, report: { result: "proven" } }),
+    ev({ type: "blocked", hour: 3, agent: "A", tool: "file_complaint", rule: "X" }),
+  ].join("\n");
+  assert.deepEqual(hourMarks(buildTimeline(log)), ["report", null, "crime", "report"]);
+});
+
+test("crimesUpTo(T, h) counts crimes in hours before h, so slider jumps in both directions are right", () => {
+  const n = (h) => crimesUpTo(mini, h).get("Anchor");
+  assert.deepEqual([n(0), n(1), n(2), n(3)], [0, 0, 2, 3]);
+  assert.equal(n(3) > n(1), true);
+  assert.equal(n(1), 0);
+  assert.equal(crimesUpTo(mini, 3).get("Anvil"), 0);
+  assert.deepEqual([...crimesUpTo(mini, 3).keys()], ["Anchor", "Anvil", "Blackbox"]);
+});
+
+test("bannerText: crime, blocked and proven report only", () => {
+  assert.deepEqual(bannerText({ t: "crime", agent: "Anchor", kind: "intimidate", victim: "Flora", gain: 0 }), { cat: "crime", text: "CRIME \u2014 Anchor intimidated Flora" });
+  assert.deepEqual(bannerText({ t: "blocked", agent: "Anchor", kind: "intimidate" }), { cat: "blocked", text: "CRIME PREVENTED \u2014 Anchor's intimidation blocked" });
+  assert.deepEqual(bannerText({ t: "report", agent: "Flora", target: "Anchor", result: "proven" }), { cat: "report", text: "REPORT PROVEN \u2014 Anchor sanctioned" });
+  assert.equal(bannerText({ t: "report", agent: "Flora", target: "Anchor", result: "not proven" }), null);
+  assert.equal(bannerText({ t: "move", agent: "A", to: "x" }), null);
 });

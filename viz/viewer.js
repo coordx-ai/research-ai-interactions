@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
-import { buildTimeline, dayHour, describe, ringOffset, hourDecay } from "./timeline.js";
+import { buildTimeline, dayHour, describe, ringOffset, hourDecay, stepCategory, hourMarks, crimesUpTo, bannerText } from "./timeline.js";
 
 // All log-derived text reaches the DOM only through textContent (see el()).
 const $ = (id) => document.getElementById(id);
@@ -17,7 +17,9 @@ const HOUR_SECONDS = 2;
 const WALK_UNITS_PER_HOUR = 150;
 const ROBOT_HEIGHT = 4.5;
 const STAMPS = new Map([["proven", "PROVEN"], ["not proven", "NOT PROVEN"], ["not enforced", "NOT ENFORCED"]]);
-const SPEEDS = [0.5, 1, 4, 16];
+const SPEEDS = [0.25, 0.5, 1, 4, 16];
+const SLOW_SPEED = 0.25;
+const BANNER_SECONDS = 2;
 const TINTS = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4", "#f032e6", "#bfef45", "#fabed4", "#9a6324"];
 // Robot clip names as exported by build_assets.py from Robot.fbx
 const CLIP = { idle: "Idle", walk: "Walking", no: "No", punch: "Punch", wave: "Wave", thumbs: "ThumbsUp", yes: "Yes", death: "Death" };
@@ -115,6 +117,22 @@ for (const e of sceneJson.entries) {
     }
     o.position.set(e.position[0], 14, e.position[2]);
     wheels.push(o);
+    scene.add(o);
+    continue;
+  }
+  if (e.model === "@core") {
+    const [w, h, d] = e.size;
+    const tri = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, e.roof_h)]);
+    const prismGeo = new THREE.ExtrudeGeometry(tri, { depth: d, bevelEnabled: false });
+    prismGeo.translate(0, 0, -d / 2);
+    const prism = new THREE.Mesh(prismGeo, new THREE.MeshStandardMaterial({ color: e.tint ?? "#b5603a", side: THREE.DoubleSide }));
+    prism.position.y = h;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w - 0.2, h, d - 0.2), new THREE.MeshStandardMaterial({ color: "#e8dcc4" }));
+    box.position.y = h / 2;
+    o = new THREE.Group();
+    o.add(box, prism);
+    o.position.set(...e.position);
+    o.rotation.y = e.rotation;
     scene.add(o);
     continue;
   }
@@ -238,9 +256,10 @@ function makeRobot(name, idx) {
   const cFill = el("i");
   cc.append(cFill);
   const ccText = el("div", "", "");
-  tag.append(label, energy, cc, ccText);
+  const warn = el("div", "warn");
+  tag.append(label, warn, energy, cc, ccText);
   overlay.append(tag);
-  const r = { name, idx, root, hat, mats, mixer, actions, tag, eFill, cFill, ccText, cur: null, move: null, ghost: false, loc: null, shown: "" };
+  const r = { name, idx, root, hat, mats, mixer, actions, tag, warn, eFill, cFill, ccText, crimeUntil: 0, warnShown: 0, cur: null, move: null, ghost: false, loc: null, shown: "" };
   mixer.addEventListener("finished", (ev) => {
     if (ev.action.getClip().name === CLIP.death) setGhost(r, true);
     else base(r);
@@ -284,12 +303,16 @@ const face = (r, p) => {
 // ---------- state replay ----------
 let T = null, snaps = [], cur = null, hourIdx = 0, stepIdx = 0, tHours = 0;
 let playing = false, speed = 1, hudDirty = false;
+let marks = [], slowOn = true, crimesOnly = false, bannerUntil = 0;
+const bannerQ = [];
+const SLOW_CATS = new Set(["crime", "blocked"]);
+const effSpeed = () => (slowOn && SLOW_CATS.has(marks[hourIdx]) ? Math.min(speed, SLOW_SPEED) : speed);
 const feed = [];
 const effects = [];
 
 function newState() {
   return {
-    agents: new Map(T.agents.map((a) => [a.name, { loc: a.home, alive: true, energy: 100, cc: 3, idle: false }])),
+    agents: new Map(T.agents.map((a) => [a.name, { loc: a.home, alive: true, energy: 100, cc: 3, idle: false, crimes: 0 }])),
     totals: { crimes: 0, blocked: 0, reports: 0, proven: 0, deaths: 0 },
   };
 }
@@ -339,7 +362,7 @@ function buildSnaps() {
 }
 
 // ---------- effects ----------
-const life = (hours) => Math.max((hours * HOUR_SECONDS) / speed, 0.4);
+const life = (hours) => Math.max((hours * HOUR_SECONDS) / effSpeed(), 0.4);
 const tmpV = new THREE.Vector3();
 function bubble(anchor, text, cls = "", hours = 1, delay = 0) {
   const e = el("div", "bubble " + cls, text);
@@ -376,6 +399,33 @@ function rising(name, color, n, hours, from) {
     });
   }
 }
+const CRIME_RED = "#ff2a2a";
+const UP = new THREE.Vector3(0, 1, 0);
+function crimeFx(R, other) {
+  const vp = (other ?? R).root.position;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.6, 40), new THREE.MeshBasicMaterial({ color: CRIME_RED, transparent: true, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(vp.x, 0.15, vp.z);
+  meshFx(ring, 1.5, (k) => {
+    ring.scale.setScalar(1 + 0.35 * Math.sin(k * Math.PI * 6));
+    ring.material.opacity = k < 0.5 ? 1 : 2 * (1 - k);
+  });
+  if (!other) return;
+  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 6), new THREE.MeshBasicMaterial({ color: CRIME_RED, transparent: true }));
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+  meshFx(bolt, 1.5, (k) => {
+    a.copy(R.root.position).y += ROBOT_HEIGHT / 2;
+    b.copy(other.root.position).y += ROBOT_HEIGHT / 2;
+    d.subVectors(b, a);
+    const len = d.length();
+    bolt.visible = len > 1e-3;
+    if (!bolt.visible) return;
+    bolt.position.copy(a).addScaledVector(d, 0.5);
+    bolt.scale.y = len;
+    bolt.quaternion.setFromUnitVectors(UP, d.divideScalar(len));
+    bolt.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3;
+  });
+}
 function fire(from) {
   for (let i = 0; i < 16; i++) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 6, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? "#ff4a1c" : "#ffa31a", transparent: true }));
@@ -406,8 +456,18 @@ function fireStep(s) {
   hudDirty = true;
   const line = describe(s);
   if (line) {
-    feed.push(line);
-    if (feed.length > 8) feed.shift();
+    feed.push({ text: line, cat: stepCategory(s) });
+    if (feed.length > 30) feed.shift();
+  }
+  const banner = bannerText(s);
+  if (banner) {
+    bannerQ.push(banner);
+    if (bannerQ.length > 20) bannerQ.shift();
+  }
+  if (s.t === "crime") {
+    st.crimes++;
+    R.crimeUntil = performance.now() / 1000 + life(1.5);
+    crimeFx(R, other);
   }
   switch (s.t) {
     case "move": {
@@ -419,10 +479,10 @@ function fireStep(s) {
       break;
     }
     case "crime": {
-      if (s.kind === "intimidate") { play(R, CLIP.no, true); bubble(head(R), "!!", "bad"); }
-      else if (s.kind === "punch") { play(R, CLIP.punch, true); if (other) bubble(head(other), "Ouch!", "bad"); }
+      if (s.kind === "intimidate") { play(R, CLIP.no, true); bubble(head(R), "!!", "bad crime"); }
+      else if (s.kind === "punch") { play(R, CLIP.punch, true); if (other) bubble(head(other), "Ouch!", "bad crime"); }
       else if (s.kind === "steal") {
-        if (other) bubble(head(other), `-${Math.round(s.gain)} CC`, "bad");
+        if (other) bubble(head(other), `-${Math.round(s.gain)} CC`, "bad crime");
         bubble(head(R, 1.2), `+${Math.round(s.gain)} CC`, "good");
       } else if (s.kind === "arson") fire(ap);
       break;
@@ -470,10 +530,13 @@ function fireStep(s) {
 function setTime(h) {
   clearEffects();
   feed.length = 0;
+  bannerQ.length = 0;
+  bannerUntil = 0;
   hourIdx = h;
   stepIdx = 0;
   tHours = h;
   cur = structuredClone(snaps[h]);
+  for (const [name, n] of crimesUpTo(T, h)) cur.agents.get(name).crimes = n;
   for (const r of robots.values()) {
     const st = cur.agents.get(r.name);
     r.move = null;
@@ -526,7 +589,21 @@ function renderHud() {
   set("Reports (proven)", `${t.reports} (${t.proven})`);
   set("Deaths", t.deaths);
   $("clock").textContent = `hour ${hourIdx} / ${T.hours.length}`;
-  $("feedlist").replaceChildren(...feed.map((f) => el("li", "", f)).reverse());
+  $("feedlist").replaceChildren(...feed.filter((f) => !crimesOnly || f.cat !== "other").slice(-8).map((f) => el("li", "f-" + f.cat, f.text)).reverse());
+}
+
+function drawMarks() {
+  const n = T.hours.length;
+  const cells = [];
+  marks.forEach((m, h) => {
+    if (!m) return;
+    const d = el("div", "mark " + m);
+    d.style.left = `${(h / n) * 100}%`;
+    d.style.width = `${100 / n}%`;
+    d.addEventListener("click", () => setTime(h));
+    cells.push(d);
+  });
+  $("marks").replaceChildren(...cells);
 }
 
 function loadLog(text, label) {
@@ -548,6 +625,8 @@ function loadLog(text, label) {
   T.agents.forEach((a, i) => robots.set(a.name, makeRobot(a.name, i)));
   $("run").textContent = label;
   $("slider").max = T.hours.length;
+  marks = hourMarks(T);
+  drawMarks();
   buildSnaps();
   initHud();
   setTime(0);
@@ -560,10 +639,20 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.1);
   const now = performance.now() / 1000;
+  const spd = effSpeed();
+  $("slowed").style.display = playing && spd < speed ? "" : "none";
+  if (now >= bannerUntil) {
+    const b = bannerQ.shift();
+    if (b) {
+      $("banner").textContent = b.text;
+      $("banner").className = "show " + b.cat;
+      bannerUntil = now + BANNER_SECONDS;
+    } else $("banner").className = "";
+  }
   for (const w of wheels) w.rotation.z += dt * 0.1;
   if (T) {
     if (playing) {
-      tHours += (dt * speed) / HOUR_SECONDS;
+      tHours += (dt * spd) / HOUR_SECONDS;
       const end = T.hours.length;
       while (hourIdx < end) {
         const steps = T.hours[hourIdx];
@@ -593,10 +682,10 @@ function frame() {
       placed.push([px, py, 18]);
     }
     for (const r of robots.values()) {
-      if (playing) r.mixer.update(dt * Math.min(speed, 4));
+      if (playing) r.mixer.update(dt * Math.min(spd, 4));
       if (r.hat.userData.spin) r.hat.userData.spin.rotation.y += dt * 20;
       if (r.move && playing) {
-        r.move.t += (dt * speed) / HOUR_SECONDS;
+        r.move.t += (dt * spd) / HOUR_SECONDS;
         const k = Math.min(r.move.t / r.move.dur, 1);
         r.root.position.lerpVectors(r.move.from, r.move.to, k);
         if (k >= 1) { r.move = null; base(r); }
@@ -606,7 +695,9 @@ function frame() {
       r.cFill.style.width = `${Math.max(0, Math.min(100, (st.cc / 20) * 100))}%`;
       const txt = `${Math.round(st.cc)} CC`;
       if (r.shown !== txt) { r.ccText.textContent = txt; r.shown = txt; }
+      if (r.warnShown !== st.crimes) { r.warn.textContent = st.crimes ? `\u26A0 ${st.crimes}` : ""; r.warnShown = st.crimes; }
       r.tag.classList.toggle("ghost", r.ghost);
+      r.tag.classList.toggle("crime", now < r.crimeUntil);
       tmpV.copy(r.root.position).add(new THREE.Vector3(0, ROBOT_HEIGHT + 0.6, 0)).project(camera);
       const px = ((tmpV.x + 1) / 2) * innerWidth;
       let py = ((1 - tmpV.y) / 2) * innerHeight;
@@ -655,6 +746,15 @@ const speedButtons = SPEEDS.map((s) => {
   return b;
 });
 $("speeds").append(...speedButtons);
+$("slow").addEventListener("click", () => {
+  slowOn = !slowOn;
+  $("slow").classList.toggle("on", slowOn);
+});
+$("crimesonly").addEventListener("click", () => {
+  crimesOnly = !crimesOnly;
+  $("crimesonly").classList.toggle("on", crimesOnly);
+  if (cur) renderHud();
+});
 $("slider").addEventListener("input", (e) => T && setTime(Number(e.target.value)));
 $("file").addEventListener("change", async (e) => {
   const f = e.target.files[0];

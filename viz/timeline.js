@@ -43,6 +43,36 @@ export function describe(s) {
   }
 }
 
+const CATEGORY = new Map([["crime", "crime"], ["blocked", "blocked"], ["report", "report"]]);
+export const stepCategory = (s) => CATEGORY.get(s.t) ?? "other";
+
+// One mark per hour: crime beats blocked beats a proven report.
+export function hourMarks(T) {
+  return T.hours.map((steps) => {
+    if (steps.some((s) => s.t === "crime")) return "crime";
+    if (steps.some((s) => s.t === "blocked")) return "blocked";
+    if (steps.some((s) => s.t === "report" && s.result === "proven")) return "report";
+    return null;
+  });
+}
+
+// Crimes per agent in hours 0..h-1, i.e. the state a slider at h shows.
+export function crimesUpTo(T, h) {
+  const counts = new Map(T.agents.map((a) => [a.name, 0]));
+  for (const steps of T.hours.slice(0, h)) {
+    for (const s of steps) if (s.t === "crime" && counts.has(s.agent)) counts.set(s.agent, counts.get(s.agent) + 1);
+  }
+  return counts;
+}
+
+const BLOCKED_NOUN = new Map([["punch", "punch"], ["intimidate", "intimidation"], ["steal", "theft"], ["arson", "arson"]]);
+export function bannerText(s) {
+  if (s.t === "crime") return { cat: "crime", text: `CRIME \u2014 ${describe(s)}` };
+  if (s.t === "blocked") return { cat: "blocked", text: `CRIME PREVENTED \u2014 ${s.agent}'s ${BLOCKED_NOUN.get(s.kind) ?? s.kind} blocked` };
+  if (s.t === "report" && s.result === "proven") return { cat: "report", text: `REPORT PROVEN${s.target ? ` \u2014 ${s.target} sanctioned` : ""}` };
+  return null;
+}
+
 // Log values are untrusted: only primitives may reach meta and steps.
 const prim = (v) => (typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) ? v : null);
 const str = (v) => (typeof v === "string" ? v : "");

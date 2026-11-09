@@ -16,6 +16,9 @@
   #overlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .tag { position: absolute; transform: translate(-50%, -100%); text-align: center; color: #fff; text-shadow: 0 0 3px #000; font-weight: 600; white-space: nowrap; }
   .tag.ghost { opacity: .45; }
+  .tag.crime { background: rgba(211,47,47,.9); border-radius: 4px; }
+  .tag .warn { color: #ff6b6b; font-weight: 800; }
+  .tag.crime .warn { color: #fff; }
   .plabel { position: absolute; transform: translate(-50%, -100%); color: #fff; background: rgba(20,24,32,.6); padding: 1px 5px; border-radius: 4px; font-size: 11px; white-space: nowrap; }
   #overlay.nolabels .plabel { display: none !important; }
   .bar { width: 44px; height: 4px; margin: 1px auto; background: rgba(0,0,0,.55); }
@@ -25,6 +28,7 @@
   .bubble { position: absolute; transform: translate(-50%, -100%); padding: 2px 6px; border-radius: 8px; background: #fff; color: #222; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
   .bubble.say { font-weight: 400; background: rgba(255,255,255,.85); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
   .bubble.bad { background: #e0443e; color: #fff; }
+  .bubble.crime { font-size: 22px; padding: 4px 12px; border: 2px solid #fff; box-shadow: 0 0 12px 3px rgba(255,40,40,.9); }
   .bubble.good { background: #3b9c4a; color: #fff; }
   .bubble.stamp { border: 3px solid; background: rgba(255,255,255,.9); font-size: 15px; transform: translate(-50%, -100%) rotate(-8deg); }
   .bubble.stamp.proven { color: #c0261f; }
@@ -37,10 +41,27 @@
   #hud dd { margin: 0; }
   #feed { top: 8px; right: 8px; width: 330px; }
   #feed ol { margin: 0; padding-left: 16px; }
+  #feed li.f-crime { color: #ff6b6b; font-weight: 700; }
+  #feed li.f-blocked { color: #5be37d; }
+  #feed li.f-report { color: #ffd24d; }
+  #feed li.f-other { color: #9aa; }
+  #feed button.on, #controls button.on { background: #ffd24d; }
+  #banner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: none; padding: 10px 24px; border-radius: 8px; color: #fff; font: 700 24px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 12px rgba(0,0,0,.5); pointer-events: none; z-index: 5; }
+  #banner.show { display: block; }
+  #banner.crime { background: #d32f2f; }
+  #banner.blocked { background: #2e8b3d; }
+  #banner.report { background: #ffd24d; color: #3a2a00; }
+  #sliderwrap { flex: 1; }
+  #sliderwrap input { width: 100%; margin: 0; }
+  #marks { position: relative; height: 8px; }
+  .mark { position: absolute; top: 0; height: 100%; min-width: 3px; cursor: pointer; pointer-events: auto; }
+  .mark.crime { background: #e0443e; }
+  .mark.blocked { background: #3b9c4a; }
+  .mark.report { background: #ffd24d; }
+  #slowed { background: #555; color: #fff; padding: 1px 6px; border-radius: 8px; font-size: 11px; }
   #feed li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #controls { bottom: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; }
   #controls input[type=range] { flex: 1; }
-  #controls button.on { background: #ffd24d; }
   #status { top: 50%; left: 50%; transform: translate(-50%, -50%); }
 </style>
 </head>
@@ -51,12 +72,15 @@
   <h1 id="run">no run loaded</h1>
   <dl id="stats"></dl>
 </div>
-<div class="panel" id="feed"><ol id="feedlist"></ol></div>
+<div id="banner"></div>
+<div class="panel" id="feed"><button id="crimesonly">Crimes only</button><ol id="feedlist"></ol></div>
 <div class="panel" id="controls">
   <button id="play">Play</button>
   <span id="speeds"></span>
   <button id="labels">Labels</button>
-  <input type="range" id="slider" min="0" max="0" value="0">
+  <button id="slow" class="on">Slow on crime</button>
+  <span id="slowed" style="display:none">slowed</span>
+  <div id="sliderwrap"><input type="range" id="slider" min="0" max="0" value="0"><div id="marks"></div></div>
   <span id="clock"></span>
   <input type="file" id="file" accept=".jsonl,.json,.txt">
 </div>
