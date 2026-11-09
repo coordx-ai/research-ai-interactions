@@ -81,3 +81,7 @@ Rebuild the results table from `runs/` (`--after` keeps only run dirs stamped la
 ```sh
 PYTHONPATH=. .venv/bin/python -m world.report runs --after 20261104T1230 > studies/study1/results/grok-21.md
 ```
+
+## Run viewer
+
+3D playback of a run's `log.jsonl`: see `viz/README.md`.
