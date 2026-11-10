@@ -19,11 +19,14 @@ VILLAGE_MODELS = [
     "Wall_Plaster_Straight", "Wall_Plaster_Door_Flat", "Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Door_Flat",
     "Wall_Arch", "Roof_RoundTiles_4x4", "Roof_RoundTiles_6x6", "Roof_RoundTiles_8x8",
     "Prop_Support", "Prop_WoodenFence_Single", "Prop_Crate",
+    "Wall_Plaster_WoodGrid", "Prop_Chimney", "Prop_Wagon",
 ]
 PLAT_MODELS = {
     "Tree": "Nature", "Bush": "Nature", "Rock_1": "Nature",
     "Coin": "Powerups and Pickups", "Heart": "Powerups and Pickups",
     "Goal_Flag": "Level and Mechanics", "Chest": "Level and Mechanics",
+    "Bridge_Small": "Level and Mechanics", "Plant_Small": "Level and Mechanics", "Plant_Large": "Level and Mechanics",
+    "Bush_Fruit": "Nature",
 }
 
 

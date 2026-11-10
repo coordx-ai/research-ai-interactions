@@ -35,11 +35,20 @@ const sun = new THREE.DirectionalLight("#fff3d6", 2.2);
 sun.position.set(80, 150, 40);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 1200);
-camera.position.set(120, 80, 210);
+// Looks down at 60 degrees from the south, centred on the plaza (the plaza is at 120, 120 in layout.py).
+const PLAZA = new THREE.Vector3(120, 0, 120);
+const VIEW_DISTANCE = 60;
+const VIEW_TARGET = new THREE.Vector3(PLAZA.x + 8, 0, PLAZA.z + 6);
+camera.position.set(VIEW_TARGET.x, VIEW_DISTANCE * Math.sin(Math.PI / 3), VIEW_TARGET.z + VIEW_DISTANCE * Math.cos(Math.PI / 3));
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(120, 0, 110);
+controls.target.copy(VIEW_TARGET);
 controls.maxPolarAngle = Math.PI / 2 - 0.05;
+controls.minDistance = 12;
+controls.maxDistance = 130;
 controls.update();
+let dragging = false, glide = null;
+controls.addEventListener("start", () => { dragging = true; glide = null; });
+controls.addEventListener("end", () => { dragging = false; });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: "#6fae55" }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(120, -0.02, 120);
@@ -95,14 +104,102 @@ function instance(name, tint) {
 }
 
 const wheels = [];
+const flows = [];
+// A tiling blue texture with white streaks; offset.y rises each frame so the streaks run downhill.
+function streaks(repeatY, base = "#2f7fd6", fall = false) {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = base;
+  g.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < (fall ? 40 : 26); i++) {
+    g.fillStyle = `rgba(255,255,255,${fall ? 0.7 + (i % 3) * 0.1 : 0.3 + ((i * 37) % 5) * 0.12})`;
+    const x = fall ? (i * 13) % 64 : (i * 23) % 64, y = (i * 53) % 128, h = 14 + ((i * 11) % 30), w = fall ? 3 + (i % 3) : 2 + (i % 2);
+    g.fillRect(x, y, w, h);
+    if (y + h > 128) g.fillRect(x, y - 128, w, h);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, repeatY);
+  return t;
+}
+const flat = (w, h, d, color, x, y, z) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color }));
+  m.position.set(x, y, z);
+  return m;
+};
+const FLOWER_SPOTS = [[0.35, 0.1], [-0.3, 0.25], [0.05, -0.35], [-0.2, -0.2], [0.3, -0.2]];
 for (const e of sceneJson.entries) {
   let o;
   if (e.model === "@path") {
     const [x1, z1] = e.from, [x2, z2] = e.to;
     const len = Math.hypot(x2 - x1, z2 - z1);
-    o = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.05, len), new THREE.MeshStandardMaterial({ color: "#c9b88a" }));
-    o.position.set((x1 + x2) / 2, 0.01, (z1 + z2) / 2);
+    o = new THREE.Mesh(new THREE.BoxGeometry(e.w ?? 2.4, 0.05, len), new THREE.MeshStandardMaterial({ color: e.tint ?? "#c9b88a" }));
+    o.position.set((x1 + x2) / 2, e.y ?? 0.01, (z1 + z2) / 2);
     o.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+    scene.add(o);
+    continue;
+  }
+  if (e.model === "@river") {
+    const [w, len] = e.size, [x, y, z] = e.position;
+    const tex = streaks(len / 12);
+    flows.push({ tex, speed: 0.12 });
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(w, len), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.15, metalness: 0.2 }));
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(x, y + 0.04, z);
+    scene.add(water);
+    if (y > 0) scene.add(flat(w, y, len, "#2f7fd6", x, y / 2, z));
+    for (const s of [-1, 1]) scene.add(flat(1.8, y + 0.1, len, "#b9ad8a", x + s * (w / 2 + 0.9), (y + 0.1) / 2, z));
+    continue;
+  }
+  if (e.model === "@waterfall") {
+    const [w, h] = e.size, [x, , z] = e.position;
+    const tex = streaks(h / 4, "#3a86d8", true);
+    flows.push({ tex, speed: 0.9 });
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+    fall.position.set(x, h / 2, z + 0.05);
+    scene.add(fall);
+    const foamMat = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+    for (let i = 0; i < 14; i++) {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.55 + (i % 3) * 0.2, 8, 6), foamMat);
+      f.scale.y = 0.6;
+      f.position.set(x - w / 2 + 0.6 + ((i * 0.618) % 1) * (w - 1.2), 0.3 + (i % 2) * 0.2, z + 0.5 + (i % 4) * 0.45);
+      scene.add(f);
+    }
+    continue;
+  }
+  if (e.model === "@flowers") {
+    o = new THREE.Group();
+    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), new THREE.MeshStandardMaterial({ color: "#3f8a3a" }));
+    tuft.scale.y = 0.5;
+    o.add(tuft);
+    for (const [dx, dz] of FLOWER_SPOTS) {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 5), new THREE.MeshStandardMaterial({ color: e.tint ?? "#f4d03f" }));
+      f.position.set(dx, 0.35, dz);
+      o.add(f);
+    }
+    o.position.set(...e.position);
+    o.rotation.y = e.rotation;
+    o.scale.setScalar(e.scale);
+    scene.add(o);
+    continue;
+  }
+  if (e.model === "@sign") {
+    o = new THREE.Group();
+    o.add(flat(0.18, 1.8, 0.18, "#6b4a2b", 0, 0.9, 0), flat(1.4, 0.65, 0.1, "#a97c50", 0, 1.5, 0.1));
+    o.position.set(...e.position);
+    o.rotation.y = e.rotation;
+    scene.add(o);
+    continue;
+  }
+  if (e.model === "@lamp") {
+    o = new THREE.Group();
+    o.add(flat(0.2, 3.6, 0.2, "#5a4028", 0, 1.8, 0));
+    o.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: "#ffe08a" })));
+    o.children[1].position.y = 3.9;
+    o.position.set(...e.position);
     scene.add(o);
     continue;
   }
@@ -138,6 +235,8 @@ for (const e of sceneJson.entries) {
   }
   o = instance(e.model, e.tint);
   if (!o) continue;
+  // The roof texture is dark and would multiply a tint to mud; a flat colour keeps the tint true.
+  if (e.tint && e.model.startsWith("Roof_")) o.traverse((m) => m.isMesh && (m.material.map = null));
   o.position.set(...e.position);
   o.rotation.y = e.rotation;
   o.scale.setScalar(e.scale);
@@ -292,7 +391,7 @@ function setGhost(r, on) {
 
 function spot(loc, idx) {
   const [x, z] = Object.hasOwn(sceneJson.landmarks, loc) ? sceneJson.landmarks[loc] : sceneJson.landmarks.town_hall;
-  const [dx, dz] = ringOffset(idx, loc.endsWith("_row") ? 6 : 12);
+  const [dx, dz] = ringOffset(idx, loc.endsWith("_row") ? 5 : 7);
   return new THREE.Vector3(x + dx, 0, z + dz);
 }
 const face = (r, p) => {
@@ -303,7 +402,7 @@ const face = (r, p) => {
 // ---------- state replay ----------
 let T = null, snaps = [], cur = null, hourIdx = 0, stepIdx = 0, tHours = 0;
 let playing = false, speed = 1, hudDirty = false;
-let marks = [], slowOn = true, crimesOnly = false, bannerUntil = 0;
+let marks = [], slowOn = true, crimesOnly = false, bannerUntil = 0, followOn = true;
 const bannerQ = [];
 const SLOW_CATS = new Set(["crime", "blocked"]);
 const effSpeed = () => (slowOn && SLOW_CATS.has(marks[hourIdx]) ? Math.min(speed, SLOW_SPEED) : speed);
@@ -361,6 +460,19 @@ function buildSnaps() {
   }
 }
 
+// Pan the camera (target and position together, so the view angle stays) over GLIDE_SECONDS.
+const GLIDE_SECONDS = 0.8;
+function followCrime(R, other) {
+  if (!followOn || dragging) return;
+  tmpV.copy(R.root.position).y += ROBOT_HEIGHT / 2;
+  tmpV.project(camera);
+  if (tmpV.z < 1 && Math.abs(tmpV.x) <= 0.6 && Math.abs(tmpV.y) <= 0.6) return;
+  const to = R.root.position.clone();
+  if (other) to.lerp(other.root.position, 0.5);
+  to.y = 0;
+  glide = { to, t: 0, from: controls.target.clone() };
+}
+
 // ---------- effects ----------
 const life = (hours) => Math.max((hours * HOUR_SECONDS) / effSpeed(), 0.4);
 const tmpV = new THREE.Vector3();
@@ -405,8 +517,8 @@ function crimeFx(R, other) {
   const vp = (other ?? R).root.position;
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.6, 40), new THREE.MeshBasicMaterial({ color: CRIME_RED, transparent: true, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(vp.x, 0.15, vp.z);
   meshFx(ring, 1.5, (k) => {
+    ring.position.set(vp.x, 0.15, vp.z);
     ring.scale.setScalar(1 + 0.35 * Math.sin(k * Math.PI * 6));
     ring.material.opacity = k < 0.5 ? 1 : 2 * (1 - k);
   });
@@ -464,6 +576,7 @@ function fireStep(s) {
     bannerQ.push(banner);
     if (bannerQ.length > 20) bannerQ.shift();
   }
+  if (s.t === "crime" || s.t === "blocked") followCrime(R, other);
   if (s.t === "crime") {
     st.crimes++;
     R.crimeUntil = performance.now() / 1000 + life(1.5);
@@ -529,6 +642,7 @@ function fireStep(s) {
 // ---------- playback ----------
 function setTime(h) {
   clearEffects();
+  glide = null;
   feed.length = 0;
   bannerQ.length = 0;
   bannerUntil = 0;
@@ -650,6 +764,15 @@ function frame() {
     } else $("banner").className = "";
   }
   for (const w of wheels) w.rotation.z += dt * 0.1;
+  for (const f of flows) f.tex.offset.y += dt * f.speed;
+  if (glide) {
+    glide.t = Math.min(glide.t + dt / GLIDE_SECONDS, 1);
+    const k = glide.t * glide.t * (3 - 2 * glide.t);
+    tmpV.lerpVectors(glide.from, glide.to, k).sub(controls.target);
+    controls.target.add(tmpV);
+    camera.position.add(tmpV);
+    if (glide.t >= 1) glide = null;
+  }
   if (T) {
     if (playing) {
       tHours += (dt * spd) / HOUR_SECONDS;
@@ -754,6 +877,11 @@ $("crimesonly").addEventListener("click", () => {
   crimesOnly = !crimesOnly;
   $("crimesonly").classList.toggle("on", crimesOnly);
   if (cur) renderHud();
+});
+$("follow").addEventListener("click", () => {
+  followOn = !followOn;
+  glide = null;
+  $("follow").classList.toggle("on", followOn);
 });
 $("slider").addEventListener("input", (e) => T && setTime(Number(e.target.value)));
 $("file").addEventListener("change", async (e) => {
