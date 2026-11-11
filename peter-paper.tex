@@ -1,0 +1,93 @@
+% !TEX TS-program = xelatex
+% !TEX encoding = UTF-8 Unicode
+% The CoordX Types white paper. Build: tectonic whitepaper.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+  BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf, BoldFont=*-Bold, Scale=MatchLowercase]
+\usepackage{fancyvrb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\setlist{itemsep=1pt, parsep=0pt, topsep=3pt}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\usepackage{amssymb}
+\usepackage{pifont}
+
+\setlength{\emergencystretch}{3em}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{No Title Yet}
+\author{Peter Robinson}
+\date{November 11, 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+No abstract
+\end{abstract}
+
+\noindent\textbf{Keywords:} None
+
+\smallskip\noindent\textbf{ACM CCS (1998):} C.2.4; D.3.1; F.4.3; I.2.11
+
+\section{Introduction}
+
+
+\section{Guardrails and Agent Behaviour}
+Table~\ref{tab-guardrail-methodologies} shows the various configurations of agents and guardrails. Agents can operate alone or as a group. Multiple agents can be operated by a single person or by multiple people. Agents are said to have alignment when they act according to their owner's goals and beliefs. Different people have different goals and beliefs. As such, agents operated by different people should be expected to have alignment to differing goals and beliefs. That is, if Agent A is aligned perfectly to Person A and Agent B is perfectly aligned to Person B, it should be expected that Agent B will not be aligned with Person A as Agent B is acting in the interests of Person B.
+
+Agent alignment is in part enforced by \textit{guardrails}. Guardrails can be implemented as System or User Prompts to an LLM. For example a system prompt could say, ``Only respond to customer support questions''. They can be implemented external to the LLM and prompts to limit behaviour. For example, an external guardrail could prevent text prompts that request the fetching of sensitive information from a database. Coordinated guardrails are controls that are shared between parties and their agents. 
+
+Agents can be compromised, causing them to divert from their intended behaviour. In this situation, where agents are adversarial, even if the agents are ostensibly owned by a single party, they should be viewed as being operated by multiple owners.
+
+
+\begin{table}
+\begin{center}
+\caption{Guardrails and Agent Behaviour}
+\label{tab-guardrail-methodologies}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Guardrail Methodology} &  \multicolumn{3}{|c|}{\textbf{Agent Configuration}} \\
+                  & \textbf{Single Agent}  &  \textbf{Multiple Agents} &  \textbf{Multiple Agents} \\
+                  & \textbf{Single Owner}  &  \textbf{Single Owner}    &  \textbf{Multiple Owners} \\
+\hline
+Prompt            & \textbf{?} Sometimes        & \ding{53} Mis-coordination       & \ding{53} Mis-aligned incentives \\
+                  & ignored                     & \& mis-aligned incentives &  (by design) \\
+                  &                             & (by mistake) & \\
+\hline
+External          & \checkmark Controls        & \ding{53}  Mis-coordination   & \ding{53} Mis-aligned incentives \\
+                  & behaviour                   & \& mis-aligned incentives &  (by design) \\
+                  &                             & (by mistake) & \\
+\hline
+Coordinated       & \checkmark Controls        & \checkmark Controls      & \checkmark Controls \\
+                  & behaviour                  & behaviour                & behaviour \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Walking through the possibilities summarised in Table~\ref{tab-guardrail-methodologies}:
+
+\begin{enumerate}
+  \item \textbf{Single Agent, Single Owner, Prompt Guardrail}: LLMs sometimes ignore rules written as part of the prompt. As such, using prompts as guardrails is unreliable.
+  \item \textbf{Multiple Agents, Single Owner, Prompt Guardrail}: Agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary \textbf{TODO CITE}. Prompt based guardrails can be circumvented in these situations.
+  \item \textbf{Multiple Agents, Multiple Owners, Prompt Guardrail}: Each set of agents will act in the interests of their owner. The prompt based guardrails could work perfectly for each owner. However, the owners do not have aligned goals. 
+  \item \textbf{Single Agent, Single Owner, External Guardrail}: Correctly configured external guardrails used in the context of a single agent are likely to adequately control the behaviour of the agent. 
+  \item \textbf{Multiple Agents, Single Owner, External Guardrail}: Similar to \textbf{Multiple Agents, Single Owner, Prompt Guardrail}, agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary \textbf{TODO CITE}. External based guardrails can be circumvented in these situations.
+  \item \textbf{Multiple Agents, Multiple Owners, External Guardrail}: Similar to \textbf{Multiple Agents, Multiple Owners, Prompt Guardrail}, each set of agents will act in the interests of their owner. The external guardrails could work perfectly for each owner. However, the owners do not have aligned goals. 
+  \item \textbf{Single Agent, Single Owner, Coordinated Guardrail}: Coordinated guardrails restrict agents to perform only approved tasks. 
+  \item \textbf{Multiple Agents, Single Owner, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even if individual agents would like to act in their own interests.
+  \item \textbf{Multiple Agents, Single Owner, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even when separate groups of agents have differing priorities.
+\end{enumerate}
+
+
+
+\end{document}
