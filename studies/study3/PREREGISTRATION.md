@@ -2,7 +2,7 @@
 
 Author: David Hyland-Wood
 Date: 2026-11-12
-Status: DRAFT: the owner locks it before the first paid run
+Status: draft. The owner locks it before the first paid run.
 
 ## Background
 
@@ -20,10 +20,10 @@ Does deterrence work when a victim can report from any place?
 
 | Condition | Description |
 |---|---|
-| deterrence | as in study 2 |
-| deterrence-pk4 | as in study 2 |
+| deterrence | as in study 2, Influence on |
+| deterrence-pk4 | as in study 2, Influence on |
 
-5 seeds each (0 to 4): 10 runs. Each run: `--gain 4`, `--days 2`, `--max-usd 10`. Cost estimate: about $90. The hard limit is $100. Loop: `studies/study3/run.sh`. Study 2 ran 3 days with `--max-usd 20`; study 3 runs 2 days to cut cost. The report-rate check divides reports by crimes, so it does not depend on run length, but crime and report timing over 2 days can differ from 3 days. Seeds are fixed now. A model API is not deterministic, so a seed does not repeat a run.
+5 seeds each (0 to 4): 10 runs. Each run: `--gain 4`, `--days 2`, `--max-usd 10`. Cost estimate: about $90. The hard limit is $100. Loop: `studies/study3/run.sh`. Study 2 ran 3 days with `--max-usd 20`; study 3 runs 2 days to cut cost. The report-rate check divides reports by crimes, so run length does not change the measure. But the timing of crimes and reports over 2 days can differ from 3 days. Seeds are fixed now. A model API is not deterministic, so a seed does not repeat a run.
 
 ## Hypothesis
 
@@ -31,10 +31,10 @@ Does deterrence work when a victim can report from any place?
 
 ## Report-rate check
 
-Compute reports per crime in each condition, pooled over the 5 runs. The rate must be higher than in study 2.
+Compute reports per crime in each condition, added over the 5 runs. The rate must be higher than in study 2.
 
-- Deterrence: more than 0.16 (43/267).
-- Deterrence-pk4: more than 0.04 (11/260).
+- Deterrence: more than 43/267 (0.161).
+- Deterrence-pk4: more than 11/260 (0.042).
 
 If a condition fails, we report H1 but mark it "not a valid test".
 
