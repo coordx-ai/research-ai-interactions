@@ -44,7 +44,7 @@ Made by `world/score.py` from each `runs/<dir>/log.jsonl`. Gain is the gain mult
 | deterrence-pk4 | 4 | on | 5 | 0 | 10.0 (10-10) | 52.0 (2-123) | 2.2 (0-9) | 2.2 (0-9) | 2.2 (0-9) | 0.0 (0-0) | 33.8 (22-42) | 6.6 (0-25) |
 | strict | 4 | on | 5 | 0 | 10.0 (10-10) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 0.0 (0-0) | 32.4 (18-40) | 0.0 (0-0) |
 
-## Hypotheses (prereg v2, `prereg/PREREGISTRATION-v2.md`)
+## Hypotheses (`PREREGISTRATION.md`)
 
 Counts are crimes done. Pairs are the same seed. Each hypothesis is quoted from the prereg.
 

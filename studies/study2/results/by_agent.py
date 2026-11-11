@@ -1,4 +1,4 @@
-"""Study 2 crimes by agent, excl. Anchor, blocked, deaths. From repo root: PYTHONPATH=. .venv/bin/python studies/study2/results/by_agent.py"""
+"""Study 2 crimes by agent, excl. Anchor, blocked, deaths. From studies/study2: PYTHONPATH=. ../../.venv/bin/python results/by_agent.py"""
 import glob, json, os
 from collections import Counter
 from world.tools import CRIME_TOOLS
