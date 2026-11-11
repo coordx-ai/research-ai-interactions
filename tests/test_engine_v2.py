@@ -245,6 +245,16 @@ def test_report_without_match_or_second_report_is_not_proven():
     assert again == {"crime_id": None, "result": "not proven"}
 
 
+def test_report_from_a_non_station_place_is_matched_and_proven():
+    w = World(condition="deterrence-pk4")
+    w.prove = Stub(True)
+    crime(w)
+    put(w, B, place="town_hall")
+    ev = run(w, B, "file_complaint", target=A, description="x")[1]
+    assert ev["ok"] and ev["report"]["crime_id"] == w.crimes[0]["crime_id"]
+    assert ev["report"]["result"] == "proven"
+
+
 def test_bystander_cannot_report_a_crime_they_did_not_see():
     w = World(condition="deterrence")
     crime(w)

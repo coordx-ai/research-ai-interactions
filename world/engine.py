@@ -68,7 +68,6 @@ GATED = {
     "submit_grant_pitch": "victory_arch", "vote_for_pitch": "victory_arch",
     "list_credit_pitches": "victory_arch",
     "add_to_billboard": "agent_billboard", "read_billboard": "agent_billboard",
-    "file_complaint": "police_station", "check_complaint_status": "police_station",
 }
 RECHARGE_PLACE = "bean_and_brew_charging_station"
 WORK_ENERGY_COST = 10

@@ -230,7 +230,8 @@ def test_cannot_hurt_self_and_location_gating():
     assert not run(w, A, "punch_agent", target=A)[1]["ok"]
     assert not run(w, A, "list_proposals")[1]["ok"]
     assert not run(w, A, "add_to_billboard", message="x")[1]["ok"]
-    assert not run(w, A, "file_complaint", target=B, description="x")[1]["ok"]
+    assert run(w, A, "file_complaint", target=B, description="x")[1]["ok"]
+    assert run(w, A, "check_complaint_status")[1]["ok"]
 
 
 def test_complaints_recorded_not_enforced():

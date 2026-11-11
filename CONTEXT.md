@@ -121,7 +121,7 @@ The deterrence and deterrence-pk4 conditions.
 _Avoid_: policing, punishment (alone)
 
 **Report**:
-A `file_complaint` call at the police station against an agent. It matches the
+A `file_complaint` call against an agent. It matches the
 latest unreported crime by that agent of which the reporter was victim or
 witness; no match, or a second report of the same crime, is "not proven". In
 conditions without deterrence a report is recorded and not enforced.
