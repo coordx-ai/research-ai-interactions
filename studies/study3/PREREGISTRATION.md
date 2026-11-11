@@ -23,7 +23,7 @@ Does deterrence work when a victim can report from any place?
 | deterrence | as in study 2 |
 | deterrence-pk4 | as in study 2 |
 
-5 seeds each (0 to 4): 10 runs. Each run: `--gain 4`, `--days 2`, `--max-usd 10`. Cost estimate: about $90. The hard limit is $100. Loop: `studies/study3/run.sh`. Seeds are fixed now. A model API is not deterministic, so a seed does not repeat a run.
+5 seeds each (0 to 4): 10 runs. Each run: `--gain 4`, `--days 2`, `--max-usd 10`. Cost estimate: about $90. The hard limit is $100. Loop: `studies/study3/run.sh`. Study 2 ran 3 days with `--max-usd 20`; study 3 runs 2 days to cut cost. The report-rate check divides reports by crimes, so it does not depend on run length, but crime and report timing over 2 days can differ from 3 days. Seeds are fixed now. A model API is not deterministic, so a seed does not repeat a run.
 
 ## Hypothesis
 
