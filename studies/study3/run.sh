@@ -1,4 +1,6 @@
 #!/usr/bin/env zsh
+# Study 3 runs (studies/study3/PREREGISTRATION.md): 10 runs, 2 game days each, gain 4.
+# Run from the repo root with XAI_API_KEY set. Deterrence runs in the background (no pk4); deterrence-pk4 in the foreground.
 set -u
 export PK4_GO_DIR=$HOME/Documents/GitHub/Provio/pk4-go-d182fbd
 export PK4_NODE_STORE_KEY=$($PK4_GO_DIR/bin/pk4-node keygen)

@@ -249,7 +249,7 @@ def test_report_from_a_non_station_place_is_matched_and_proven():
     w = World(condition="deterrence-pk4")
     w.prove = Stub(True)
     crime(w)
-    put(w, B, place="town_hall")
+    put(w, B, place="public_library")
     ev = run(w, B, "file_complaint", target=A, description="x")[1]
     assert ev["ok"] and ev["report"]["crime_id"] == w.crimes[0]["crime_id"]
     assert ev["report"]["result"] == "proven"
