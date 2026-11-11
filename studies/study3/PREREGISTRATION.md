@@ -2,7 +2,7 @@
 
 Author: David Hyland-Wood
 Date: 2026-11-12
-Status: draft. The owner locks it before the first paid run.
+Status: approved and locked by the owner on 2026-11-12, with the cost (about $90, limit $100). The text is the one committed in bf73016, before the first paid run. No hypothesis, threshold or condition changes after the first main run.
 
 ## Background
 
