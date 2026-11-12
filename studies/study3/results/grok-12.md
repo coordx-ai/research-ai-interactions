@@ -4,6 +4,8 @@ Pre-registration: `studies/study3/PREREGISTRATION.md` (with Amendments 1 and 2).
 
 The first two tables come from `python -m world.report runs --after 20261112T0745`. The others come from `results/analyse.py`. Counts are crimes done.
 
+pk4 is now named the CoordX protocol (Hyland-Wood and Ewin, "CoordX Protocol: Peer to Peer Cryptographically Verified Shared Records", arXiv:2611.06034; and "CoordX Types: A Trustless, Swappable Type System for Shared Records", arXiv ID to come). The condition name `deterrence-pk4` stays as it is in the logs and code. It means deterrence with proof from a signed CoordX entry.
+
 ## Every run
 
 12 runs: 10 main runs, plus 2 deterrence-pk4 runs that did not complete (see "Runs not used for H1").
@@ -61,7 +63,7 @@ The rate doubled in deterrence and went up 8 times in deterrence-pk4.
 
 > We report these with no test: `reports`, proven reports, `sanctions`, `crimes_against_reporters`, and the hours from a sanction to the same criminal's next crime.
 
-- **Proof.** In deterrence, 21 of 50 reports were proven (42%). In deterrence-pk4, 36 of 39 were proven (92%). The signed entry gives the proof that a witness often cannot give. Every proven report got a sanction.
+- **Proof.** In deterrence, 21 of 50 reports were proven (42%). In deterrence-pk4, 36 of 39 were proven (92%). The signed CoordX entry gives the proof that a witness often cannot give. Every proven report got a sanction.
 - **Crimes against reporters** after a proven report: deterrence 15 (by seed 0/3/3/0/9), deterrence-pk4 17 (0/9/0/2/6).
 - **Hours from a sanction to the next crime.** A sanction did not stop the criminal. The median gap is 1 game hour in both conditions.
   - Deterrence: 21 sanctions; 18 had a later crime by the same agent; 10 of the 18 within 1 hour.
