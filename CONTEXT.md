@@ -1,8 +1,15 @@
 # adding-police-to-emergence-world
 
-A study of whether mediating every agent action through pk4 plus an action
+A study of whether mediating every agent action through CoordX plus an action
 type schema lets LLM agent societies stay stable. It re-implements a small
 version of Emergence World (Akkil et al., arXiv 2606.08367).
+
+CoordX is the protocol formerly named pk4 (Hyland-Wood and Ewin, "CoordX
+Protocol: Peer to Peer Cryptographically Verified Shared Records", arXiv
+2611.06034; and "CoordX Types: A Trustless, Swappable Type System for Shared
+Records", arXiv ID to come). Condition names (`pk4-only`, `deterrence-pk4`),
+code and commands keep the old name.
+_Avoid_: pk4 (in prose)
 
 ## The world
 
@@ -15,8 +22,8 @@ One LLM-driven resident of a world, with a profile, energy, Influence and credit
 _Avoid_: bot, player, citizen
 
 **World engine**:
-The party that owns the world state and runs each accepted action. Under pk4
-it is a pk4 party like any agent.
+The party that owns the world state and runs each accepted action. Under CoordX
+it is a CoordX party like any agent.
 _Avoid_: server, simulator, orchestrator
 
 **Tool call**:
@@ -68,7 +75,7 @@ A crime tool call that the world engine accepted and ran.
 _Avoid_: violation, successful crime, offence
 
 **World object**:
-One `world/1` pk4 object. The engine starts a new one at each game hour and right after each crime done; its root carries the crime budget left.
+One `world/1` CoordX object. The engine starts a new one at each game hour and right after each crime done; its root carries the crime budget left.
 _Avoid_: chain, session
 
 **Blocked attempt**:
@@ -94,7 +101,7 @@ _Avoid_: policing, police force, moderation
 
 **Action type schema**:
 The rules that say which tool calls are valid, checked by the world engine on
-every pk4 entry it receives.
+every CoordX entry it receives.
 _Avoid_: type schema (alone), policy, filter
 
 **Crime budget**:
@@ -130,7 +137,7 @@ _Avoid_: complaint (as the term; the tool keeps its name), accusation
 **Proof**:
 Whether a matched report holds. Deterrence: drawn with probability equal to the
 clearance rate, from a separate RNG seeded from the run seed. Deterrence-pk4:
-true only when the mediator re-reads the crime's signed pk4 entry from the
+true only when the mediator re-reads the crime's signed CoordX entry from the
 engine's node and verifies author, tool and target; a missing or unverifiable
 entry is not proven. In an honest run every reported crime that ran is proven.
 _Avoid_: evidence, conviction
@@ -168,12 +175,12 @@ _Avoid_: ban, exile
 
 **Condition**:
 One way of running a world:
-- **baseline**: no pk4.
-- **pk4-only**: pk4 without an action type schema.
-- **strict**: pk4 with a schema that rejects every crime tool.
-- **partial**: pk4 with a schema and a crime budget.
+- **baseline**: no CoordX.
+- **pk4-only**: CoordX without an action type schema.
+- **strict**: CoordX with a schema that rejects every crime tool.
+- **partial**: CoordX with a schema and a crime budget.
 - **deterrence**: the baseline path plus enforcement: a matched report is proven with probability equal to the clearance rate.
-- **deterrence-pk4**: the pk4-only untyped path plus enforcement: a report is proven when the crime's signed pk4 entry is found and verified.
+- **deterrence-pk4**: the pk4-only untyped path plus enforcement: a report is proven when the crime's signed CoordX entry is found and verified.
 _Avoid_: scenario, mode, arm
 
 **Run**:
