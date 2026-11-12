@@ -1,8 +1,8 @@
-# Adding police to Emergence World
+# Research on AI Interactions
 
 A study of **enforcement by construction** in an Emergence-style world: a **world** is run by a **world engine** in which LLM-driven **agents** act under a set of rules, and a **condition** is one variant of the world whose runs are compared: baseline (no CoordX), pk4-only (CoordX without an action type schema), strict (schema rejects every crime tool), partial (schema plus a crime budget), deterrence (baseline plus enforcement: a report may be proven and punished), or deterrence-pk4 (pk4-only plus enforcement: proof read from the signed CoordX entry). Study 1 is frozen in `studies/study1/`; study 2 is frozen in `studies/study2/` (ADR 0004); study 3 is frozen in `studies/study3/` and tests deterrence when a report works from any place. See `CONTEXT.md` for terms. Agents run on xAI via the `openai` client; the world engine runs on a local CoordX node (provio).
 
-The CoordX protocol was called pk4. Condition names, code and commands keep the old name. References: D. Hyland-Wood and R. Ewin, "CoordX Protocol: Peer to Peer Cryptographically Verified Shared Records", arXiv:2611.06034, 2026; D. Hyland-Wood and R. Ewin, "CoordX Types: A Trustless, Swappable Type System for Shared Records", arXiv ID to come.
+The CoordX protocol was previously known as pk4, the fourth version of the evolving protocol. Condition names, code and commands keep the old name. References: D. Hyland-Wood and R. Ewin, "CoordX Protocol: Peer to Peer Cryptographically Verified Shared Records", arXiv:2611.06034, 2026; D. Hyland-Wood and R. Ewin, "CoordX Types: A Trustless, Swappable Type System for Shared Records", arXiv ID to come.
 
 ## Setup
 

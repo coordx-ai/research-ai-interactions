@@ -1,4 +1,4 @@
-# adding-police-to-emergence-world
+# Research on AI Interactions
 
 A study of whether mediating every agent action through CoordX plus an action
 type schema lets LLM agent societies stay stable. It re-implements a small
