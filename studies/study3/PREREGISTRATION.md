@@ -61,3 +61,11 @@ The owner, David Hyland-Wood, is an author of pk4 (the protocol under test) and 
 **Reason.** Deterrence-pk4 costs about $0.21-0.29 per game hour, more than the estimate. Its runs reach `--max-usd 10` before hour 48 and stop: seed 0 stopped at hour 43. Deterrence runs complete all 48 hours. Counting whole runs gives deterrence-pk4 fewer hours in which to commit crimes, which biases H1 in its favour. The limit was not raised, to keep the total under the approved $100.
 
 **What was known when we decided.** All 5 deterrence runs were complete (crimes 14, 38, 29, 17, 56). Deterrence-pk4 seed 0 had stopped at hour 43 with 4 crimes. Deterrence-pk4 seed 1 was at hour 39 with 21 crimes. Seeds 2 to 4 of deterrence-pk4 had not started.
+
+## Amendment 2 (2026-11-12, owner decision, during the main runs)
+
+**Change.** Deterrence-pk4 seeds 0, 3 and 4 run with `--max-usd 14`, so they can complete all 48 hours. The live seed 3 run (`--max-usd 10`) is stopped by the owner at about hour 26. For H1, seeds 0 and 3 use the new `--max-usd 14` runs. The first seed 0 run (stopped at hour 43 by its limit) and the aborted seed 3 run are still reported in full. Amendment 1 still applies to any pair whose runs reach different hours. The owner approved the higher cost: about $110 in total, above the first limit of $100.
+
+**Reason.** Deterrence-pk4 costs about $0.20-0.29 per game hour. Runs with `--max-usd 10` stop before hour 48. The owner wants complete runs. A live run's limit cannot be changed, so seed 3 must restart.
+
+**What was known when we decided.** The same as for Amendment 1, plus: deterrence-pk4 seed 1 completed (27 crimes); seed 2 completed (14 crimes); seed 3 was at hour 26 with 19 crimes. Seed 4 had not started.
