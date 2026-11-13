@@ -4,6 +4,14 @@ A study of **enforcement by construction** in an Emergence-style world: a **worl
 
 The CoordX protocol was previously known as pk4, the fourth version of the evolving protocol. Condition names, code and commands keep the old name. References: D. Hyland-Wood and R. Ewin, "CoordX Protocol: Peer to Peer Cryptographically Verified Shared Records", arXiv:2611.06034, 2026; D. Hyland-Wood and R. Ewin, "CoordX Types: A Trustless, Swappable Type System for Shared Records", arXiv ID to come.
 
+## Layout
+
+- `world/`, `tests/`, `data/`, `types/`: the live code, its tests, the world inputs (profiles, constitution, places, rates) and the action type. They match the study 3 copy.
+- `studies/study1/`, `studies/study2/`, `studies/study3/`: each study frozen: its prereg, loop (`run.sh`), results, a copy of the code that made them, and its run logs in `runs.tar.xz`.
+- `studies/pilots/`: the 16 pilot runs of studies 1 and 2, in `runs.tar.xz`, with a README that matches each run to its prereg.
+- `runs/`: git-ignored. Each new run writes `runs/<id>/log.jsonl` and `cost.json` here. Every run made so far is in a `runs.tar.xz` under `studies/`.
+- `docs/adr/`: decisions. `viz/`: the run viewer.
+
 ## Setup
 
 Sibling directory layout under `~/Documents/GitHub/Provio/`. CI of `pk4-runtime` pins pk4-go at `d182fbdae693f0be2e4072d75474a3dca6be0888` (`.github/workflows/ci.yml`, `ref:`; also `NODE_PIN` in `provio/sdk/local_node.py`).
@@ -87,3 +95,5 @@ PYTHONPATH=. .venv/bin/python -m world.report runs --after 20261104T1230 > studi
 ## Run viewer
 
 3D playback of a run's `log.jsonl`: see `viz/README.md`.
+
+To follow a live run in a terminal: `python3 world/watch.py runs`.
