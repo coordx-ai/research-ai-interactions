@@ -101,3 +101,7 @@ To rebuild the tables of a frozen study from its `runs.tar.xz`, use the commands
 3D playback of a run's `log.jsonl`: see `viz/README.md`.
 
 To follow a live run in a terminal: `python3 world/watch.py runs`.
+
+## License
+
+The code and the data are licensed under CC BY-NC 4.0 (`LICENSE`). The material adapted from Emergence World stays under its own CC BY-NC 4.0 licence; see `data/ATTRIBUTION.md`.
