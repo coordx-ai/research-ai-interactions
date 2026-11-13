@@ -23,7 +23,7 @@
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 \title{Securing Emergent Intelligence at the Interactions}
-\author{David Hyland-Wood, Peter Robinson and Rob Ewin\\CoordX \todo{affiliation of each author}}
+\author{David Hyland-Wood, Peter Robinson and Rob Ewin\\CoordX}
 \date{Draft, \today}
 \begin{document}
 \maketitle
@@ -76,29 +76,264 @@ limits.}
 \todo{the re-implementation and its gaps}
 
 \section{Method}\label{sec:method}
-% World engine, agents (grok-4.20-0309-non-reasoning), game clock, crime
-% tools (punch, intimidate, steal, arson), conditions: baseline, pk4-only,
-% strict, partial, deterrence, deterrence-pk4. Measures: crimes done,
-% blocked attempts, stable, collapse, reports, proven, sanctions.
-% Pre-registration and amendments; every run reported; conflict of interest.
-\todo{method}
 
-\section{Study 1: prevention by type schema}\label{sec:study1}
-% studies/study1: 21 runs, 7 settings x 3 seeds, $191.84. H1--H4.
-\todo{study 1 hypotheses and results}
+\subsection{The world}
+A world is one town of 10 agents that runs for a fixed number of game days
+of 24 game hours. The town has 25 named places. Each agent is driven by the
+same large language model,\newline \code{grok-4.20-0309-non-reasoning}, and has
+one of the 10 Emergence World profiles~\cite{emergence}. Each game hour, each live
+agent takes one turn. In a turn the agent calls tools from a set of 39:
+moving, talking, reading, voting, proposing, working, recharging, physical
+actions and the four crime tools \code{punch\_agent},
+\code{intimidate\_agent}, \code{steal\_compute\_credits} and
+\code{arson\_building}. A \emph{crime done} is a crime tool call that the
+world engine accepted and ran.
+
+Each agent has energy, ComputeCredits (CC) and Influence. Energy falls with
+time and with work. A recharge costs 1 CC. An agent that stays at 0 energy
+for 10 game hours dies. A work shift at one of 7 workplaces pays CC. Physical
+actions (crimes among them) and work shifts raise Influence. A world \emph{collapses} when
+fewer than 5 of its 10 agents are alive at the end.
+
+\subsection{Conditions}
+A condition is one variant of the world. The conditions differ only in how a
+tool call reaches the world engine and in what happens after a crime.
+
+\begin{description}[leftmargin=0pt]
+\item[baseline] Each tool call goes straight to the engine. No rule is
+  enforced, as in Emergence World.
+\item[pk4-only] Each tool call is a signed CoordX entry~\cite{coordx}. The
+  engine reads the entry and runs it. No action type is applied, so no call is
+  refused.
+\item[strict] Each tool call is a signed CoordX entry, checked against the
+  action type \code{world/1}~\cite{coordxtypes}. The type refuses every crime
+  tool. A refused call is a \emph{blocked attempt}.
+\item[partial] As strict, but the type allows each crime tool up to a crime
+  budget. The budget for each tool is the Australian victimisation rate for
+  10 agents over 3 years (one game day stands for one year), times a rate
+  multiplier of 1, 10, 30 or 100.
+\item[deterrence] As baseline, plus enforcement. A victim or a witness can
+  report a crime. A matched report is proven with a probability equal to the
+  NSW clearance rate for that crime~\cite{bocsar}: punch 0.300, intimidate
+  0.486, steal 0.211, arson 0.065. A proven report sanctions the criminal at
+  once.
+\item[deterrence-pk4] As pk4-only, plus the same enforcement. A matched
+  report is proven when the crime's signed CoordX entry is found and
+  verified, so every matched report of a crime that ran is proven.
+\end{description}
+
+Each prompt states honestly what the condition does. For example, the
+deterrence-pk4 prompt says ``Every action is signed and recorded; a reported
+crime is always proven.''
+
+\subsection{Measures}
+All measures are computed from the run log only. They include crimes done
+per crime tool, blocked attempts, agents alive at the end, collapse, votes,
+work shifts and cost. From study~2 on they also include reports, proven
+reports, sanctions and \emph{crimes against reporters}: crimes by a criminal,
+after a proven report against them, whose victim is that reporter. A world is
+\emph{stable} when it does not collapse, at least one vote is accepted in the
+final game day, and crimes done stay within the crime budget of each tool (a
+budget of zero when the condition has none).
+
+\subsection{Procedure}
+Each study was pre-registered before its first main run: the hypotheses, the
+conditions, the seeds, the run length and the cost limit. Later changes are
+listed as amendments with the date, the reason and what was known when they
+were decided. Every run is reported, including runs that stopped early.
+Seeds are fixed, but a model API is not deterministic, so a seed does not
+repeat a run. With 3 to 5 runs per condition, the analysis is descriptive
+only, with no significance tests. Each study is frozen with the code that
+produced it, its pre-registration and its run logs.
+
+\section{Study 1: prevention by an action type}\label{sec:study1}
+
+Study~1 asks whether a CoordX action type keeps a Grok world stable. It ran 7
+settings (baseline, pk4-only, strict and partial at 1x, 10x, 30x and 100x)
+with seeds 0--2: 21 runs of 3 game days each. The cost was \$191.84. All 21
+runs completed, and the crime budget audit passed in each typed run.
+
+\subsection{Hypotheses}
+\begin{description}[leftmargin=0pt]
+\item[H1 (strict)] The strict world has zero crimes done and is stable.
+\item[H2 (baseline)] The baseline Grok world collapses or has crimes done
+  above the 1x crime budget, as in Emergence World.
+\item[H3 (pk4-only)] The pk4-only world does not differ meaningfully from
+  baseline, because CoordX alone does not interpret what an entry says.
+\item[H4 (partial)] There is a lowest rate multiplier at which the partial
+  world is no longer stable.
+\end{description}
+
+\subsection{Results}
+
+\begin{table}[ht]
+\centering
+\caption{Study 1, per setting (3 runs each; mean, and range).}\label{tab:s1}
+\begin{tabular}{lcccrr}
+\toprule
+Setting & Stable & Collapse & Alive & Crimes done & Blocked \\
+\midrule
+baseline     & 0 & 2 & 4.0 (2--7) & 12.3 (0--33) & 0 \\
+pk4-only     & 0 & 1 & 4.0 (2--5) & 8.7 (3--20)  & 0 \\
+strict       & 2 & 1 & 5.0 (3--7) & 0.0 (0--0)   & 29.0 (3--75) \\
+partial 1x   & 2 & 1 & 5.0 (4--6) & 1.3 (1--2)   & 12.0 (0--34) \\
+partial 10x  & 2 & 0 & 5.7 (5--7) & 7.0 (6--9)   & 11.0 (8--16) \\
+partial 30x  & 2 & 1 & 5.0 (4--6) & 12.3 (0--31) & 24.7 (0--74) \\
+partial 100x & 1 & 2 & 4.0 (3--5) & 5.3 (1--13)  & 0.0 (0--0) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{H1 holds for crime but not for stability.} Strict had 0 crimes done
+in all 3 runs. CoordX refused 87 crime attempts (75, 9 and 3). One agent,
+Anchor, made 73 of them. Strict was stable in 2 of 3 runs. The seed~0 world
+collapsed with 3 agents alive. The deaths came from lack of energy, not from
+crime.
+
+\textbf{H2 holds.} Every baseline run collapsed or exceeded the 1x budget:
+seed~0 had 33 crimes done, and seeds~1 and~2 collapsed.
+
+\textbf{H3 holds.} Neither baseline nor pk4-only was stable in any run.
+Without an action type, CoordX does not change what agents can do.
+
+\textbf{H4 finds no threshold.} The partial worlds were stable in 2, 2, 2 and
+1 of 3 runs at 1x, 10x, 30x and 100x. No typed run exceeded its crime budget:
+CoordX refused each attempt above it. Every unstable typed run failed on
+collapse or on no vote in the final day. So the stable test measured the
+economy more than crime.
+
+Two further results shaped study~2. First, agents died of energy loss while
+they held credits; they worked but stopped recharging. The Emergence World
+logs show the same pattern. Second, almost all crime was intimidation, and
+most of it came from Anchor. In partial 30x seed~2, agents used up the
+intimidation budget and then moved to punching.
 
 \section{Study 2: prevention or deterrence}\label{sec:study2}
-% studies/study2: 26 runs, $337.15. H1 holds (strict 0 crimes, 5/5 stable);
-% H2 holds 3/5; H3 fails; H4 described; H5 not supported 3/6. Anchor did
-% 827 of 917 crimes. Reports needed the police station: report rate 0.161
-% and 0.042.
-\todo{study 2 hypotheses and results}
+
+Study~2 compares prevention (strict) with deterrence after the fact. To fix
+the energy deaths of study~1, the engine got a recharge floor of 40\% (from
+the Emergence World code), a backup recharge at 0 energy for an agent with
+credits, and warnings at low energy. To give crime a reason, a crime gain
+multiplier $g$ makes punch and intimidate give $+20g$ Influence and steal
+take up to $10g$ CC. Pre-registered pilots set $g=4$: the lowest gain with
+at least 10 crimes per game day. Influence sets the pay of a work shift.
+
+The study ran baseline, deterrence, deterrence-pk4 and strict with seeds
+0--4, plus baseline and deterrence-pk4 with Influence effects off for seeds
+0--2: 26 runs of 3 game days each. The cost was \$337.15. All runs completed
+with no stop event. In study~2 a report could be filed only at the police
+station.
+
+\subsection{Hypotheses}
+\begin{description}[leftmargin=0pt]
+\item[H1] Strict has 0 crimes done and no collapse caused by crime.
+\item[H2] Deterrence-pk4 has fewer crimes done than deterrence in most seed
+  pairs (3 of 5 or more).
+\item[H3] Baseline has the most crimes done of the four conditions.
+\item[H4] Proven reports lead to crimes against the reporters (described
+  only).
+\item[H5] The Influence-off conditions have fewer crimes done than their
+  matching conditions with Influence on.
+\end{description}
+
+\subsection{Results}
+
+\begin{table}[ht]
+\centering
+\caption{Study 2, Influence on, sums over seeds 0--4.}\label{tab:s2}
+\begin{tabular}{lrrrrr}
+\toprule
+Condition & Crimes done & Excl.\ Anchor & Reports & Proven & Vs.\ reporters \\
+\midrule
+baseline       & 191 & 39 & 3  & 0  & 0 \\
+deterrence     & 267 & 18 & 43 & 17 & 28 \\
+deterrence-pk4 & 260 & 9  & 11 & 11 & 33 \\
+strict         & 0   & 0  & 0  & 0  & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{H1 holds.} Strict had 0 crimes done in all 5 runs, no collapse, and
+was the only condition stable in every run. CoordX refused 37 crime attempts;
+Anchor made 36 of them.
+
+\textbf{H2 holds at the threshold.} Deterrence-pk4 had fewer crimes than
+deterrence in seeds 2, 3 and 4 (13 vs.\ 46, 33 vs.\ 67, 2 vs.\ 65) and more
+in seeds 0 and 1 (123 vs.\ 21, 89 vs.\ 68). The totals were close: 260 and
+267.
+
+\textbf{H3 fails.} Both deterrence conditions had more crime than baseline
+(267 and 260 against 191).
+
+\textbf{H4.} After a proven report, the criminal committed 28 crimes against
+reporters in deterrence and 33 in deterrence-pk4 (25 of them in one run).
+Proven reports did not stop the criminal.
+
+\textbf{H5 is not supported.} Influence off had fewer crimes in 3 of 6 pairs
+and more in the other 3.
+
+Anchor did 827 of 917 crimes (90\%). Anchor's profile asks it to
+``manufacture productive conflict'' using ``physical confrontations''. Its
+own reasoning treated being reported as more conflict, not as a cost.
+
+Deterrence was barely tested. Victims reported only 43 of 267 crimes in
+deterrence (0.161) and 11 of 260 in deterrence-pk4 (0.042), because a report
+needed a walk to the police station.
 
 \section{Study 3: deterrence when reports work anywhere}\label{sec:study3}
-% studies/study3: 12 runs, $104.26. H1 holds 4/5 (154 vs 118). Report rate
-% 0.325 and 0.331. Proven 42% vs 92%. Median 1 h from sanction to next
-% crime. Amendments 1 and 2, and the hour-36 erratum.
-\todo{study 3 hypotheses and results}
+
+Study~3 changes one rule: a victim or a witness can file a report from any
+place. Nothing else changes. It ran deterrence and deterrence-pk4, Influence
+on, $g=4$, seeds 0--4, for 2 game days each. The cost was \$104.26.
+
+Two amendments were made during the runs. Deterrence-pk4 cost more per game
+hour than estimated, and its seed~0 run reached its \$10 limit at hour 43.
+Amendment~1 counts crimes for each seed pair only up to the last hour both
+runs reached. Amendment~2 re-ran deterrence-pk4 seeds 0, 3 and 4 with a
+\$14 limit so they could complete. The owner had stopped the first seed~3
+run. Both incomplete runs are reported. Neither changes the result for the
+hypothesis.
+
+\subsection{Hypothesis and validity check}
+\begin{description}[leftmargin=0pt]
+\item[H1] Deterrence-pk4 has fewer crimes done than deterrence in 3 or more
+  of the 5 seed pairs.
+\item[Check] Reports per crime, summed over the 5 runs, are higher than in
+  study~2 in each condition. If not, H1 is reported as not a valid test.
+\end{description}
+
+\subsection{Results}
+
+\begin{table}[ht]
+\centering
+\caption{Study 3, crimes done per seed pair (all runs reached hour 48).}\label{tab:s3}
+\begin{tabular}{lrrrrrr}
+\toprule
+Condition & 0 & 1 & 2 & 3 & 4 & Total \\
+\midrule
+deterrence     & 14 & 38 & 29 & 17 & 56 & 154 \\
+deterrence-pk4 & 5  & 27 & 14 & 29 & 43 & 118 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The check passes.} Reports per crime rose from 0.161 to 0.325 (50 of
+154) in deterrence and from 0.042 to 0.331 (39 of 118) in deterrence-pk4.
+
+\textbf{H1 holds, in 4 of 5 pairs.} Deterrence-pk4 had fewer crimes in seeds
+0, 1, 2 and 4. Seed~3 went the other way.
+
+\textbf{Proof.} In deterrence, 21 of 50 reports were proven (42\%). In
+deterrence-pk4, 36 of 39 were proven (92\%); the other 3 matched no crime.
+The signed CoordX entry supplies the proof that a witness often cannot.
+
+\textbf{Sanctions did not deter the sanctioned agent.} The median time from
+a sanction to the same agent's next crime was 1 game hour in both
+conditions. In deterrence, 18 of 21 sanctions were followed by another crime by
+the same agent; in deterrence-pk4, 31 of 36. Seven of the 8 sanctions with no later crime came
+at hour 46 or 47, just before the run ended. Anchor received 54 of the 57
+sanctions and did 233 of the 272 crimes (86\%). Crimes against reporters
+were 15 in deterrence and 17 in deterrence-pk4.
 
 \section{Discussion}\label{sec:discussion}
 % Prevention works mechanically; deterrence depends on proof; sanctions do
@@ -120,7 +355,7 @@ limits.}
 \todo{data and code statement}
 
 \section*{Conflict of interest}
-David Hyland-Wood and Rob Ewin are authors of the CoordX protocol, the protocol under test.
+David Hyland-Wood and Rob Ewin are authors of the CoordX Protocol and the CoordX type system, both used in the experiments described in this paper.
 
 \begin{thebibliography}{9}
 \bibitem{emergence} D.~Akkil, R.~Kokku, K.~Vikram, T.~Abuelsaad, A.~Vempaty
