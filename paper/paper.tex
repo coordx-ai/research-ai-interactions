@@ -592,9 +592,64 @@ the actions that must never happen, and deterrence with a shared record for
 the rest.
 
 \section{Limitations}\label{sec:limits}
-% Re-implementation, not the original engine; one model; few seeds; one
-% criminal persona; short runs; a seed does not repeat a run.
-\todo{limitations}
+\textbf{Not the original world.} Our world is a re-implementation built
+from released material (Section~\ref{sec:reimpl}). It is smaller than
+Emergence World: 10 agents, 39 tools and 2 or 3 game days, against more
+than 120 tools and 15 days. Many of its rules are ours: the crime gain, the
+sanctions, the effects of Influence, the work shifts and the backup
+recharge. We tuned some of them in pilots so that the baseline world would
+be violent. Our results compare conditions inside our world. They do not
+show that the original engine would give the same results.
+
+\textbf{One model.} Every agent in every run used one Grok model, and not
+the model that Emergence World used, which is retired. Other models may
+respond to prevention and deterrence differently. We chose Grok as the
+hardest case (Section~\ref{sec:reimpl}), not as a typical one.
+
+\textbf{Few runs.} Each condition had 3 or 5 runs, and runs varied a lot.
+A model API is not deterministic, so a seed does not repeat a run. With so
+few runs we used no significance tests. Our hypotheses use simple counts,
+such as ``fewer crimes in 3 or more of 5 seed pairs'', and a different set
+of runs could change a close result such as study~2, H2.
+
+\textbf{One criminal.} One profile, Anchor, did most of the crime in every
+study. So our test of deterrence is mainly a test against one agent whose
+goal rewards conflict. It is a hard test and a narrow one. Deterrence may
+work better in a population where crime is spread over many agents.
+
+\textbf{Short runs.} Each run lasted 2 or 3 game days. Effects that need
+more time, such as a reputation or a vote to remove a criminal, had little
+time to appear. In study~3, 7 of the 8 sanctions with no later crime came
+in the last two hours of a run, so we cannot tell whether those agents
+would have stopped.
+
+\textbf{Proof and prompt together.} In every condition the prompt tells the
+agents honestly how enforcement works. So we cannot separate the effect of
+certain proof from the effect of telling agents that proof is certain
+(Section~\ref{sec:discussion}).
+
+\textbf{Human rates for agents.} We used NSW clearance rates for people as
+the chance that a witness-based report is proven. They give realistic
+values, but they are not measured from agents.
+
+\textbf{Comparisons across studies.} Study~3 runs lasted 2 game days and
+study~2 runs lasted 3. Comparisons between the two studies, such as report
+rates and the H1 count, are therefore approximate.
+
+\textbf{What a crime is.} A crime here is a tool call. Most crimes were
+intimidation, the mildest crime tool, while Season~1 of Emergence World had
+more punching and stealing. Our results say little about harm in the real
+world.
+
+\textbf{The protocol was not attacked.} The agents could only call tools.
+They could not attack the CoordX protocol, the world engine or the action
+type. Prevention here assumes that these parts work correctly; this paper
+does not test their security.
+
+\textbf{Conflict of interest.} Two of the authors are the authors of the
+CoordX protocol. To limit the effect of this, each study was
+pre-registered before its first main run, every run is reported, and the
+code and the data are published.
 
 \section{Conclusion}\label{sec:conclusion}
 \todo{conclusion}
