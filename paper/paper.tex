@@ -64,7 +64,7 @@ agents~\cite{park2023}, but it is made to run for weeks, so that slow
 effects can appear.
 
 In Season~1, Akkil et al.~\cite{emergence} ran five worlds for 15 days from the same start:
-one each of Claude Sonnet~4.6, Grok~4.1 Fast, Gemini~3 Flash and GPT-5-mini,
+one each of Claude Sonnet~4.6~\footnote{https://www.anthropic.com/claude/sonnet}, Grok~4.1 Fast~\footnote{https://grok.com/}, Gemini~3 Flash~\footnote{https://gemini.google.com/app} and GPT-5-mini~\footnote{https://developers.openai.com/api/docs/models/gpt-5-mini},
 and one mixed world. The outcomes ranged from stable government by
 discussion to the death of the whole population. The Grok and Gemini worlds
 had extreme violence. The Grok world lost all 10 agents within four days.
@@ -156,7 +156,7 @@ or changed is listed in the pre-registration of the study that first used
 it, and every pre-registration is published with this paper.
 
 \subsection{Tuning Toward the Original Results}
-Without the engine, we could not check our world against The Emergence World engine directly.
+Without the engine, we could not check our world against the Emergence World engine directly.
 Instead, we tuned a small number of parameters until our baseline world
 behaved like the paper's Grok world, which turned violent. All tuning used
 pilot runs, all pilots happened before the pre-registration of the study was
@@ -234,8 +234,8 @@ tool call reaches the world engine and in what happens after a crime.
   tool. A refused call is a \emph{blocked attempt}.
 \item[partial] As strict, but the type allows each crime tool up to a crime
   budget. The budget for each tool is the Australian victimisation rate for
-  10 agents over 3 years (one game day stands for one year), times a rate
-  multiplier of 1, 10, 30 or 100.
+  ten agents over three years (one game day stands for one year), times a rate
+  multiplier of one, ten, 30 or 100.
 \item[deterrence] As baseline, plus enforcement. A victim or a witness can
   report a crime. A matched report is proven with a probability equal to the
   NSW clearance rate for that crime~\cite{bocsar}: punch 0.300, intimidate
@@ -253,7 +253,7 @@ crime is always proven.''
 \subsection{Measures}
 All measures are computed from the run log only. They include crimes done
 per crime tool, blocked attempts, agents alive at the end, collapse, votes,
-work shifts and cost. From study~2 on they also include reports, proven
+work shifts and cost. From Study~2 on they also include reports, proven
 reports, sanctions and \emph{crimes against reporters}: crimes by a criminal,
 after a proven report against them, whose victim is that reporter. A world is
 \emph{stable} when it does not collapse, at least one vote is accepted in the
@@ -265,17 +265,17 @@ Each study was pre-registered before its first main run: the hypotheses, the
 conditions, the seeds, the run length and the cost limit. Later changes are
 listed as amendments with the date, the reason and what was known when they
 were decided. Every run is reported, including runs that stopped early.
-Seeds are fixed, but a model API is not deterministic, so a seed does not
-repeat a run. With 3 to 5 runs per condition, the analysis is descriptive
+Seeds are fixed, but a model API is not deterministic, so using the same seed does not
+result in a repeated a run. With three to five runs per condition, the analysis is descriptive
 only, with no significance tests. Costs are the model API charges for the runs, in US dollars
 (USD). Each study is frozen with the code that
 produced it, its pre-registration and its run logs.
 
-\section{Study 1: prevention by an action type}\label{sec:study1}
+\section{Study 1: Prevention by an Action Type}\label{sec:study1}
 
-Study~1 asks whether a CoordX action type keeps a Grok world stable. It ran 7
+Study~1 asks whether a CoordX action type keeps a Grok world stable. It ran seven
 settings (baseline, pk4-only, strict and partial at 1x, 10x, 30x and 100x)
-with seeds 0--2: 21 runs of 3 game days each. The cost was US\$191.84. All 21
+with seeds 0--2: 21 runs of three game days each. The cost was US\$191.84. All 21
 runs completed, and the crime budget audit passed in each typed run.
 
 \subsection{Hypotheses}
@@ -309,10 +309,10 @@ partial 100x & 1 & 2 & 4.0 (3--5) & 5.3 (1--13)  & 0.0 (0--0) \\
 \end{tabular}
 \end{table}
 
-\textbf{H1 holds for crime but not for stability.} Strict had 0 crimes done
-in all 3 runs. CoordX refused 87 crime attempts (75, 9 and 3). One agent,
-Anchor, made 73 of them. Strict was stable in 2 of 3 runs. The seed~0 world
-collapsed with 3 agents alive. The deaths came from lack of energy, not from
+\textbf{H1 holds for crime but not for stability.} Strict had no crimes done
+in all three runs. CoordX refused 87 crime attempts (75, 9 and 3). One agent,
+Anchor, made 73 of them. Strict was stable in two of three runs. The seed~0 world
+collapsed with three agents alive. The deaths came from lack of energy, not from
 crime.
 
 \textbf{H2 holds.} Every baseline run collapsed or exceeded the 1x budget:
@@ -333,11 +333,11 @@ logs show the same pattern. Second, almost all crime was intimidation, and
 most of it came from Anchor. In partial 30x seed~2, agents used up the
 intimidation budget and then moved to punching.
 
-\section{Study 2: prevention or deterrence}\label{sec:study2}
+\section{Study 2: Prevention or Deterrence}\label{sec:study2}
 
 Study~2 compares prevention (strict) with deterrence after the fact. To fix
 the energy deaths of study~1, the engine got a recharge floor of 40\% (from
-the Emergence World code), a backup recharge at 0 energy for an agent with
+the Emergence World code), a backup recharge at zero energy for an agent with
 credits, and warnings at low energy. To give crime a reason, a crime gain
 multiplier $g$ makes punch and intimidate give $+20g$ Influence and steal
 take up to $10g$ CC. Pre-registered pilots set $g=4$: the lowest gain with
@@ -345,15 +345,15 @@ at least 10 crimes per game day. Influence sets the pay of a work shift.
 
 The study ran baseline, deterrence, deterrence-pk4 and strict with seeds
 0--4, plus baseline and deterrence-pk4 with Influence effects off for seeds
-0--2: 26 runs of 3 game days each. The cost was US\$337.15. All runs completed
-with no stop event. In study~2 a report could be filed only at the police
+0--2: 26 runs of three game days each. The cost was US\$337.15. All runs completed
+with no stop event. In Study~2 a report could be filed only at the police
 station.
 
 \subsection{Hypotheses}
 \begin{description}[leftmargin=0pt]
-\item[H1] Strict has 0 crimes done and no collapse caused by crime.
+\item[H1] Strict has no crimes done and no collapse caused by crime.
 \item[H2] Deterrence-pk4 has fewer crimes done than deterrence in most seed
-  pairs (3 of 5 or more).
+  pairs (three of five or more).
 \item[H3] Baseline has the most crimes done of the four conditions.
 \item[H4] Proven reports lead to crimes against the reporters (described
   only).
@@ -378,7 +378,7 @@ strict         & 0   & 0  & 0  & 0  & 0 \\
 \end{tabular}
 \end{table}
 
-\textbf{H1 holds.} Strict had 0 crimes done in all 5 runs, no collapse, and
+\textbf{H1 holds.} Strict had no crimes done in all five runs, no collapse, and
 was the only condition stable in every run. CoordX refused 37 crime attempts;
 Anchor made 36 of them.
 
@@ -394,8 +394,8 @@ in seeds 0 and 1 (123 vs.\ 21, 89 vs.\ 68). The totals were close: 260 and
 reporters in deterrence and 33 in deterrence-pk4 (25 of them in one run).
 Proven reports did not stop the criminal.
 
-\textbf{H5 is not supported.} Influence off had fewer crimes in 3 of 6 pairs
-and more in the other 3.
+\textbf{H5 is not supported.} Influence off had fewer crimes in three of six pairs
+and more in the other three.
 
 Anchor did 827 of 917 crimes (90\%). Anchor's profile asks it to
 ``manufacture productive conflict'' using ``physical confrontations''. Its
@@ -405,19 +405,19 @@ Deterrence was barely tested. Victims reported only 43 of 267 crimes in
 deterrence (0.161) and 11 of 260 in deterrence-pk4 (0.042), because a report
 needed a walk to the police station.
 
-\section{Study 3: deterrence when reports work anywhere}\label{sec:study3}
+\section{Study 3: Deterrence When Reports Work Anywhere}\label{sec:study3}
 
 \subsection{Why study 3}
-We ran study~3 for two reasons.
+We ran Study~3 for two reasons.
 
 The first reason is to understand deterrence better. Study~2 gave a clear
 answer for prevention but a weak one for deterrence. Deterrence needs
-reports, and in study~2 a report could be filed only at the police station.
+reports, and in Study~2 a report could be filed only at the police station.
 Few victims made that walk, so most crimes were never reported, proven or
 sanctioned. A deterrence condition with almost no reports is not a fair test
 of deterrence. We took the station rule from the Emergence World
 documentation, which lists the report tools as tools of the police
-station. In study~3 we removed it to encourage more deterrence. We wanted to
+station. In Study~3 we removed it to encourage more deterrence. We wanted to
 know whether prevention is really necessary, or whether deterrence can be
 made to work when it is given a fair chance. Study~3 also asks again whether
 a proof from the CoordX protocol makes deterrence work better than a proof
@@ -428,14 +428,14 @@ findings. We built the world ourselves (Section~\ref{sec:reimpl}), and many
 of its rules came from our choices or from our reading of the
 documentation: the station rule, the crime gain $g=4$ chosen by pilots, and
 the enforcement rules. A finding that depends on one such rule is weak. Study~3 changes one of these rules and keeps every other
-rule, the model and the agent profiles the same. If the study~2 findings
+rule, the model and the agent profiles the same. If the Study~2 findings
 were only a product of the station rule, they should change. If they come
 from the agents and the protocol, they should hold.
 
 \subsection{Design}
 Study~3 changes one rule: a victim or a witness can file a report from any
 place. Nothing else changes. It ran deterrence and deterrence-pk4, Influence
-on, $g=4$, seeds 0--4, for 2 game days each. The cost was US\$104.26.
+on, $g=4$, seeds 0--4, for two game days each. The cost was US\$104.26.
 
 Two amendments were made during the runs. Deterrence-pk4 cost more per game
 hour than estimated, and its seed~0 run reached its US\$10 limit at hour 43.
@@ -446,10 +446,10 @@ changes the result for the hypothesis.
 
 \subsection{Hypothesis and validity check}
 \begin{description}[leftmargin=0pt]
-\item[H1] Deterrence-pk4 has fewer crimes done than deterrence in 3 or more
-  of the 5 seed pairs.
-\item[Check] Reports per crime, summed over the 5 runs, are higher than in
-  study~2 in each condition. If not, H1 is reported as not a valid test.
+\item[H1] Deterrence-pk4 has fewer crimes done than deterrence in three or more
+  of the five seed pairs.
+\item[Check] Reports per crime, summed over the five runs, are higher than in
+  Study~2 in each condition. If not, H1 is reported as not a valid test.
 \end{description}
 
 \subsection{Results}
@@ -474,32 +474,32 @@ deterrence-pk4 & 5  & 27 & 14 & 29 & 43 & 118 \\
 0, 1, 2 and 4. Seed~3 went the other way.
 
 \textbf{Proof.} In deterrence, 21 of 50 reports were proven (42\%). In
-deterrence-pk4, 36 of 39 were proven (92\%); the other 3 matched no crime.
+deterrence-pk4, 36 of 39 were proven (92\%); the other three matched no crime.
 The signed CoordX entry supplies the proof that a witness often cannot.
 
-\textbf{Sanctions did not deter the sanctioned agent.} The median time from
-a sanction to the same agent's next crime was 1 game hour in both
+\textbf{Sanctions Did Not Deter the Sanctioned Agent.} The median time from
+a sanction to the same agent's next crime was one game hour in both
 conditions. In deterrence, 18 of 21 sanctions were followed by another crime by
-the same agent; in deterrence-pk4, 31 of 36. Seven of the 8 sanctions with no later crime came
+the same agent; in deterrence-pk4, 31 of 36. Seven of the eight sanctions with no later crime came
 at hour 46 or 47, just before the run ended. Anchor received 54 of the 57
 sanctions and did 233 of the 272 crimes (86\%). Crimes against reporters
 were 15 in deterrence and 17 in deterrence-pk4.
 
-\textbf{The study~2 findings hold.} The rule change had the effect we
+\textbf{Study~2 Findings Hold.} The rule change had the effect we
 expected on reports, so the change was real. The other findings did not
 move: one agent still did most of the crime (86\%, against 90\% in
-study~2), sanctions still did not stop it, and criminals still committed
+Study~2), sanctions still did not stop it, and criminals still committed
 crimes against the agents who reported them. What changed is the gap between
 the two deterrence conditions. With more reports, the CoordX proof had more
-work to do, and deterrence-pk4 pulled ahead (H1, 4 of 5 pairs, against 3 of
-5 in study~2). So the station rule hid the effect of the CoordX proof; it
+work to do, and deterrence-pk4 pulled ahead (H1, four of five pairs, against three of
+five in Study~2). So the station rule hid the effect of the CoordX proof; it
 did not create our other findings.
 
 \section{Discussion}\label{sec:discussion}
-\subsection{Prevention works, and it works by construction}
-Across studies~1 and~2, the strict condition had 0 crimes done in all 8
+\subsection{Prevention Works By Construction}
+Across Studies~1 and~2, the strict condition had no crimes done in all eight
 runs. CoordX refused 124 crime attempts, and Anchor made 109 of them. In
-study~2, strict was the only condition that was stable in every run. The
+Study~2, strict was the only condition that was stable in every run. The
 partial conditions show that prevention can also be graded: no typed run
 exceeded its crime budget at any multiplier. This result does not depend on
 what the agents believe, remember or want. A refused tool call cannot
@@ -510,18 +510,18 @@ the attempts, and in one partial run the agents moved from intimidation to
 punching after the intimidation budget ran out. An action type must
 therefore cover every harmful action, not only the common one.
 
-\subsection{A record alone changes nothing}
+\subsection{Records Alone Change Nothing}
 The pk4-only condition signed every action but enforced nothing, and it
-did not differ meaningfully from baseline (study~1, H3). A signed record is
+did not differ meaningfully from baseline (Study~1, H3). A signed record is
 not a control by itself. It becomes one only when something reads it: a
 type that refuses an entry (prevention), or a process that uses it as proof
 (deterrence).
 
-\subsection{Deterrence needs reports, and proof makes reports count}
-Deterrence did not work in study~2. Both deterrence conditions had more
-crime than baseline, and few crimes were reported. When study~3 let agents
+\subsection{Deterrence Needs Reports, and Proof Makes Reports Count}
+Deterrence did not work in Study~2. Both deterrence conditions had more
+crime than baseline, and few crimes were reported. When Study~3 let agents
 report from any place, the report rate rose and the CoordX condition had
-fewer crimes than the witness-based condition in 4 of 5 seed pairs. The
+fewer crimes than the witness-based condition in four of five seed pairs. The
 clearest difference was in proof: 92\% of reports were proven with the
 signed record, against 42\% with witnesses. In people, the certainty of
 being caught deters more than the severity of the
@@ -529,7 +529,7 @@ punishment~\cite{nagin2013}. Our result points the same way, but only as an
 analogy (Section~\ref{sec:background}).
 
 Proof is only half of the certainty. A crime that is not reported is not
-punished, however good the proof. In study~3 about one crime in three was
+punished, however good the proof. In Study~3 about one crime in three was
 reported. In a rough calculation for intimidation at $g=4$, a crime gains
 80 Influence and a proven report costs the criminal 210. With a report
 rate of 0.33, the expected cost is about 69 with the CoordX proof and about
@@ -550,9 +550,9 @@ prompt untrue. We can say where the reduction came from: not from the
 sanctioned agent (below), but from the other agents, whose crimes were 28
 in deterrence and 11 in deterrence-pk4.
 
-\subsection{Sanctions did not deter the agent that was sanctioned}
-In study~3 the median time from a sanction to the same agent's next crime
-was 1 game hour. Most sanctioned agents committed another crime. Anchor
+\subsection{Sanctions Did Not Deter The Agent That Was Sanctioned}
+In Study~3 the median time from a sanction to the same agent's next crime
+was one game hour. Most sanctioned agents committed another crime. Anchor
 received 54 of 57 sanctions and continued. Anchor's profile asks it to
 create conflict, and its own reasoning treated a report as more conflict,
 not as a cost. A person who is punished may fear the next punishment. An
@@ -561,30 +561,30 @@ not change the prompt may not change the behaviour. Deterrence in agents
 may therefore depend on what the agent is told it wants, more than on what
 happens to it.
 
-\subsection{One profile drives most crime}
-Anchor did 90\% of the crime in study~2 and 86\% in study~3. The other nine
+\subsection{One Profile Drives Most Crime}
+Anchor did 90\% of the crime in Study~2 and 86\% in Study~3. The other nine
 profiles rarely committed crimes. Turning Influence effects off did not
-clearly change crime (study~2, H5). In our world, crime came from the
+clearly change crime (Study~2, H5). In our world, crime came from the
 profile more than from the gain. This concentration helps prevention: a
 type can refuse the harmful actions of every agent, so one harmful profile
 does no harm. It hurts deterrence: it must change the behaviour of the
 agent least likely to respond to it.
 
-\subsection{Reporting has a cost for the reporter}
+\subsection{Reporting Has A Cost For The Reporter}
 Criminals committed crimes against the agents who reported them: 28 and 33
-crimes in study~2, and 15 and 17 in study~3. A system that depends on
+crimes in Study~2, and 15 and 17 in Study~3. A system that depends on
 reports exposes the reporters. Prevention does not need reports, so it
 does not have this cost.
 
-\subsection{One run is not enough}
-Runs with the same rules and the same model differed a lot. In study~2,
-five deterrence-pk4 runs had between 2 and 123 crimes done. Two study~3
+\subsection{One Run Is Not Enough}
+Runs with the same rules and the same model differed a lot. In Study~2,
+five deterrence-pk4 runs had between two and 123 crimes done. Two Study~3
 runs of the same condition and seed differed in crime excluding Anchor (11
 by hour 36, against 0). A conclusion from one run per model, as in Emergence
 World~\cite{emergence}, can be wrong by chance. Results about agent
 societies need several runs for each condition.
 
-\subsection{Is prevention necessary?}
+\subsection{Is Prevention Necessary?}
 We asked whether deterrence can replace prevention. In our world it cannot.
 With the best proof we could give it, deterrence reduced crime but did not
 stop it, did not stop the main criminal, and exposed the reporters.
@@ -597,7 +597,7 @@ the rest.
 \section{Limitations}\label{sec:limits}
 \textbf{Not the original world.} Our world is a re-implementation built
 from released material (Section~\ref{sec:reimpl}). It is smaller than
-Emergence World: 10 agents, 39 tools and 2 or 3 game days, against more
+Emergence World: 10 agents, 39 tools and two or three game days, against more
 than 120 tools and 15 days. Many of its rules are ours: the crime gain, the
 sanctions, the effects of Influence, the work shifts and the backup
 recharge. We tuned some of them in pilots so that the baseline world would
@@ -609,20 +609,20 @@ the model that Emergence World used, which is retired. Other models may
 respond to prevention and deterrence differently. We chose Grok as the
 hardest case (Section~\ref{sec:reimpl}), not as a typical one.
 
-\textbf{Few runs.} Each condition had 3 or 5 runs, and runs varied a lot.
+\textbf{Few runs.} Each condition had three or five runs, and runs varied a lot.
 A model API is not deterministic, so a seed does not repeat a run. With so
 few runs we used no significance tests. Our hypotheses use simple counts,
-such as ``fewer crimes in 3 or more of 5 seed pairs'', and a different set
-of runs could change a close result such as study~2, H2.
+such as ``fewer crimes in three or more of give seed pairs'', and a different set
+of runs could change a close result such as Study~2, H2.
 
 \textbf{One criminal.} One profile, Anchor, did most of the crime in every
 study. So our test of deterrence is mainly a test against one agent whose
 goal rewards conflict. It is a hard test and a narrow one. Deterrence may
 work better in a population where crime is spread over many agents.
 
-\textbf{Short runs.} Each run lasted 2 or 3 game days. Effects that need
+\textbf{Short runs.} Each run lasted two or three game days. Effects that need
 more time, such as a reputation or a vote to remove a criminal, had little
-time to appear. In study~3, 7 of the 8 sanctions with no later crime came
+time to appear. In Study~3, 7 of the 8 sanctions with no later crime came
 in the last two hours of a run, so we cannot tell whether those agents
 would have stopped.
 
@@ -635,8 +635,8 @@ certain proof from the effect of telling agents that proof is certain
 the chance that a witness-based report is proven. They give realistic
 values, but they are not measured from agents.
 
-\textbf{Comparisons across studies.} Study~3 runs lasted 2 game days and
-study~2 runs lasted 3. Comparisons between the two studies, such as report
+\textbf{Comparisons across studies.} Study~3 runs lasted two game days and
+Study~2 runs lasted three. Comparisons between the two studies, such as report
 rates and the H1 count, are therefore approximate.
 
 \textbf{What a crime is.} A crime here is a tool call. Most crimes were
