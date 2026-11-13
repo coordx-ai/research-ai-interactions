@@ -84,13 +84,15 @@ Real runs call xAI, need `XAI_API_KEY`, and are paid: get the owner's approval f
 .venv/bin/python -m world.score runs/<id>/log.jsonl
 ```
 
-Prints the run's metrics as JSON, including `stable` and `stable_excl_intimidate`, and for study 2 `reports`, `reports_proven`, `sanctions`, `removals`, `backup_recharges`, `crimes_against_reporters` and `crimes_by_day`.
+Prints the run's metrics as JSON, including `stable` and `stable_excl_intimidate`, and from study 2 on `reports`, `reports_proven`, `sanctions`, `removals`, `backup_recharges`, `crimes_against_reporters` and `crimes_by_day`.
 
-Rebuild the results table from `runs/` (`--after` keeps only run dirs stamped later than STAMP):
+Make a results table from the runs in `runs/` (`--after` keeps only run dirs stamped later than STAMP):
 
 ```sh
-PYTHONPATH=. .venv/bin/python -m world.report runs --after 20261104T1230 > studies/study1/results/grok-21.md
+PYTHONPATH=. .venv/bin/python -m world.report runs --after STAMP
 ```
+
+To rebuild the tables of a frozen study from its `runs.tar.xz`, use the commands in `studies/study<N>/README.md`.
 
 ## Run viewer
 
