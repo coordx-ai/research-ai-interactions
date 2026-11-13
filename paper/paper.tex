@@ -98,21 +98,29 @@ from the record. The second supports prevention: a crime tool can be
 refused.
 
 \subsection{Prevention and deterrence}
-A society can control crime in two ways. \emph{Deterrence} punishes a crime
-after it happens, so that the expected cost of crime is higher than its
-gain~\cite{becker1968}. \emph{Prevention} removes the opportunity, so that
-the crime cannot happen at all~\cite{clarke1995}. In software, prevention
-is natural: code can make an action impossible, and in this way code acts
-as law~\cite{lessig1999}.
+Human societies control crime in two ways. \emph{Deterrence} punishes a
+crime after it happens, so that the expected cost of crime is higher than
+its gain~\cite{becker1968}. \emph{Prevention} removes the opportunity, so
+that the crime cannot happen at all~\cite{clarke1995}. In software,
+prevention is natural: code can make an action impossible, and in this way
+code acts as law for the people who use it~\cite{lessig1999}.
 
-Research on deterrence finds that the certainty of being caught deters
-more than the severity of the punishment~\cite{nagin2013}. Certainty is
-low in practice. In New South Wales, legal action starts within 90 days
-for about 30\% of non-domestic assaults and about 21\% of thefts from a
-person~\cite{bocsar}. A shared signed record changes this: if every action
-is an entry, a reported crime can be proven every time. Our studies test
-whether that certainty makes deterrence work for LLM agents, and whether
-deterrence can replace prevention.
+Research on deterrence in people finds that the certainty of being caught
+deters more than the severity of the punishment~\cite{nagin2013}.
+Certainty is low in practice. In New South Wales, legal action starts
+within 90 days for about 30\% of non-domestic assaults and about 21\% of
+thefts from a person~\cite{bocsar}.
+
+All of these findings come from studies of people. LLM agents are not
+people. They do not fear punishment, they may not remember it, and they
+act from a prompt and a profile, not from their own interests. So these
+findings do not necessarily apply to agents, and we use them only as
+analogies: they tell us which mechanisms to test, not what the result will
+be. We take the NSW clearance rates as realistic values for how often a
+crime is proven without a shared record. A shared signed record changes
+this: if every action is an entry, a reported crime can be proven every
+time. Our studies test whether that certainty makes deterrence work for
+LLM agents, and whether deterrence can replace prevention.
 
 \section{Re-implementing the world}\label{sec:reimpl}
 
