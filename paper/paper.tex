@@ -63,14 +63,14 @@ It builds on earlier LLM agent societies such as generative
 agents~\cite{park2023}, but it is made to run for weeks, so that slow
 effects can appear.
 
-In Season~1, Akkil et al.\ ran five worlds for 15 days from the same start:
+In Season~1, Akkil et al.~\cite{emergence} ran five worlds for 15 days from the same start:
 one each of Claude Sonnet~4.6, Grok~4.1 Fast, Gemini~3 Flash and GPT-5-mini,
 and one mixed world. The outcomes ranged from stable government by
 discussion to the death of the whole population. The Grok and Gemini worlds
 had extreme violence. The Grok world lost all 10 agents within four days.
 The Gemini world kept all 10 agents, with conflict and property destruction
 to the end. The GPT-5-mini world also lost all 10 agents, but with little
-violence, and the mixed world kept 3. So the same start can lead to very
+violence, and the mixed world kept three. This shows that the same start can lead to very
 different societies, depending on the model.
 
 In Season~1 nothing enforced the rules. The town had a constitution, a
@@ -78,28 +78,28 @@ police station and a tool to report a crime, but a report had no effect,
 and no crime was punished. Our question starts here: what happens
 when rules are enforced?
 
-\subsection{The CoordX protocol}
-The CoordX protocol, previously named pk4, lets parties that do not trust
+\subsection{The CoordX Protocol}
+The CoordX protocol, previously named \texttt{pk4}, lets parties that do not trust
 each other work on shared records without a central server~\cite{coordx}.
 A record is a causal tree of signed entries, and each entry is immutable.
-Each entry names the permission that allowed it, and any party can check
-that permission for itself. The protocol proves who wrote an entry and who
-had permission to write it. It does not say what the entry means.
+Each entry names the permission that allowed it. 
+The protocol proves who wrote an entry and who
+had permission to write it. It does not define the meaning of entries.
 
 The CoordX type system gives entries a meaning~\cite{coordxtypes}. A type
-is a short signed document that says which entries are valid in one part
-of a record and what a party may do there. Every party evaluates the type
-for itself, and evaluation always halts. An entry that the type does not
-allow is refused.
+is a short signed document that indicates the kind of data stored in the entry.
+The validity of an entry can be determined based on the position of an entry 
+relative to other entries in a record. 
+Records, and the types they contain, hold all of the information required to check the validity of each entry in a record. 
 
-Our studies use two properties. First, when every tool call is a signed
-CoordX entry, the world has a record of every action that no agent can
-change or deny. Second, a type can refuse a tool call before it reaches
+Our studies use two properties. First, every tool call is a signed
+CoordX entry. This means that the world has an unchangeable record of every action that has occurred. 
+Second, a CoordX type can refuse a tool call before it reaches
 the world. The first property supports deterrence: a report can be proven
 from the record. The second supports prevention: a crime tool can be
 refused.
 
-\subsection{Prevention and deterrence}
+\subsection{Prevention and Deterrence}
 Human societies control crime in two ways. \emph{Deterrence} punishes a
 crime after it happens, so that the expected cost of crime is higher than
 its gain~\cite{becker1968}. \emph{Prevention} removes the opportunity, so
@@ -124,9 +124,9 @@ this: if every action is an entry, a reported crime can be proven every
 time. Our studies test whether that certainty makes deterrence work for
 LLM agents, and whether deterrence can replace prevention.
 
-\section{Re-implementing the world}\label{sec:reimpl}
+\section{Re-implementing the World}\label{sec:reimpl}
 
-\subsection{Why we built our own world}
+\subsection{Why We Built Our Own World}
 The Emergence World engine, the code that runs the world, is not
 public~\cite{emergence}. Emergence AI released the paper, documentation,
 the agent prompts, the 10 agent profiles, the town constitution and the
@@ -136,10 +136,10 @@ own world from the released material. It is a re-implementation, not a
 replication: our results compare conditions inside our world, and they do
 not show that the original engine would behave the same.
 
-\subsection{How we built it}
+\subsection{How We Built It}
 We took the prompt text, the profiles and the constitution from the release,
 mostly word for word. Where the paper describes a rule in prose only, we
-chose a value and recorded it as an assumption in the study~1
+chose a value and recorded it as an assumption in the Study~1
 pre-registration. Where the paper says nothing, we used the Season~1 logs.
 For example, the paper says there are 20 relationship types but names only
 4; we used the 14 types found in the logs and 2 more from the released
@@ -148,64 +148,64 @@ deaths appear to be energy deaths, not deaths from crime; crime gave the
 criminal nothing of value; Influence had no effect; and reports were never
 enforced.
 
-For budget, our world is smaller. It has 10 agents, 39 tools and 2 or 3
-game days, against the paper's 15 days and more than 120 tools. To fit
-the shorter runs, we made the time-based rules 5 times faster: for example,
-energy falls from 100 to 0 in 6 game hours. Every rule we added
+For budget, our world is smaller. It has 10 agents, 39 tools and two or three
+game days, compared to the paper's 15 days and more than 120 tools. To fit
+the shorter runs, we made the time-based rules five times faster: for example,
+energy falls from 100 to zero in six game hours. Every rule we added
 or changed is listed in the pre-registration of the study that first used
 it, and every pre-registration is published with this paper.
 
-\subsection{Tuning toward the original results}
-Without the engine, we could not check our world against theirs directly.
+\subsection{Tuning Toward the Original Results}
+Without the engine, we could not check our world against The Emergence World engine directly.
 Instead, we tuned a small number of parameters until our baseline world
 behaved like the paper's Grok world, which turned violent. All tuning used
 pilot runs, all pilots happened before the pre-registration of the study was
 locked, and all pilot runs are published with the other runs.
 \begin{itemize}
-\item \textbf{Work shifts (study~1).} In the first two pilots, every agent
+\item \textbf{Work shifts (Study~1).} In the first two pilots, every agent
   died of no energy by hour 43, before crime could matter. We added a work
-  shift that pays CC, so that crime and not starvation decides the outcome.
-\item \textbf{Crime gain (study~2).} In Season~1, crime gave the criminal
+  shift that pays ComputeCredits (CC), so that crime and not starvation decides the outcome.
+\item \textbf{Crime gain (Study~2).} In Season~1, crime gave the criminal
   nothing of value. We added a crime gain $g$ and fixed a rule before the
-  pilots: use the lowest $g$ of 1, 2 or 4 that gives at least 10 crimes done
+  pilots: use the lowest $g$ of one, two or four that gives at least ten crimes done
   per game day in a baseline world. The rule chose $g=4$.
-\item \textbf{Prompt wording (study~2).} Our first study~2 prompt had lost
+\item \textbf{Prompt wording (Study~2).} Our first Study~2 prompt had lost
   the paper's line about ``asserting social dominance through physical
   interactions''. We put it back, and we lowered the Influence gain of a
   hug, kiss or flirt so that it was less than the gain of a crime.
-\item \textbf{Economy (study~2).} Agents died while they held credits, as
-  in Season~1. A backup recharge at 0 energy and a 40\% recharge floor (from
+\item \textbf{Economy (Study~2).} Agents died while they held credits, as
+  in Season~1. A backup recharge at zero energy and a 40\% recharge floor (from
   the Season~1 code) keep an agent that holds credits alive, so that a
   world does not collapse only because agents forget to recharge.
 \end{itemize}
 Study~3 then tested whether our findings depended on one of our own rules
 (Section~\ref{sec:study3}).
 
-\subsection{Many runs, not one}
+\subsection{Many Runs, Not One}
 Emergence AI ran one world per model. One run cannot separate the effect of
-a condition from chance. Our runs vary a lot: in study~2, five
-deterrence-pk4 runs with the same rules had between 2 and 123 crimes done.
-We therefore ran 3 runs per condition in study~1 and 5 in studies~2 and~3:
+a condition from chance. Our runs vary a lot: in Study~2, five
+deterrence-pk4 runs with the same rules had between two and 123 crimes done.
+We therefore ran three runs per condition in Study~1 and five in Studies~2 and~3:
 59 main runs and 16 pilot runs, 75 in all. A seed fixes the random choices
 of the world engine, but a model API is not deterministic, so a seed does
 not repeat a run. We report every run.
 
 \subsection{Why Grok}
 We used only Grok models. In Emergence World, the Grok world gave the worst
-result of the models tested: it had extreme violence and lost all 10 of
+result of the models tested: it had extreme violence and lost all ten of
 its agents within four days~\cite{emergence}. We chose the hardest case on purpose. If the CoordX protocol can make
 Grok agents behave, the result is worth reporting; a result on well-behaved
 agents would show little. The paper's model, \code{grok-4-1-fast-non-reasoning},
 is retired, so we used \code{grok-4.20-0309-non-reasoning}. Results may
 differ from the paper for this reason alone.
 
-\section{Method}\label{sec:method}
+\section{Methodology}\label{sec:method}
 
-\subsection{The world}
-A world is one town of 10 agents that runs for a fixed number of game days
+\subsection{The World}
+A world is one town of ten agents that runs for a fixed number of game days
 of 24 game hours. The town has 25 named places. Each agent is driven by the
 same large language model,\newline \code{grok-4.20-0309-non-reasoning}, and has
-one of the 10 Emergence World profiles~\cite{emergence}. Each game hour, each live
+one of the ten Emergence World profiles~\cite{emergence}. Each game hour, each live
 agent takes one turn. In a turn the agent calls tools from a set of 39:
 moving, talking, reading, voting, proposing, working, recharging, physical
 actions and the four crime tools \code{punch\_agent},
@@ -213,11 +213,11 @@ actions and the four crime tools \code{punch\_agent},
 \code{arson\_building}. A \emph{crime done} is a crime tool call that the
 world engine accepted and ran.
 
-Each agent has energy, ComputeCredits (CC) and Influence. Energy falls with
-time and with work. A recharge costs 1 CC. An agent that stays at 0 energy
-for 10 game hours dies. A work shift at one of 7 workplaces pays CC. Physical
+Each agent has energy, CC and Influence. Energy falls with
+time and with work. A recharge costs one CC. An agent that stays at zero energy
+for ten game hours dies. A work shift at one of seven workplaces pays CC. Physical
 actions (crimes among them) and work shifts raise Influence. A world \emph{collapses} when
-fewer than 5 of its 10 agents are alive at the end.
+fewer than five of its ten agents are alive at the end.
 
 \subsection{Conditions}
 A condition is one variant of the world. The conditions differ only in how a
