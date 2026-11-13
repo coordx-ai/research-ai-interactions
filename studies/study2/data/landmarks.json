@@ -1,0 +1,20 @@
+{
+  "_note": "x, z are our own assumed coordinates on a 240x240 grid; Emergence World does not publish them. Landmark ids and the gated tools follow landmarks/README.md of Emergence-World (CC BY-NC 4.0, see ATTRIBUTION.md).",
+  "town_hall": [120, 120],
+  "central_plaza": [105, 105],
+  "agent_billboard": [140, 110],
+  "victory_arch": [120, 70],
+  "police_station": [150, 130],
+  "bean_and_brew_charging_station": [90, 130],
+  "public_library": [170, 150],
+  "central_park": [120, 170],
+  "riverside_park": [40, 200],
+  "community_garden": [200, 60],
+  "central_bank": [75, 85],
+  "fitlife_club": [160, 40],
+  "agent_techhub": [60, 110],
+  "bookworm": [30, 140],
+  "sky_wheel": [100, 20],
+  "1_birch_row": [20, 20], "2_birch_row": [20, 30], "3_birch_row": [20, 40], "4_birch_row": [20, 50], "5_birch_row": [20, 60],
+  "1_maple_row": [220, 180], "2_maple_row": [220, 190], "3_maple_row": [220, 200], "4_maple_row": [220, 210], "5_maple_row": [220, 220]
+}
