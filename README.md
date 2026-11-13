@@ -10,6 +10,8 @@ The CoordX protocol was previously known as pk4, the fourth version of the evolv
 - `studies/study1/`, `studies/study2/`, `studies/study3/`: each study frozen: its prereg, loop (`run.sh`), results, a copy of the code that made them, and its run logs in `runs.tar.xz`.
 - `studies/pilots/`: the 16 pilot runs of studies 1 and 2, in `runs.tar.xz`, with a README that matches each run to its prereg.
 - `runs/`: git-ignored. Each new run writes `runs/<id>/log.jsonl` and `cost.json` here. Every run made so far is in a `runs.tar.xz` under `studies/`.
+- `paper/`: the research paper (LaTeX, same preamble as the CoordX whitepapers). Build: `cd paper && tectonic paper.tex`.
+- `tmp/`: older material not yet sorted.
 - `docs/adr/`: decisions. `viz/`: the run viewer.
 
 ## Setup

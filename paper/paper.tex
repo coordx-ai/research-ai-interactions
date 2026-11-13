@@ -1,0 +1,138 @@
+% !TEX TS-program = xelatex
+% !TEX encoding = UTF-8 Unicode
+% Research paper: enforcement by construction in an LLM agent world. Build: tectonic paper.tex
+% Preamble matches ../../coordx-whitepaper and ../../coordx-types-whitepaper.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Path=fonts/, Extension=.otf, UprightFont=*-regular,
+  BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{DejaVuSansMono}[Path=fonts/, Extension=.ttf, BoldFont=*-Bold, Scale=MatchLowercase]
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{itemsep=1pt, parsep=0pt, topsep=3pt}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+\newcommand{\code}[1]{\texttt{#1}}
+% A visible marker for text still to write. Remove every \todo before release.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{\todo{title}}
+\author{David Hyland-Wood\\CoordX \todo{co-authors?}}
+\date{Draft, \today}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\todo{Write last. One paragraph: the problem (LLM agent societies turn
+violent and collapse~\cite{emergence}); the method (a re-implemented world,
+three pre-registered studies, prevention and deterrence through the CoordX
+protocol~\cite{coordx,coordxtypes}); the main results (strict: 0 crimes in
+every run; deterrence with CoordX proof: fewer crimes in 4 of 5 seed pairs once
+victims can report; sanctions did not deter the sanctioned agent); the
+limits.}
+\end{abstract}
+
+\noindent\textbf{Keywords:} \todo{keywords}
+
+\section{Introduction}\label{sec:intro}
+% Akkil et al.: Grok and Gemini worlds turn violent and collapse.
+% Question: can rules be enforced by construction (prevention) or after the
+% fact (deterrence) when every action goes through a shared, signed record?
+% Contributions: (1) an open re-implementation of a small Emergence-style
+% world; (2) three pre-registered studies with every run reported; (3) the
+% finding that prevention works and deterrence needs provable reports.
+\todo{introduction}
+
+\section{Background}\label{sec:background}
+\subsection{Emergence World}
+% Cite \cite{emergence}. Season 1 setup, models, findings. What they released
+% (docs, prompts, profiles, constitution, Season 1 tool-call logs, CC BY-NC 4.0).
+\todo{Emergence World summary}
+\subsection{The CoordX protocol}
+% Pk4 is now named CoordX. Signed entries, causal tree, grants
+% \cite{coordx}; action type schemas \cite{coordxtypes}. Only what the
+% studies use: every tool call is a signed entry; a type rejects an entry.
+\todo{CoordX summary}
+\subsection{Prevention and deterrence}
+% Clearance rates from NSW BOCSAR \cite{bocsar}. Related work \todo{find}.
+\todo{prevention vs deterrence; related work}
+
+\section{Re-implementing the world}\label{sec:reimpl}
+% We asked Emergence AI for the engine on 2026-10-30; they never responded
+% (ADR 0001). So we rebuilt a smaller world from what was released:
+% 10 agents, 2--3 game days, about 30 tools (theirs: 15 days, 120+ tools).
+% A re-implementation, not a replication. List the main gaps and how we
+% filled them (study 1 prereg "Deviations from the paper"; study 2 prereg
+% "Deviations ... and rules we invented"): work shifts, relationship types,
+% enforcement, gain multiplier. What the Season 1 logs show: deaths are
+% energy deaths, Influence has no effect, complaints are never enforced
+% (studies/study1/NOTES.md).
+\todo{the re-implementation and its gaps}
+
+\section{Method}\label{sec:method}
+% World engine, agents (grok-4.20-0309-non-reasoning), game clock, crime
+% tools (punch, intimidate, steal, arson), conditions: baseline, pk4-only,
+% strict, partial, deterrence, deterrence-pk4. Measures: crimes done,
+% blocked attempts, stable, collapse, reports, proven, sanctions.
+% Pre-registration and amendments; every run reported; conflict of interest.
+\todo{method}
+
+\section{Study 1: prevention by type schema}\label{sec:study1}
+% studies/study1: 21 runs, 7 settings x 3 seeds, $191.84. H1--H4.
+\todo{study 1 hypotheses and results}
+
+\section{Study 2: prevention or deterrence}\label{sec:study2}
+% studies/study2: 26 runs, $337.15. H1 holds (strict 0 crimes, 5/5 stable);
+% H2 holds 3/5; H3 fails; H4 described; H5 not supported 3/6. Anchor did
+% 827 of 917 crimes. Reports needed the police station: report rate 0.161
+% and 0.042.
+\todo{study 2 hypotheses and results}
+
+\section{Study 3: deterrence when reports work anywhere}\label{sec:study3}
+% studies/study3: 12 runs, $104.26. H1 holds 4/5 (154 vs 118). Report rate
+% 0.325 and 0.331. Proven 42% vs 92%. Median 1 h from sanction to next
+% crime. Amendments 1 and 2, and the hour-36 erratum.
+\todo{study 3 hypotheses and results}
+
+\section{Discussion}\label{sec:discussion}
+% Prevention works mechanically; deterrence depends on proof; sanctions do
+% not deter a persona that values conflict (Anchor); crime is persona-driven
+% more than gain-driven; run-to-run variance is large.
+\todo{discussion}
+
+\section{Limitations}\label{sec:limits}
+% Re-implementation, not the original engine; one model; few seeds; one
+% criminal persona; short runs; a seed does not repeat a run.
+\todo{limitations}
+
+\section{Conclusion}\label{sec:conclusion}
+\todo{conclusion}
+
+\section*{Data and code availability}
+% Repo coordx-ai/research-ai-interactions: frozen code, preregs and run logs
+% per study in studies/; pilots in studies/pilots/.
+\todo{data and code statement}
+
+\section*{Conflict of interest}
+David Hyland-Wood is an author of the CoordX protocol, the protocol under test.
+
+\begin{thebibliography}{9}
+\bibitem{emergence} \todo{first author initials} Akkil \emph{et~al.}, \todo{title},
+arXiv:2606.08367, 2026.
+\bibitem{coordx} D.~Hyland-Wood and R.~Ewin, ``CoordX Protocol: Peer to
+peer cryptographically verified shared records,'' arXiv:2611.06034
+[cs.CR], 2026. doi:\href{https://doi.org/10.48550/arXiv.2611.06034}{10.48550/arXiv.2611.06034}.
+\bibitem{coordxtypes} D.~Hyland-Wood and R.~Ewin, ``CoordX Types: A
+trustless, swappable type system for shared records,'' arXiv:\todo{ID}, 2026.
+\bibitem{bocsar} NSW Bureau of Crime Statistics and Research, ``NSW recorded
+crime statistics quarterly update, June quarter 2026,'' Sep. 2026. [Online].
+Available: \url{https://bocsar.nsw.gov.au/documents/publications/rcs/rcs-quarterly/2026/NSW_Recorded_Crime_Report_2026Q2.pdf}
+\end{thebibliography}
+
+\end{document}
