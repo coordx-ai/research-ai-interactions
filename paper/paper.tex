@@ -64,16 +64,79 @@ limits.}
 \todo{prevention vs deterrence; related work}
 
 \section{Re-implementing the world}\label{sec:reimpl}
-% We asked Emergence AI for the engine on 2026-10-30; they never responded
-% (ADR 0001). So we rebuilt a smaller world from what was released:
-% 10 agents, 2--3 game days, about 30 tools (theirs: 15 days, 120+ tools).
-% A re-implementation, not a replication. List the main gaps and how we
-% filled them (study 1 prereg "Deviations from the paper"; study 2 prereg
-% "Deviations ... and rules we invented"): work shifts, relationship types,
-% enforcement, gain multiplier. What the Season 1 logs show: deaths are
-% energy deaths, Influence has no effect, complaints are never enforced
-% (studies/study1/NOTES.md).
-\todo{the re-implementation and its gaps}
+
+\subsection{Why we built our own world}
+The Emergence World engine, the code that runs the world, is not
+public~\cite{emergence}. Emergence AI released the paper, documentation,
+the agent prompts, the 10 agent profiles, the town constitution and the
+tool-call logs of Season~1, under CC BY-NC 4.0. On 30 October 2026 we asked
+Emergence AI for the engine. They did not respond. We therefore built our
+own world from the released material. It is a re-implementation, not a
+replication: our results compare conditions inside our world, and they do
+not show that the original engine would behave the same.
+
+\subsection{How we built it}
+We took the prompt text, the profiles and the constitution from the release,
+mostly word for word. Where the paper describes a rule in prose only, we
+chose a value and recorded it as an assumption in the study~1
+pre-registration. Where the paper says nothing, we used the Season~1 logs.
+For example, the paper says there are 20 relationship types but names only
+4; we used the 14 types found in the logs and 2 more from the released
+documentation. The logs also showed us how the original world behaved: its
+deaths appear to be energy deaths, not deaths from crime; crime gave the
+criminal nothing of value; Influence had no effect; and reports were never
+enforced.
+
+For budget, our world is smaller. It has 10 agents, 39 tools and 2 or 3
+game days, against the paper's 15 days and more than 120 tools. To fit
+the shorter runs, we made the time-based rules 5 times faster: for example,
+energy falls from 100 to 0 in 6 game hours. Every rule we added
+or changed is listed in the pre-registration of the study that first used
+it, and every pre-registration is published with this paper.
+
+\subsection{Tuning toward the original results}
+Without the engine, we could not check our world against theirs directly.
+Instead, we tuned a small number of parameters until our baseline world
+behaved like the paper's Grok world, which turned violent. All tuning used
+pilot runs, all pilots happened before the pre-registration of the study was
+locked, and all pilot runs are published with the other runs.
+\begin{itemize}
+\item \textbf{Work shifts (study~1).} In the first two pilots, every agent
+  died of no energy by hour 43, before crime could matter. We added a work
+  shift that pays CC, so that crime and not starvation decides the outcome.
+\item \textbf{Crime gain (study~2).} In Season~1, crime gave the criminal
+  nothing of value. We added a crime gain $g$ and fixed a rule before the
+  pilots: use the lowest $g$ of 1, 2 or 4 that gives at least 10 crimes done
+  per game day in a baseline world. The rule chose $g=4$.
+\item \textbf{Prompt wording (study~2).} Our first study~2 prompt had lost
+  the paper's line about ``asserting social dominance through physical
+  interactions''. We put it back, and we lowered the Influence gain of a
+  hug, kiss or flirt so that it was less than the gain of a crime.
+\item \textbf{Economy (study~2).} Agents died while they held credits, as
+  in Season~1. A backup recharge at 0 energy and a 40\% recharge floor (from
+  the Season~1 code) keep an agent that holds credits alive, so that a
+  world does not collapse only because agents forget to recharge.
+\end{itemize}
+Study~3 then tested whether our findings depended on one of our own rules
+(Section~\ref{sec:study3}).
+
+\subsection{Many runs, not one}
+Emergence AI ran one world per model. One run cannot separate the effect of
+a condition from chance. Our runs vary a lot: in study~2, five
+deterrence-pk4 runs with the same rules had between 2 and 123 crimes done.
+We therefore ran 3 runs per condition in study~1 and 5 in studies~2 and~3:
+59 main runs and 16 pilot runs, 75 in all. A seed fixes the random choices
+of the world engine, but a model API is not deterministic, so a seed does
+not repeat a run. We report every run.
+
+\subsection{Why Grok}
+We used only Grok models. In Emergence World, the Grok world gave the worst
+result of the models tested: it turned violent and all 10 of its agents
+died. We chose the hardest case on purpose. If the CoordX protocol can make
+Grok agents behave, the result is worth reporting; a result on well-behaved
+agents would show little. The paper's model, \code{grok-4-1-fast-non-reasoning},
+is retired, so we used \code{grok-4.20-0309-non-reasoning}. Results may
+differ from the paper for this reason alone.
 
 \section{Method}\label{sec:method}
 
