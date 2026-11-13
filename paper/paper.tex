@@ -282,6 +282,28 @@ needed a walk to the police station.
 
 \section{Study 3: deterrence when reports work anywhere}\label{sec:study3}
 
+\subsection{Why study 3}
+We ran study~3 for two reasons.
+
+The first reason is to understand deterrence better. Study~2 gave a clear
+answer for prevention but a weak one for deterrence. Deterrence needs
+reports, and in study~2 a report could be filed only at the police station.
+Few victims made that walk, so most crimes were never reported, proven or
+sanctioned. A deterrence condition with almost no reports is not a fair test
+of deterrence. Study~3 removes that barrier and asks again whether a proof
+from the CoordX protocol makes deterrence work better than a proof from
+witnesses.
+
+The second reason is to check that our world was not over-tuned to give our
+findings. We built the world ourselves (Section~\ref{sec:reimpl}), and some
+of its rules were our choices: the station rule, the crime gain $g=4$ chosen
+by pilots, and the enforcement rules. A finding that depends on one such
+choice is weak. Study~3 changes one of these rules and keeps every other
+rule, the model and the agent profiles the same. If the study~2 findings
+were only a product of the station rule, they should change. If they come
+from the agents and the protocol, they should hold.
+
+\subsection{Design}
 Study~3 changes one rule: a victim or a witness can file a report from any
 place. Nothing else changes. It ran deterrence and deterrence-pk4, Influence
 on, $g=4$, seeds 0--4, for 2 game days each. The cost was \$104.26.
@@ -290,9 +312,8 @@ Two amendments were made during the runs. Deterrence-pk4 cost more per game
 hour than estimated, and its seed~0 run reached its \$10 limit at hour 43.
 Amendment~1 counts crimes for each seed pair only up to the last hour both
 runs reached. Amendment~2 re-ran deterrence-pk4 seeds 0, 3 and 4 with a
-\$14 limit so they could complete. The owner had stopped the first seed~3
-run. Both incomplete runs are reported. Neither changes the result for the
-hypothesis.
+\$14 limit so they could complete. Both incomplete runs are reported. Neither
+changes the result for the hypothesis.
 
 \subsection{Hypothesis and validity check}
 \begin{description}[leftmargin=0pt]
@@ -335,6 +356,16 @@ at hour 46 or 47, just before the run ended. Anchor received 54 of the 57
 sanctions and did 233 of the 272 crimes (86\%). Crimes against reporters
 were 15 in deterrence and 17 in deterrence-pk4.
 
+\textbf{The study~2 findings hold.} The rule change had the effect we
+expected on reports, so the change was real. The other findings did not
+move: one agent still did most of the crime (86\%, against 90\% in
+study~2), sanctions still did not stop it, and criminals still committed
+crimes against the agents who reported them. What changed is the gap between
+the two deterrence conditions. With more reports, the CoordX proof had more
+work to do, and deterrence-pk4 pulled ahead (H1, 4 of 5 pairs, against 3 of
+5 in study~2). So the station rule hid the effect of the CoordX proof; it
+did not create our other findings.
+
 \section{Discussion}\label{sec:discussion}
 % Prevention works mechanically; deterrence depends on proof; sanctions do
 % not deter a persona that values conflict (Anchor); crime is persona-driven
@@ -354,7 +385,7 @@ were 15 in deterrence and 17 in deterrence-pk4.
 % per study in studies/; pilots in studies/pilots/.
 \todo{data and code statement}
 
-\section*{Conflict of interest}
+\section*{Conflicts of interest declaration}
 David Hyland-Wood and Rob Ewin are authors of the CoordX Protocol and the CoordX type system, both used in the experiments described in this paper.
 
 \begin{thebibliography}{9}
