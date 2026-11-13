@@ -1,4 +1,4 @@
-# adding-police-to-emergence-world
+# research-ai-interactions
 
 Read `CONTEXT.md` for vocabulary and `docs/adr/` for decisions.
 

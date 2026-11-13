@@ -26,7 +26,7 @@ git -C pk4-go fetch origin
 git -C pk4-go worktree add --detach "$PWD/pk4-go-d182fbd" d182fbdae693f0be2e4072d75474a3dca6be0888
 (cd pk4-go-d182fbd && go build -o bin/ ./cmd/pk4-node ./cmd/pk4-relay)
 
-cd adding-police-to-emergence-world
+cd research-ai-interactions
 python3.12 -m venv .venv
 .venv/bin/pip install -e ../pk4-runtime/packages/provio-contract \
   -e ../pk4-runtime/packages/provio -e ../provio-types/interp4 openai pytest
