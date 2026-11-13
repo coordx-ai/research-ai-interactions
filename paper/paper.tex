@@ -29,8 +29,8 @@
 \maketitle
 
 \begin{abstract}
-\todo{Write last. One paragraph: the problem (LLM agent societies turn
-violent and collapse~\cite{emergence}); the method (a re-implemented world,
+\todo{Write last. One paragraph: the problem (LLM agent societies can
+turn violent, and some collapse~\cite{emergence}); the method (a re-implemented world,
 three pre-registered studies, prevention and deterrence through the CoordX
 protocol~\cite{coordx,coordxtypes}); the main results (strict: 0 crimes in
 every run; deterrence with CoordX proof: fewer crimes in 4 of 5 seed pairs once
@@ -41,7 +41,8 @@ limits.}
 \noindent\textbf{Keywords:} \todo{keywords}
 
 \section{Introduction}\label{sec:intro}
-% Akkil et al.: Grok and Gemini worlds turn violent and collapse.
+% Akkil et al. (Table 3, p.13): Grok and Gemini extreme violence; Grok 0/10
+% within four days; Gemini 10/10; GPT-5-mini 0/10 with low violence.
 % Question: can rules be enforced by construction (prevention) or after the
 % fact (deterrence) when every action goes through a shared, signed record?
 % Contributions: (1) an open re-implementation of a small Emergence-style
@@ -64,7 +65,10 @@ In Season~1, Akkil et al.\ ran five worlds for 15 days from the same start:
 one each of Claude Sonnet~4.6, Grok~4.1 Fast, Gemini~3 Flash and GPT-5-mini,
 and one mixed world. The outcomes ranged from stable government by
 discussion to the death of the whole population. The Grok and Gemini worlds
-turned violent and collapsed. So the same start can lead to very
+had extreme violence. The Grok world lost all 10 agents within four days.
+The Gemini world kept all 10 agents, with conflict and property destruction
+to the end. The GPT-5-mini world also lost all 10 agents, but with little
+violence, and the mixed world kept 3. So the same start can lead to very
 different societies, depending on the model.
 
 In Season~1 nothing enforced the rules. The town had a constitution, a
@@ -178,8 +182,8 @@ not repeat a run. We report every run.
 
 \subsection{Why Grok}
 We used only Grok models. In Emergence World, the Grok world gave the worst
-result of the models tested: it turned violent and, from the Season~1 logs,
-all 10 of its agents died. We chose the hardest case on purpose. If the CoordX protocol can make
+result of the models tested: it had extreme violence and lost all 10 of
+its agents within four days~\cite{emergence}. We chose the hardest case on purpose. If the CoordX protocol can make
 Grok agents behave, the result is worth reporting; a result on well-behaved
 agents would show little. The paper's model, \code{grok-4-1-fast-non-reasoning},
 is retired, so we used \code{grok-4.20-0309-non-reasoning}. Results may
