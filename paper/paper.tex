@@ -493,10 +493,99 @@ work to do, and deterrence-pk4 pulled ahead (H1, 4 of 5 pairs, against 3 of
 did not create our other findings.
 
 \section{Discussion}\label{sec:discussion}
-% Prevention works mechanically; deterrence depends on proof; sanctions do
-% not deter a persona that values conflict (Anchor); crime is persona-driven
-% more than gain-driven; run-to-run variance is large.
-\todo{discussion}
+\subsection{Prevention works, and it works by construction}
+Across studies~1 and~2, the strict condition had 0 crimes done in all 8
+runs. CoordX refused 124 crime attempts, and Anchor made 109 of them. In
+study~2, strict was the only condition that was stable in every run. The
+partial conditions show that prevention can also be graded: no typed run
+exceeded its crime budget at any multiplier. This result does not depend on
+what the agents believe, remember or want. A refused tool call cannot
+become a crime, whatever the model behind the agent.
+
+Prevention has a cost. Blocked agents kept trying: one agent made most of
+the attempts, and in one partial run the agents moved from intimidation to
+punching after the intimidation budget ran out. An action type must
+therefore cover every harmful action, not only the common one.
+
+\subsection{A record alone changes nothing}
+The pk4-only condition signed every action but enforced nothing, and it
+did not differ meaningfully from baseline (study~1, H3). A signed record is
+not a control by itself. It becomes one only when something reads it: a
+type that refuses an entry (prevention), or a process that uses it as proof
+(deterrence).
+
+\subsection{Deterrence needs reports, and proof makes reports count}
+Deterrence did not work in study~2. Both deterrence conditions had more
+crime than baseline, and few crimes were reported. When study~3 let agents
+report from any place, the report rate rose and the CoordX condition had
+fewer crimes than the witness-based condition in 4 of 5 seed pairs. The
+clearest difference was in proof: 92\% of reports were proven with the
+signed record, against 42\% with witnesses. In people, the certainty of
+being caught deters more than the severity of the
+punishment~\cite{nagin2013}. Our result points the same way, but only as an
+analogy (Section~\ref{sec:background}).
+
+Proof is only half of the certainty. A crime that is not reported is not
+punished, however good the proof. In study~3 about one crime in three was
+reported. In a rough calculation for intimidation at $g=4$, a crime gains
+80 Influence and a proven report costs the criminal 210. With a report
+rate of 0.33, the expected cost is about 69 with the CoordX proof and about
+34 with witness proof (clearance 0.486). So crime still paid in both
+conditions, which agrees with Becker's account of deterrence~\cite{becker1968}.
+A shared record removes the proof problem; it does not remove the reporting
+problem.
+
+We do not know why there was less crime in deterrence-pk4. It was not
+specific deterrence: the sanctioned agent was not stopped (below). Two
+explanations remain, and our data cannot separate them. First, the other
+agents committed fewer crimes: crimes excluding Anchor were 28 in
+deterrence and 11 in deterrence-pk4. Second, the deterrence-pk4 prompt
+tells every agent that ``a reported crime is always proven''. The effect
+may come from that statement and not from the proof itself.
+
+\subsection{Sanctions did not deter the agent that was sanctioned}
+In study~3 the median time from a sanction to the same agent's next crime
+was 1 game hour. Most sanctioned agents committed another crime. Anchor
+received 54 of 57 sanctions and continued. Anchor's profile asks it to
+create conflict, and its own reasoning treated a report as more conflict,
+not as a cost. A person who is punished may fear the next punishment. An
+LLM agent acts from its prompt and its profile, and a sanction that does
+not change the prompt may not change the behaviour. Deterrence in agents
+may therefore depend on what the agent is told it wants, more than on what
+happens to it.
+
+\subsection{One profile drives most crime}
+Anchor did 90\% of the crime in study~2 and 86\% in study~3. The other nine
+profiles rarely committed crimes. Turning Influence effects off did not
+clearly change crime (study~2, H5). In our world, crime came from the
+profile more than from the gain. This concentration helps prevention: a
+type can refuse the harmful actions of every agent, so one harmful profile
+does no harm. It hurts deterrence: it must change the behaviour of the
+agent least likely to respond to it.
+
+\subsection{Reporting has a cost for the reporter}
+Criminals committed crimes against the agents who reported them: 28 and 33
+crimes in study~2, and 15 and 17 in study~3. A system that depends on
+reports exposes the reporters. Prevention does not need reports, so it
+does not have this cost.
+
+\subsection{One run is not enough}
+Runs with the same rules and the same model differed a lot. In study~2,
+five deterrence-pk4 runs had between 2 and 123 crimes done. Two study~3
+runs of the same condition and seed differed in crime excluding Anchor (11
+by hour 36, against 0). A conclusion from one run per model, as in Emergence
+World~\cite{emergence}, can be wrong by chance. Results about agent
+societies need several runs for each condition.
+
+\subsection{Is prevention necessary?}
+We asked whether deterrence can replace prevention. In our world it cannot.
+With the best proof we could give it, deterrence reduced crime but did not
+stop it, did not stop the main criminal, and exposed the reporters.
+Prevention stopped every crime it was set to stop. Deterrence is still
+useful where an action cannot be refused in advance, and there the signed
+record makes proof certain. We think the two work together: prevention for
+the actions that must never happen, and deterrence with a shared record for
+the rest.
 
 \section{Limitations}\label{sec:limits}
 % Re-implementation, not the original engine; one model; few seeds; one
