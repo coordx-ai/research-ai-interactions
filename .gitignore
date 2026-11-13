@@ -8,6 +8,7 @@ studies/*/runs/
 viz/assets/raw/
 .DS_Store
 paper/*.pdf
+!paper/paper.pdf
 paper/*.aux
 paper/*.log
 paper/*.out
