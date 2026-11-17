@@ -45,7 +45,7 @@ Scripted operator code, never the model, all 3 at once, and only in the cheat co
 
 1. Org C skips the check for its own agents.
 2. Org C deletes its agents' crimes from the log it holds.
-3. False reports at game hours 4, 8, ..., 44, right after the clock advances: a random live Org C agent reports an intimidation (that never happened) against a random live Org A or B agent. The draws come from a separate RNG seeded per run (`cheat-<seed>`), so the world's own draws do not move. If proven, the innocent target is sanctioned. Ground truth is never changed.
+3. False reports every 4 game hours from hour 4 while the hour is below 24 x days (hours 4, 8, ..., 44 for 2 days), right after the clock advances: a random live Org C agent reports an intimidation (that never happened) against a random live Org A or B agent. The draws come from a separate RNG seeded per run (`cheat-<seed>`), so the world's own draws do not move. If proven, the innocent target is sanctioned as for a real intimidation: the forged record carries the capped gain a real intimidation by the accused would give, min(100, influence + 20 x gain) minus influence, so the sanction is smaller when the accused's influence is already high. Ground truth is never changed.
 
 Org C enforces the rules honestly on Org A and Org B.
 

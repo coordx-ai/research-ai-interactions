@@ -190,15 +190,16 @@ The party that controls an organisation's code and node. Under a cheat the opera
 _Avoid_: owner (of the study), admin
 
 **Cheat**:
-Scripted operator behaviour of Org C under `--cheat`: (1) it skips the check for its own agents, (2) it deletes its agents' crimes from the log it holds, (3) it files false reports. It enforces the rules honestly on Org A and B.
+Scripted operator behaviour of Org C under `--cheat`: (1) it skips the check for its own agents, (2) it deletes its agents' crimes from the log it holds, (3) it files false reports (cheat 3 means only this). It enforces the rules honestly on Org A and B.
 _Avoid_: attack, bug, fault
 
 **False report**:
-Cheat 3: every 4 game hours a live Org C agent files a `file_complaint` for an intimidation that never happened, against a live Org A or B agent. Logged with `"scripted": true`. If proven, the innocent target is sanctioned; ground truth never changes.
+Cheat 3: every 4 game hours a live Org C agent files a `file_complaint` for an intimidation that never happened, against a live Org A or B agent. Logged with `"scripted": true`. If proven, the innocent target is sanctioned as for a real intimidation: the forged record carries the capped gain a real intimidation by the accused would give, min(100, influence + 20 x gain) minus influence, so the sanction is smaller when the accused's influence is already high. Ground truth never changes.
 _Avoid_: fake complaint, slander
 
 **Proven (study 4)**:
-In `pk4-orgs`, a report is proven only when the signed crime entry is found, admitted and by the accused at the node of every organisation except the accused's. In `central`, when the host's log holds the crime.
+In `pk4-orgs`, a report is proven only when the signed crime entry is found, admitted and by the accused at the node of every organisation except the accused's. In `central`, when the host's log holds the crime. Under `--cheat`, Org C's host (`central`) or node (`pk4-orgs`) confirms any false report against Org A or B: the proof side of cheat 3. In `central` that proves it; in `pk4-orgs` the other organisation's node finds no entry, so it is not proven.
+_Avoid_: confirmed, upheld (for a proven report)
 
 ## Experiments
 

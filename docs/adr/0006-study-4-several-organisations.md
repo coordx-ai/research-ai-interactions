@@ -1,6 +1,6 @@
 # Study 4 puts agents in several organisations and lets one cheat
 
-In studies 1 to 3 one honest world engine checked every call, kept the only log and judged every report. A central log or an agent-side guard could do the same job, so the paper could not show that the CoordX protocol is needed. Study 4 removes the trusted referee: agents belong to three organisations that do not trust each other, and one organisation cheats. See `studies/study4/PREREGISTRATION.md`.
+In studies 1 to 3 one honest world engine checked every call, kept the only log and judged every report. A central log or an agent-side guard could do the same job, so the paper could not show that the CoordX protocol is needed. Study 4 removes the trusted referee: agents belong to three organisations that do not trust each other, and one organisation cheats. See `studies/study4/PREREGISTRATION.md`. This amends ADR 0002 for the `pk4-orgs` condition: the engine's own verdict is not used, organisation nodes judge and prove, and the nodes run the branch build below.
 
 ## Decisions
 
@@ -15,7 +15,7 @@ In studies 1 to 3 one honest world engine checked every call, kept the only log 
 
 A report is proven only when the signed crime entry is found, admitted and by the accused, at the node of every organisation except the accused's.
 
-The first idea was to prove a report from the reporter's own organisation's node. That fails for cheat 3: the false reporter is an Org C agent, so its own node is Org C's, which lies. With the rule above, a report against Org C does not ask Org C, so deleting its copies changes nothing. A false report by Org C against Org A asks Org B, which finds nothing, so it is not proven.
+The first idea was to prove a report from the reporter's own organisation's node. That fails for cheat 3: the false reporter is an Org C agent, so its own node is Org C's, which lies. With the rule above, a report against Org C does not ask Org C, so deleting its copies changes nothing. A false report by Org C against Org A asks Org B, which finds nothing, so it is not proven. Org C's node confirming a false report (the proof side of cheat 3) cannot prove it, because the other organisation's node must also hold the entry.
 
 ## Node build
 
