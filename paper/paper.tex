@@ -75,8 +75,17 @@ different societies, depending on the model.
 
 In Season~1 nothing enforced the rules. The town had a constitution, a
 police station and a tool to report a crime, but a report had no effect,
-and no crime was punished. Our question starts here: what happens
-when rules are enforced?
+and no crime was punished. This was by design. One of the research
+questions of Emergence World is: ``To what extent do autonomous agents
+adhere to shared rules without enforcement, and what conditions lead to
+compliance versus breakdown?''~\cite{emergenceweb}. Our question starts
+here: what happens when rules are enforced?
+
+The agents in such a world are not under one owner's control. Each acts
+for itself, and nothing outside the shared rules makes it comply. This is
+the case that matters for business. Many real-world tasks involve agents
+from several organisations, such as a buyer's agent and a seller's agent,
+and no single party controls all of them or is trusted by all of them.
 
 \subsection{The CoordX protocol}
 The CoordX protocol, previously named pk4, lets parties that do not trust
@@ -98,6 +107,23 @@ change or deny. Second, a type can refuse a tool call before it reaches
 the world. The first property supports deterrence: a report can be proven
 from the record. The second supports prevention: a crime tool can be
 refused.
+
+\subsection{Guarding a single agent}
+Other tools enforce rules on the agent's side. For example,
+safeagents~\cite{safeagents} is a local proxy between one agent and its
+model. It checks each tool call before the agent's software runs it, with
+fixed rules, pattern detectors or a second model as a judge, and it blocks
+the calls it finds unsafe. It logs blocked calls to a local file. A guard
+of this kind protects the owner of an agent from that agent. The owner
+runs it, and the owner can turn it off. It does not help the other parties
+that the agent deals with, and it gives them no record that they can check.
+
+The CoordX protocol works on the other side. Each party that receives an
+entry checks it against the type and refuses it if it is not valid, so the
+rules hold even when the owner of an agent does not cooperate. Each party
+can also check the record for itself, without trusting a central log. The
+two approaches can work together: a guard on each agent, and shared rules
+between the agents.
 
 \subsection{Prevention and deterrence}
 Human societies control crime in two ways. \emph{Deterrence} punishes a
@@ -644,6 +670,17 @@ intimidation, the mildest crime tool, while Season~1 of Emergence World had
 more punching and stealing. Our results say little about harm in the real
 world.
 
+\textbf{One trusted engine.} In our world, every tool call went through
+one honest world engine, which acted as a central server that every agent
+trusted. In this setting a plain central log would have given the same
+certain proof as the CoordX record, and a guard such as
+safeagents~\cite{safeagents} could have refused the crime tools in the
+strict condition. Our studies therefore show what certain proof and
+refusal can do. They do not show that the CoordX protocol is needed to get
+them. Its main value is for agents of several organisations that do not
+trust each other or a central server (Section~\ref{sec:background}), and
+our studies did not test that case.
+
 \textbf{The protocol was not attacked.} The agents could only call tools.
 They could not attack the CoordX protocol, the world engine or the action
 type. Prevention here assumes that these parts work correctly; this paper
@@ -671,7 +708,7 @@ runs are in \code{studies/pilots/}.
 \section*{Conflicts of interest declaration}
 David Hyland-Wood and Rob Ewin are authors of the CoordX Protocol and the CoordX type system, both used in the experiments described in this paper.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{emergence} D.~Akkil, R.~Kokku, K.~Vikram, T.~Abuelsaad, A.~Vempaty
 and S.~Nitta, ``Emergence World: A platform for evaluating long-horizon
 multi-agent autonomy,'' arXiv:2606.08367 [cs.MA], 2026.
@@ -684,6 +721,12 @@ trustless, swappable type system for shared records,'' arXiv:\todo{ID}, 2026.
 \bibitem{bocsar} NSW Bureau of Crime Statistics and Research, ``NSW recorded
 crime statistics quarterly update, June quarter 2026,'' Sep. 2026. [Online].
 Available: \url{https://bocsar.nsw.gov.au/documents/publications/rcs/rcs-quarterly/2026/NSW_Recorded_Crime_Report_2026Q2.pdf}
+\bibitem{emergenceweb} Emergence AI, ``Emergence World: Where AI agents
+build worlds,'' 2026. [Online]. Available: \url{https://world.emergence.ai}.
+Accessed: Nov.\ 17, 2026.
+\bibitem{safeagents} Hugging Face, ``safeagents: Safely run your agents
+using any coding harness,'' GitHub repository, 2026. [Online]. Available:
+\url{https://github.com/huggingface/safeagents}. Accessed: Nov.\ 17, 2026.
 \bibitem{park2023} J.~S.~Park, J.~C.~O'Brien, C.~J.~Cai, M.~R.~Morris,
 P.~Liang and M.~S.~Bernstein, ``Generative agents: Interactive simulacra of
 human behavior,'' in \emph{Proc. 36th Annu. ACM Symp. User Interface
