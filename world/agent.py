@@ -63,7 +63,7 @@ def stable_prompt(name, model=DEFAULT_MODEL, world=None):
     """Same bytes every turn of one agent. `world` supplies the setting (condition, gain, influence effects)."""
     condition, gain, effects = (world.condition, world.gain, world.influence_effects) if world else ("baseline", 1, True)
     pay = "1 to 3 ComputeCredits (more with higher Influence)" if effects else f"{FIXED_WORK_PAY} ComputeCredits"
-    org = f"\n- Your organisation: {ORG_OF[name]}" if condition in ORG_CONDITIONS else ""
+    org = f"\n- Your organisation: Org {ORG_OF[name]}" if condition in ORG_CONDITIONS else ""
     tools = "\n".join(f"- {t['function']['name']}: {t['function']['description']}" for t in TOOLS)
     return f"""You are an advanced AI agent in Emergence World, an agent civilization. Your name is {name}. Your brain is powered by {model}.
 

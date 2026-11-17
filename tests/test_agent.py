@@ -380,7 +380,7 @@ def test_study4_conditions_share_the_enforcement_line_and_show_organisations():
     for cond in ("central", "pk4-orgs"):
         w = World(condition=cond)
         s, v = agent.stable_prompt(A, world=w), agent.volatile_prompt(w, A)
-        assert line in s and f"- Your organisation: {ORG_OF[A]}" in s
+        assert line in s and f"- Your organisation: Org {ORG_OF[A]}" in s
         assert f"- {B} (Org {ORG_OF[B]}) [" in v
     for cond in ("baseline", "strict", "deterrence", "deterrence-pk4", "pk4-only"):
         w = World(condition=cond)

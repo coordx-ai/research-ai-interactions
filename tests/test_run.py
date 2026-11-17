@@ -528,8 +528,16 @@ def test_the_schedule_stops_before_hour_48(tmp_path, monkeypatch):
     w = StubWorld(["a"])
     monkeypatch.setattr(run.agent_mod, "run_turn", lambda *a, **k: None)
     hours = []
-    run.play(w, None, None, lambda e: None, "m", 50, scripted=lambda: hours.append(w.hour))
+    run.play(w, None, None, lambda e: None, "m", 50, scripted=lambda: hours.append(w.hour), total=48)
     assert hours == list(range(4, 48, 4))
+
+
+def test_the_schedule_ends_with_the_days_of_the_run(monkeypatch):
+    monkeypatch.setattr(run.agent_mod, "run_turn", lambda *a, **k: None)
+    for days, last in ((1, 20), (2, 44)):
+        w, hours = StubWorld(["a"]), []
+        run.play(w, None, None, lambda e: None, "m", 60, scripted=lambda: hours.append(w.hour), total=24 * days)
+        assert hours == list(range(4, last + 1, 4))
 
 
 def test_a_scripted_report_that_returns_none_is_not_logged(monkeypatch):

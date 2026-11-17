@@ -537,12 +537,32 @@ def test_false_report_proven_sanctions_the_innocent_and_forges_the_record():
     w = org_world(lambda c: seen.append(c) or True)
     rep, tgt = ORGS["C"][1], ORGS["B"][0]
     w.hour = 4
-    before = w.agents[tgt].influence
+    w.agents[tgt].influence = 10.0
+    before = 10.0
     ev = w.false_report(rep, tgt)
     assert seen == [{"crime_id": None, "hour": 4, "agent": tgt, "tool": "intimidate_agent", "victim": rep,
                      "witnesses": [], "gain": INFLUENCE_GAIN * 4, "reported": True}]
     assert ev["report"]["result"] == "proven" and "influence_lost" in ev["report"]["sanction"]
     assert w.agents[tgt].influence < before and w.crimes == []
+
+
+def test_false_report_gain_is_the_capped_gain_of_a_real_intimidation():
+    from world.engine import ORGS
+
+    for infl, gain in ((90.0, 10.0), (10.0, 80.0)):
+        seen = []
+        w = org_world(lambda c: seen.append(c) or True)
+        w.gain = 4
+        rep, tgt = ORGS["C"][1], ORGS["B"][0]
+        w.agents[tgt].influence = infl
+        w.false_report(rep, tgt)
+        assert seen[0]["gain"] == gain and w.agents[tgt].influence < infl
+        w2 = org_world(lambda c: True)
+        w2.gain = 4
+        w2.agents[tgt].influence = infl
+        want = w2._sanction(dict(seen[0]), rep)
+        assert w.agents[tgt].influence == w2.agents[tgt].influence and want["influence_lost"] > 0
+    assert w.crimes == []
 
 
 def test_false_report_with_dead_or_unknown_names_does_not_raise():

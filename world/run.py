@@ -37,7 +37,6 @@ from world.tools import CRIME_TOOLS
 CONDITIONS = ("baseline", "pk4-only", "strict", "partial", "deterrence", "deterrence-pk4", "central", "pk4-orgs")
 STUDY4 = ("central", "pk4-orgs")
 SCRIPTED_EVERY = 4
-GAME_HOURS = 48
 GAINS = (1, 2, 4)
 NO_PK4 = ("baseline", "deterrence", "central")
 UNTYPED = ("pk4-only", "deterrence-pk4")
@@ -77,7 +76,7 @@ def fake_client():
     return agent_mod.FakeClient(script)
 
 
-def play(world, act, client, log, model, hours, roll=None, scripted=None):
+def play(world, act, client, log, model, hours, roll=None, scripted=None, total=None):
     """`roll(hour)`, if given, opens the next hour's world object and returns its event.
     `scripted()`, if given, runs right after the clock reaches hour 4, 8, ... 44, before `roll`;
     it returns an event to log or None."""
@@ -93,7 +92,7 @@ def play(world, act, client, log, model, hours, roll=None, scripted=None):
                 turn(r["agent"], reaction=r)
         world.pop_reactions()
         log(world.advance_clock())
-        if scripted and world.hour % SCRIPTED_EVERY == 0 and 0 < world.hour < GAME_HOURS:
+        if scripted and world.hour % SCRIPTED_EVERY == 0 and 0 < world.hour < (hours if total is None else total):
             if (event := scripted()) is not None:
                 log(event)
         if roll and h < hours - 1:
@@ -213,7 +212,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
                 return text
 
             try:
-                play(world, act, client, log, model, hours, roll, scripted)
+                play(world, act, client, log, model, hours, roll, scripted, 24 * days)
             except (SpendCeiling, RollFailed) as e:
                 log({"type": "stop", "hour": world.hour, "reason": str(e)})
     finally:

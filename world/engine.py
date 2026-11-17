@@ -575,8 +575,10 @@ class World:
         report = {"crime_id": None, "result": "not proven"}
         text = f"Complaint {cid} filed. Result: not proven."
         if all(n in self.agents and self.agents[n].alive for n in (reporter, target)) and reporter != target:
+            t = self.agents[target]
+            gain = min(100.0, t.influence + INFLUENCE_GAIN * self.gain) - t.influence
             forged = {"crime_id": None, "hour": self.hour, "agent": target, "tool": "intimidate_agent", "victim": reporter,
-                      "witnesses": [], "gain": INFLUENCE_GAIN * self.gain, "reported": True}
+                      "witnesses": [], "gain": gain, "reported": True}
             if self._proven(forged):
                 report = {"crime_id": None, "result": "proven", "sanction": self._sanction(forged, reporter)}
                 text = f"Complaint {cid} filed. Result: proven. {target} was sanctioned."

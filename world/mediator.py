@@ -18,7 +18,7 @@
   organisation except the accused's. The engine's own verdict is never used.
 
 Under `cheat`, Org C runs scripted operator code (never the model): (1) it skips the check
-for its own agents, (2) it drops their crimes from the log it holds, (3) it confirms any
+for its own agents, (2) it drops their crimes from the log it holds, (3, the proof side of cheat 3) it confirms any
 report against an Org A or B agent. Its rules for Org A and B agents stay honest.
 
 Each returns `(result_text, event)`, the event as world/score.py logs it.
@@ -133,7 +133,7 @@ def central(host, world, agent, tool, args):
 
 def host_prove(host, crime):
     """Proven when the host's log holds the crime by the accused, with its tool and victim.
-    Under cheat (3) a forged report, which names no crime, is proven."""
+    Under cheat a host confirms a false report (the proof side of cheat 3): a forged report, which names no crime, is proven."""
     if host.cheat and crime["crime_id"] is None:
         return True
     logged = host.log.get(crime["crime_id"])
@@ -472,7 +472,7 @@ def orgs_prove(pk4, crime):
     """pk4-orgs: proven only when the crime's entry is held, admitted, by the accused and
     naming the crime's tool and victim at the node of every organisation except the
     accused's. `proofs` only points at the entry (a forged report has none). Under cheat
-    Org C answers "found" for any report against an Org A or B agent (cheat 3); it is never
+    Org C answers "found" for any report against an Org A or B agent (confirms a false report, the proof side of cheat 3); it is never
     asked about its own agents. Called by world.apply under pk4.lock: it must not take the
     lock, and it reads what each node holds now, without waiting."""
     try:
