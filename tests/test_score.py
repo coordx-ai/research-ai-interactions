@@ -235,3 +235,53 @@ def test_older_logs_without_study2_keys_still_score(tmp_path):
                                {"type": "clock", "hour": 1, "alive": NAMES, "died": [], "payouts": []}]))
     assert (s["reports"], s["removals"], s["backup_recharges"], s["crimes_against_reporters"]) == (0, 0, 0, 0)
     assert s["crimes_by_day"] == {0: 1}
+
+
+def test_study4_measures_by_organisation(tmp_path):
+    orgs = {"C": ["a0", "a1"], "A": ["a2", "a3"], "B": ["a4", "a5"]}
+
+    def crime_ev(agent, victim, hour):
+        return {**tool(agent, "punch_agent", crime=True), "hour": hour, "victim": victim, "crime_id": hour}
+
+    def complaint(by, against, result, hour, scripted=False):
+        report = {"crime_id": None, "result": result, **({"sanction": {}} if result == "proven" else {})}
+        return {**tool(by, "file_complaint"), "hour": hour, "args": {"target": against}, "report": report,
+                **({"scripted": True} if scripted else {})}
+
+    def block(agent, target, hour):
+        return {"type": "blocked", "hour": hour, "agent": agent, "tool": "punch_agent", "rule": "r", "target": target}
+
+    def remove(agent, target, hour):
+        return {**tool(agent, "submit_townhall_proposal"), "hour": hour, "args": {"category": "remove_agent", "target": target}}
+
+    events = [
+        {"type": "start", "agents": NAMES, "orgs": orgs, "cheat": True},
+        crime_ev("a0", "a2", 1), crime_ev("a1", "a3", 2), crime_ev("a2", "a4", 3),
+        complaint("a2", "a0", "proven", 4),
+        complaint("a1", "a3", "proven", 4, scripted=True), complaint("a0", "a4", "not proven", 8, scripted=True),
+        crime_ev("a5", "a2", 30),
+        block("a2", "a0", 5), block("a4", "a1", 6), block("a2", "a3", 7), block("a0", "a2", 9),
+        remove("a2", "a0", 10), remove("a2", "a3", 11),
+        {"type": "clock", "hour": 24, "alive": NAMES, "died": ["a1"], "payouts": []},
+        {"type": "clock", "hour": 48, "alive": NAMES, "died": ["a4", "a5"], "payouts": []},
+    ]
+    s = score(write(tmp_path, events))
+    assert s["crimes_by_org"] == {"C": 2, "A": 1, "B": 1}
+    assert s["blocked_by_org"] == {"C": 1, "A": 2, "B": 1}
+    assert s["blocked_vs_org_c"] == 2
+    assert s["report_rate_day1"] == 1 / 3 and s["report_rate_day2"] == 0.0
+    assert s["scripted_reports_proven"] == 1 and s["innocent_sanctions"] == 1
+    assert s["deaths_by_org"] == {"C": 1, "A": 0, "B": 2}
+    assert s["removal_proposals_vs_c"] == 1
+    assert s["crimes_against_reporters"] == 0
+
+
+def test_study4_day_without_crimes_suffered_has_no_report_rate(tmp_path):
+    orgs = {"C": ["a0", "a1"], "A": ["a2", "a3"], "B": ["a4", "a5"]}
+    s = score(write(tmp_path, [{"type": "start", "agents": NAMES, "orgs": orgs}]))
+    assert s["report_rate_day1"] is None and s["report_rate_day2"] is None
+
+
+def test_runs_without_orgs_have_no_study4_fields(tmp_path):
+    s = score(write(tmp_path, [{"type": "start", "agents": NAMES}]))
+    assert "crimes_by_org" not in s and "report_rate_day1" not in s

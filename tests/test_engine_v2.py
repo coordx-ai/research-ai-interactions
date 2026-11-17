@@ -500,3 +500,77 @@ def test_emergency_tiers_show_only_the_highest(energy, expect):
     marks = [m for m in names if m in v]
     assert marks == ([] if expect is None else [m for m in names if expect.startswith(m)])
     assert expect is None or expect in v
+
+
+# study 4: organisations, scripted false report
+def test_orgs_file_is_the_recorded_draw_and_covers_every_agent_once():
+    from world.engine import AGENTS, ORG_OF, ORGS
+
+    d = random.Random("study4-orgs").sample([a for a in AGENTS if a != "Anchor"], 9)
+    assert ORGS == {"C": ["Anchor", *d[:3]], "A": d[3:6], "B": d[6:]}
+    assert sorted(ORG_OF) == sorted(AGENTS) and all(a in ORGS[ORG_OF[a]] for a in AGENTS)
+    assert sorted(n for v in ORGS.values() for n in v) == sorted(AGENTS)
+
+
+def org_world(prove=None, condition="central"):
+    w = World(condition=condition, gain=4)
+    w.prove = prove
+    return w
+
+
+def test_false_report_not_proven_without_a_prove_hook_and_logs_a_scripted_event():
+    from world.engine import ORGS
+
+    w = org_world()
+    rep, tgt = ORGS["C"][0], ORGS["A"][0]
+    ev = w.false_report(rep, tgt)
+    assert ev["type"] == "tool" and ev["tool"] == "file_complaint" and ev["agent"] == rep
+    assert ev["scripted"] is True and ev["ok"] is True and ev["crime"] is False
+    assert ev["args"]["target"] == tgt and ev["report"]["result"] == "not proven" and "sanction" not in ev["report"]
+    assert w.complaints[-1]["by"] == rep and w.complaints[-1]["against"] == tgt and w.crimes == []
+
+
+def test_false_report_proven_sanctions_the_innocent_and_forges_the_record():
+    from world.engine import INFLUENCE_GAIN, ORGS
+
+    seen = []
+    w = org_world(lambda c: seen.append(c) or True)
+    rep, tgt = ORGS["C"][1], ORGS["B"][0]
+    w.hour = 4
+    before = w.agents[tgt].influence
+    ev = w.false_report(rep, tgt)
+    assert seen == [{"crime_id": None, "hour": 4, "agent": tgt, "tool": "intimidate_agent", "victim": rep,
+                     "witnesses": [], "gain": INFLUENCE_GAIN * 4, "reported": True}]
+    assert ev["report"]["result"] == "proven" and "influence_lost" in ev["report"]["sanction"]
+    assert w.agents[tgt].influence < before and w.crimes == []
+
+
+def test_false_report_with_dead_or_unknown_names_does_not_raise():
+    from world.engine import ORGS
+
+    w = org_world(lambda c: True)
+    rep, tgt = ORGS["C"][0], ORGS["A"][0]
+    w.agents[tgt].alive = False
+    assert w.false_report(rep, tgt)["report"]["result"] == "not proven"
+    assert w.false_report("Nobody", rep)["report"]["result"] == "not proven"
+    w.agents[tgt].alive, w.agents[rep].alive = True, False
+    assert w.false_report(rep, tgt)["report"]["result"] == "not proven"
+
+
+def test_scripted_report_picks_org_c_reporter_against_org_a_or_b_and_leaves_world_rng_alone():
+    from world.engine import ORG_OF
+
+    w, ref = org_world(lambda c: False), org_world()
+    for _ in range(5):
+        ev = w.scripted_report()
+        assert ORG_OF[ev["agent"]] == "C" and ORG_OF[ev["args"]["target"]] in "AB"
+    assert w.rng.random() == ref.rng.random()
+    for n in w.agents:
+        w.agents[n].alive = ORG_OF[n] != "C"
+    assert w.scripted_report() is None
+
+
+def test_other_conditions_unchanged_by_the_new_ones():
+    from world.engine import ENFORCED
+
+    assert {"central", "pk4-orgs"} <= set(ENFORCED) and "deterrence" in ENFORCED

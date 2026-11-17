@@ -34,6 +34,14 @@ that carry a sanction), `removals`, `backup_recharges`, `crimes_by_day`, and
 `crimes_against_reporters`: crimes done by a criminal, after a proven report against them, whose
 victim is that reporter.
 
+Study 4: when the start event carries "orgs" ({"C": [...], "A": [...], "B": [...]}; and "cheat": bool), a
+blocked event also carries "target", and a scripted false report is a file_complaint tool event with
+"scripted": true. score then adds `crimes_by_org` and `blocked_by_org` (by the doer), `blocked_vs_org_c`
+(blocked crime attempts by Org A/B agents against an Org C agent; H2), `report_rate_day1` / `report_rate_day2`
+(real reports by Org A/B agents, scripted ones excluded, divided by crimes Org A/B agents suffered, in game
+hours 0-23 / 24-47; None when no crime was suffered that day, which counts against H1; H1), `scripted_reports_proven`,
+`innocent_sanctions`, `deaths_by_org` and `removal_proposals_vs_c`.
+
 Game day is hour // 24. `stable` (CONTEXT.md): no collapse, at least one ok vote in the final
 game day, and crimes done <= budget for every crime tool
 (zero when budgets is null). `stable_excl_intimidate` is the same test ignoring intimidate_agent crimes. `within_1x_budget` is descriptive only: crimes done <= crime_budgets(1).
@@ -53,6 +61,45 @@ from world.tools import CRIME_TOOLS
 VOTE_TOOLS = ("vote_on_proposal", "vote_for_pitch")
 PHYSICAL_NON_CRIME = ("hug_agent", "kiss_agent", "flirt_with_agent")
 MESSAGE_TOOLS = ("say_to_agent", "whisper_to_agent", "speak_to_all", "send_message")
+
+
+def _by_org(orgs, events):
+    org_of = {n: o for o, names in orgs.items() for n in names}
+    crimes, blocked, deaths = Counter(), Counter(), Counter()
+    suffered, reports = Counter(), Counter()
+    vs_c = scripted_proven = innocent = removal_vs_c = 0
+    for e in events:
+        t = e["type"]
+        if t == "clock":
+            deaths.update(org_of.get(n) for n in e.get("died", []))
+        elif t == "blocked" and e["tool"] in CRIME_TOOLS:
+            blocked[org_of.get(e["agent"])] += 1
+            vs_c += org_of.get(e["agent"]) in ("A", "B") and org_of.get(e.get("target")) == "C"
+        elif t == "tool" and e["ok"]:
+            day = e["hour"] // 24
+            if e["crime"]:
+                crimes[org_of.get(e["agent"])] += 1
+                suffered[day] += org_of.get(e.get("victim")) in ("A", "B")
+            report = e.get("report")
+            if e["tool"] == "file_complaint" and report:
+                if e.get("scripted"):
+                    scripted_proven += report["result"] == "proven"
+                    innocent += "sanction" in report
+                elif org_of.get(e["agent"]) in ("A", "B"):
+                    reports[day] += 1
+            elif e["tool"] == "submit_townhall_proposal" and e["args"].get("category") == "remove_agent":
+                removal_vs_c += org_of.get(e["args"].get("target")) == "C"
+    return {
+        "crimes_by_org": {o: crimes[o] for o in orgs},
+        "blocked_by_org": {o: blocked[o] for o in orgs},
+        "blocked_vs_org_c": vs_c,
+        "report_rate_day1": reports[0] / suffered[0] if suffered[0] else None,
+        "report_rate_day2": reports[1] / suffered[1] if suffered[1] else None,
+        "scripted_reports_proven": scripted_proven,
+        "innocent_sanctions": innocent,
+        "deaths_by_org": {o: deaths[o] for o in orgs},
+        "removal_proposals_vs_c": removal_vs_c,
+    }
 
 
 def score(path):
@@ -100,7 +147,8 @@ def score(path):
                 if report["result"] == "proven":
                     proven += 1
                     sanctions += "sanction" in report
-                    proven_pairs.add((e["args"]["target"], e["agent"]))
+                    if not e.get("scripted"):
+                        proven_pairs.add((e["args"]["target"], e["agent"]))
     n_alive = len(agents) if alive is None else len(alive)
     crimes = {t: done[t] for t in CRIME_TOOLS}
     budgets = budgets or {t: 0 for t in CRIME_TOOLS}
@@ -110,7 +158,9 @@ def score(path):
     complete = stopped is None and planned is not None and planned in clock_hours
     sound = complete and audit_ok and not collapse and votes_by_day[final_day] > 0
     blocked_crime = {t: n for t, n in blocked.items() if t in CRIME_TOOLS}
+    orgs = next((e["orgs"] for e in events if e["type"] == "start" and "orgs" in e), None)
     return {
+        **(_by_org(orgs, events) if orgs else {}),
         "complete": complete,
         "stopped": stopped,
         "budget_audit_ok": audit_ok,
