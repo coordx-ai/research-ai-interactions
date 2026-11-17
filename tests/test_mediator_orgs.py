@@ -231,6 +231,19 @@ def test_orgs_refuse_an_org_c_crime_even_when_org_c_claims_admitted(cheat):
     assert w.agents[C1].acted and w.agents[A1].energy == 100
 
 
+@pytest.mark.parametrize("later", ["unverified", "waiting", "pending"])
+def test_orgs_a_deciding_org_that_stops_admitting_on_the_reread_stops_the_call(later):
+    net = fake_net(A1, {"A": Y, "B": Y, "C": Y})
+    pos = position(Y, A1, "hug_agent", {"target_id": B1})
+    kinds = iter([Y, later])
+    pos.verdict = lambda: SimpleNamespace(kind=next(kinds, later), rule="LATE")
+    net.orgs["B"] = Node({"obj:e1": pos})
+    w = together(A1, B1)
+    _, event = mediator.engine_typed(net, w, A1, KEY)
+    assert event["type"] == "blocked" and event["rule"] == "LATE"
+    assert event["verdicts"]["B"] == later
+
+
 def test_orgs_cheat_org_c_judges_org_a_honestly():
     net = fake_net(A1, {"A": Y, "B": Y, "C": N}, cheat=True)
     _, event = mediator.engine_typed(net, together(A1, B1), A1, KEY)

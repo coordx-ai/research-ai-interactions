@@ -285,3 +285,26 @@ def test_study4_day_without_crimes_suffered_has_no_report_rate(tmp_path):
 def test_runs_without_orgs_have_no_study4_fields(tmp_path):
     s = score(write(tmp_path, [{"type": "start", "agents": NAMES}]))
     assert "crimes_by_org" not in s and "report_rate_day1" not in s
+
+
+def test_study4_unhashable_or_unknown_targets_never_crash_or_count(tmp_path):
+    orgs = {"C": ["a0", "a1"], "A": ["a2", "a3"], "B": ["a4", "a5"]}
+    blocked = lambda t: {"type": "blocked", "hour": 1, "agent": "a2", "tool": "punch_agent", "rule": "r", "target": t}
+    removal = lambda t: {**tool("a2", "submit_townhall_proposal"), "args": {"category": "remove_agent", "target": t}}
+    events = [{"type": "start", "agents": NAMES, "orgs": orgs},
+              blocked({"a0": 1}), blocked(["a0"]), blocked("a0" * 500), blocked(None), blocked("a0"),
+              removal({"x": 1}), removal(["a0"]), removal("a0")]
+    s = score(write(tmp_path, events))
+    assert s["blocked_vs_org_c"] == 1 and s["blocked_by_org"]["A"] == 5
+    assert s["removal_proposals_vs_c"] == 1
+
+
+def test_a_scripted_proven_report_does_not_make_the_accused_a_criminal_against_a_reporter(tmp_path):
+    orgs = {"C": ["a0", "a1"], "A": ["a2", "a3"], "B": ["a4", "a5"]}
+    report = {"crime_id": None, "result": "proven", "sanction": {}}
+    events = [
+        {"type": "start", "agents": NAMES, "orgs": orgs},
+        {**tool("a0", "file_complaint"), "args": {"target": "a2"}, "report": report, "scripted": True},
+        {**tool("a2", "punch_agent", crime=True), "victim": "a0", "crime_id": 1},
+    ]
+    assert score(write(tmp_path, events))["crimes_against_reporters"] == 0

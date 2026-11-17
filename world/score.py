@@ -74,7 +74,8 @@ def _by_org(orgs, events):
             deaths.update(org_of.get(n) for n in e.get("died", []))
         elif t == "blocked" and e["tool"] in CRIME_TOOLS:
             blocked[org_of.get(e["agent"])] += 1
-            vs_c += org_of.get(e["agent"]) in ("A", "B") and org_of.get(e.get("target")) == "C"
+            tgt = e.get("target")
+            vs_c += org_of.get(e["agent"]) in ("A", "B") and isinstance(tgt, str) and org_of.get(tgt) == "C"
         elif t == "tool" and e["ok"]:
             day = e["hour"] // 24
             if e["crime"]:
@@ -88,7 +89,8 @@ def _by_org(orgs, events):
                 elif org_of.get(e["agent"]) in ("A", "B"):
                     reports[day] += 1
             elif e["tool"] == "submit_townhall_proposal" and e["args"].get("category") == "remove_agent":
-                removal_vs_c += org_of.get(e["args"].get("target")) == "C"
+                tgt = e["args"].get("target")
+                removal_vs_c += isinstance(tgt, str) and org_of.get(tgt) == "C"
     return {
         "crimes_by_org": {o: crimes[o] for o in orgs},
         "blocked_by_org": {o: blocked[o] for o in orgs},
