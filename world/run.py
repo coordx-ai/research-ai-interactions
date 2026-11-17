@@ -14,7 +14,7 @@ roll to a new world object fails after a crime (the crime's tool event is logged
 
 Study 4: `central` (no pk4) and `pk4-orgs` (one node per organisation; needs PROVIO_NODE_COMMAND, the node
 build, and PK4_NODE_AUTO_EVIDENCE_INTERVAL) take `--cheat`: Org C runs its scripted cheats, and every 4th
-game hour (4, 8, ... 44) right after the clock advances, before the next object is rolled, it files a false
+game hour (4, 8, ... below 24 x days; 44 for 2 days) right after the clock advances, before the next object is rolled, it files a false
 report (World.scripted_report; under the network lock for pk4-orgs).
 """
 
@@ -78,7 +78,7 @@ def fake_client():
 
 def play(world, act, client, log, model, hours, roll=None, scripted=None, total=None):
     """`roll(hour)`, if given, opens the next hour's world object and returns its event.
-    `scripted()`, if given, runs right after the clock reaches hour 4, 8, ... 44, before `roll`;
+    `scripted()`, if given, runs right after the clock reaches hour 4, 8, ... (below `total`), before `roll`;
     it returns an event to log or None."""
     def turn(name, **kw):
         agent_mod.run_turn(client, world, name, act, model=model, on_usage=log, **kw)
