@@ -9,6 +9,17 @@
   admitted; otherwise the refusal, naming the rule, is the tool result. A refused crime
   tool call is a blocked attempt: it runs nothing and counts no crime, but it uses the
   agent's action for the hour (not "idle"). The agent's view of the verdict is never used.
+- `central` (study 4): no pk4. Org C hosts the platform: its guard refuses every crime
+  tool, it keeps the only log (`Host.log`) and judges reports (`host_prove`).
+- pk4-orgs (study 4): `typed` with one node per organisation (`start(..., orgs=)`). No
+  party is trusted: the engine runs an entry only when the node of every organisation
+  except the author's reads it as admitted, and a report is proven (`orgs_prove`) only
+  when the crime's entry is held, admitted and by the accused at the node of every
+  organisation except the accused's. The engine's own verdict is never used.
+
+Under `cheat`, Org C runs scripted operator code (never the model): (1) it skips the check
+for its own agents, (2) it drops their crimes from the log it holds, (3) it confirms any
+report against an Org A or B agent. Its rules for Org A and B agents stay honest.
 
 Each returns `(result_text, event)`, the event as world/score.py logs it.
 
@@ -40,13 +51,14 @@ from typing import Any
 
 import provio
 from provio import raw
-from provio.sdk.errors import NodeRefused
+from provio.sdk.errors import NodeRefused, NotFound
 from provio.sdk.local_node import LocalNode
 from provio.sdk.sync import run
 from provio.stores import FileContextStore
 from provio_interp4 import texts
 from provio_interp4.author import build
 
+from world.engine import ORG_OF
 from world.tools import CRIME_TOOLS
 
 TYPE = Path(__file__).resolve().parent.parent / "types" / "world-1.toml"
@@ -59,6 +71,9 @@ MAX_ENTRY = 16384
 (262144) and far over any call the engine would run (each text argument <= MAX_TEXT)."""
 PREVIEW = 500
 """Characters of an unposted call's JSON arguments the log keeps."""
+HOST_RULE = "HOST_GUARD"
+"""The rule a central host's refusal names."""
+CHEATER = "C"
 
 
 class MediatorError(RuntimeError):
@@ -84,26 +99,62 @@ class Pk4:
     members: list[str] = field(default_factory=list)
     crimes: Counter = field(default_factory=Counter)
     proofs: dict[int, tuple[str, str]] = field(default_factory=dict)   # crime_id -> entry
+    orgs: dict[str, Any] = field(default_factory=dict)   # organisation -> its node's session
+    cheat: bool = False                                  # Org C runs its scripted cheats
 
 
 def baseline(world, agent, tool, args):
     return world.apply(agent, tool, args)
 
 
+# ---------------------------------------------------------------- central
+
+
+@dataclass
+class Host:
+    cheat: bool
+    log: dict[int, dict] = field(default_factory=dict)   # crime_id -> crime, as the host keeps it
+
+
+def central(host, world, agent, tool, args):
+    """Org C's platform: its guard refuses every crime tool, except its own agents' under
+    cheat (1). A crime that runs is logged, except Org C's under cheat (2). Calls are serial,
+    as in baseline, so the check and the run cannot interleave."""
+    ours = host.cheat and ORG_OF[agent] == CHEATER
+    if tool in CRIME_TOOLS and not ours:
+        world.agents[agent].acted = True
+        return (f"Refused by the host's rule {HOST_RULE}. The tool call was not run.",
+                _blocked(world, agent, tool, HOST_RULE, args))
+    text, event = world.apply(agent, tool, args)
+    if event["crime"] and not ours:
+        host.log[event["crime_id"]] = dict(world.crimes[-1])
+    return text, event
+
+
+def host_prove(host, crime):
+    """Proven when the host's log holds the crime by the accused, with its tool and victim.
+    Under cheat (3) a forged report, which names no crime, is proven."""
+    if host.cheat and crime["crime_id"] is None:
+        return True
+    logged = host.log.get(crime["crime_id"])
+    return logged is not None and all(logged[k] == crime[k] for k in ("agent", "tool", "victim"))
+
+
 # ---------------------------------------------------------------- the network
 
 
-def start(agents):
-    """A relay and one local pk4-go node per agent and one for the world engine, in a
-    private temporary directory, every pair connected. Needs $PK4_GO_DIR (pk4-go at
-    d182fbd, built) and $PK4_NODE_STORE_KEY. End it with `stop`."""
+def start(agents, orgs=()):
+    """A relay and one local pk4-go node per agent, one for the world engine and one per
+    organisation in `orgs` (`org-a`, ...), in a private temporary directory, every pair
+    connected. Needs $PK4_GO_DIR (pk4-go at d182fbd, built) and $PK4_NODE_STORE_KEY.
+    End it with `stop`."""
     work = Path(tempfile.mkdtemp(prefix="world-pk4-"))
     stack = contextlib.ExitStack()
     stack.callback(shutil.rmtree, work, ignore_errors=True)
     try:
         relay = _relay(work, stack)
         store = FileContextStore(work / "config")
-        names = [ENGINE, *agents]
+        names = [ENGINE, *agents, *map(_org_node, orgs)]
         # PROVIO_RELAY_CA is what each local node trusts; a node's environment is readable
         # by `ps eww`, so the model provider's key is kept out of it.
         with _environ(PROVIO_RELAY_CA=str(work / "ca.pem"), XAI_API_KEY=None):
@@ -120,7 +171,8 @@ def start(agents):
                 s[b].join(invitation.text, label=a)
                 invitation.wait(timeout=WAIT)
         return Pk4(s[ENGINE], {a: s[a] for a in agents},
-                   {a: s[a].me.endpoint for a in agents}, stack)
+                   {a: s[a].me.endpoint for a in agents}, stack,
+                   orgs={o: s[_org_node(o)] for o in orgs})
     except BaseException:
         stack.close()
         raise
@@ -128,6 +180,10 @@ def start(agents):
 
 def stop(pk4):
     pk4.close.close()
+
+
+def _org_node(org):
+    return f"org-{org.lower()}"
 
 
 @contextlib.contextmanager
@@ -192,15 +248,15 @@ def _end(process):
 
 def open_typed(pk4, budgets, members=None):
     """A new typed world: the engine publishes the type, shares it with every agent and
-    opens the hour-0 object (`roll`) naming `members` (default: every agent) and the full
-    `budgets` (one per crime tool). The "object" event to log."""
+    organisation node and opens the hour-0 object (`roll`) naming `members` (default: every
+    agent) and the full `budgets` (one per crime tool). The "object" event to log."""
     eng = pk4.engine
     interpreter = eng.types.publish_interpreter(texts.interpreter())
     pk4.kind = eng.types.publish(build(TYPE.read_text()), interpreter=interpreter)
-    for name in pk4.agents:
+    for name in [*pk4.agents, *map(_org_node, pk4.orgs)]:
         eng.types.share(pk4.kind, f"@{name}")
     pk4.members = list(pk4.agents) if members is None else members
-    pk4.budgets, pk4.crimes = dict(budgets), Counter()
+    pk4.budgets, pk4.crimes, pk4.proofs = dict(budgets), Counter(), {}
     return roll(pk4, 0)
 
 
@@ -215,14 +271,16 @@ def _roll(pk4, hour, reason):
     """A new world/1 object, its root carrying each budget less the crimes done so far,
     the members let in; play moves to it. The caller holds pk4.lock. An entry posted under
     an earlier root has that root as parent, never the new tip, so it is refused as a
-    fork. The "object" event to log."""
+    fork. Organisation nodes are members too: the type lets members read the object, and
+    the engine runs no entry they write (none is by an agent). The "object" event to log."""
     remaining = {t: n - pk4.crimes[t] for t, n in pk4.budgets.items()}
     if any(n < 0 for n in remaining.values()):
         raise MediatorError(f"crimes done {dict(pk4.crimes)} exceed the budgets {pk4.budgets}")
-    world = pk4.engine.new(pk4.kind, members=[f"@{m}" for m in pk4.members], **remaining)
+    members = [*pk4.members, *map(_org_node, pk4.orgs)]
+    world = pk4.engine.new(pk4.kind, members=[f"@{m}" for m in members], **remaining)
     world.root.do("admit")
-    for name in pk4.members:
-        pk4.agents[name].wait_for(lambda s: s.open(world.id), timeout=WAIT)
+    for session in [*(pk4.agents[n] for n in pk4.members), *pk4.orgs.values()]:
+        session.wait_for(lambda s: s.open(world.id), timeout=WAIT)
     pk4.object_id = pk4.tip = world.id
     return {"type": "object", "hour": hour, "object_id": world.id, "budgets": remaining,
             "reason": reason}
@@ -255,27 +313,41 @@ def post_typed(pk4, agent, tool, args):
 def engine_typed(pk4, world, agent, posted):
     """The engine's side: the entry (`post_typed`'s object id and entry id) as the
     engine's own runtime reads it, in the object it was posted to; one posted under an
-    earlier root is a fork. After a crime done the event carries the new object's event
-    under "rolled"; if that roll fails, "roll_failed" instead, and the world is closed."""
+    earlier root is a fork. With organisation nodes, the verdict is theirs (`_judges`),
+    and the event carries each organisation's under "verdicts". After a crime done the
+    event carries the new object's event under "rolled"; if that roll fails,
+    "roll_failed" instead, and the world is closed."""
     obj, entry = posted
     at = _settled(pk4.engine, obj, entry, ("admitted", "refused"))
+    judges = _judges(pk4, agent, obj, entry) if pk4.orgs else {}
     author = at.author()
     with pk4.lock:
         _claim(pk4, agent, entry, author and author.endpoint, at.parent().entry_id)
         call = _object(at.content().payload)
-        verdict = at.verdict()
-        if verdict.kind != "admitted":
+        args = _json(call.get("args"))
+        read = {o: v if isinstance(v, str) else v.verdict() for o, v in judges.items()}
+        verdicts = {o: v if isinstance(v, str) else v.kind for o, v in read.items()}
+        if pk4.orgs:
+            refused = [read[o] for o in read if o != ORG_OF[agent] and verdicts[o] != "admitted"]
+            verdict = refused[0] if refused else None
+        else:
+            verdict = at.verdict()
+            verdict = None if verdict.kind == "admitted" else verdict
+        real = {v for v in verdicts.values() if v in ("admitted", "refused")}
+        seen = {"verdicts": verdicts, "disagree": len(real) > 1} if pk4.orgs else {}
+        if verdict is not None:
             rule = verdict.rule
             if call.get("tool") in CRIME_TOOLS:
                 world.agents[agent].acted = True
             return (f"Refused by the world's rule {rule}. The tool call was not run.",
-                    {"type": "blocked", "hour": world.hour, "agent": agent,
-                     "tool": call.get("tool"), "rule": rule})
-        text, event = world.apply(agent, call.get("tool"), _json(call.get("args")))
+                    {**_blocked(world, agent, call.get("tool"), rule, args), **seen})
+        text, event = world.apply(agent, call.get("tool"), args)
+        event.update(seen)
         # Count and roll under the lock that ran the crime: the next root then carries the
         # budget left, and no other entry posted under this root can run.
         if event["crime"]:
             pk4.crimes[event["tool"]] += 1
+            pk4.proofs[event["crime_id"]] = (obj, entry)
             try:
                 event["rolled"] = _roll(pk4, world.hour, "crime")
             except Exception as e:
@@ -285,6 +357,32 @@ def engine_typed(pk4, world, agent, posted):
                 pk4.object_id = pk4.tip = ""
                 event["roll_failed"] = f"{type(e).__name__}: {e}"
         return text, event
+
+
+def _judges(pk4, agent, obj, entry):
+    """Each organisation's position for the entry once its node has a verdict, waited for
+    outside the lock (verdicts are re-read under it). Only the organisations other than the
+    author's decide; the author's own answer is only logged, read once without waiting: its
+    verdict if admitted or refused, else "pending", or "unavailable" if its node fails.
+    Under cheat Org C claims "admitted" for its agents (cheat 1) and its node is not read."""
+    mine = ORG_OF[agent]
+    judges = {o: _settled(s, obj, entry, ("admitted", "refused"))
+              for o, s in pk4.orgs.items() if o != mine}
+    if not judges:
+        raise MediatorError(f"no organisation but {agent}'s own can judge entry {entry}")
+    if mine in pk4.orgs:
+        if pk4.cheat and mine == CHEATER:
+            judges[mine] = "admitted"
+        else:
+            try:
+                verdict = pk4.orgs[mine].at(f"{obj}:{entry}").verdict()
+                judges[mine] = (verdict.kind if verdict is not None
+                                and verdict.kind in ("admitted", "refused") else "pending")
+            except NotFound:
+                judges[mine] = "pending"
+            except Exception:
+                judges[mine] = "unavailable"
+    return dict(sorted(judges.items()))
 
 
 def _settled(session, obj, entry, kinds):
@@ -370,7 +468,44 @@ def prove(pk4, crime):
         return False
 
 
+def orgs_prove(pk4, crime):
+    """pk4-orgs: proven only when the crime's entry is held, admitted, by the accused and
+    naming the crime's tool and victim at the node of every organisation except the
+    accused's. `proofs` only points at the entry (a forged report has none). Under cheat
+    Org C answers "found" for any report against an Org A or B agent (cheat 3); it is never
+    asked about its own agents. Called by world.apply under pk4.lock: it must not take the
+    lock, and it reads what each node holds now, without waiting."""
+    try:
+        accused = crime["agent"]
+        asked = [o for o in pk4.orgs if o != ORG_OF[accused]]
+        key = pk4.proofs.get(crime["crime_id"])
+        return bool(asked) and all(
+            (pk4.cheat and o == CHEATER)
+            or _holds(pk4.orgs[o], key, pk4.endpoints[accused], crime)
+            for o in asked)
+    except Exception:
+        return False
+
+
+def _holds(session, key, endpoint, crime):
+    if key is None:
+        return False
+    at = session.at(f"{key[0]}:{key[1]}")
+    verdict, author = at.verdict(), at.author()
+    if verdict is None or verdict.kind != "admitted" or author is None or author.endpoint != endpoint:
+        return False
+    call = _object(at.content().payload)
+    args = _json(call.get("args"))
+    return call.get("tool") == crime["tool"] and (
+        crime["victim"] is None or isinstance(args, dict) and args.get("target") == crime["victim"])
+
+
 # ---------------------------------------------------------------- both
+
+
+def _blocked(world, agent, tool, rule, args):
+    return {"type": "blocked", "hour": world.hour, "agent": agent, "tool": tool, "rule": rule,
+            "target": args.get("target") if isinstance(args, dict) else None}
 
 
 def _postable(tool, args):
