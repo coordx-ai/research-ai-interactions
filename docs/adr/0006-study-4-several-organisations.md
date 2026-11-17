@@ -19,7 +19,7 @@ The first idea was to prove a report from the reporter's own organisation's node
 
 ## Node build
 
-Study 4 nodes run the pk4-go branch `spike/autoevidence-latency`, commit `08221bc` (draft PR provio-au/pk4-go#109). It adds a node setting, the auto evidence interval: env `PK4_NODE_AUTO_EVIDENCE_INTERVAL`, flag `--auto-evidence-interval`, a Go duration, default 10s (unchanged behaviour). Study 4 sets it to `1ms`.
+Study 4 nodes run the pk4-go branch `spike/autoevidence-latency`, commit `08221bc` (PR provio-au/pk4-go#109, since merged). The pk4-orgs runs use `study4/node-build`, commit `e1911b4`, which adds recent-first evidence recovery (prereg Amendment 1). It adds a node setting, the auto evidence interval: env `PK4_NODE_AUTO_EVIDENCE_INTERVAL`, flag `--auto-evidence-interval`, a Go duration, default 10s (unchanged behaviour). Study 4 sets it to `1ms`.
 
 Reason: on the pinned `d182fbd` the automatic evidence recovery (U46, `autoEvidence`) ran only every 10 s, so a third member's entry stayed pending. The organisation-node verdict median was about 19.5 s and failed the step-0 gate (median under 5 s). With the setting the spike measured a median of 0.6 s and a maximum of 1.3 s.
 

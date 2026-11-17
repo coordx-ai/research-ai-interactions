@@ -80,7 +80,7 @@ Descriptive only. Every run is reported, including failed, aborted or anomalous 
 
 ## How to run
 
-From the owner's terminal, with `XAI_API_KEY` set: `zsh studies/study4/run.sh`. Central runs go in the background; pk4-orgs runs go one at a time in the foreground.
+From the owner's terminal, with `XAI_API_KEY` set: `zsh studies/study4/run.sh`. After Amendment 1 the pk4-orgs lane runs with `zsh studies/study4/run-pk4-orgs.sh`. Central runs go in the background; pk4-orgs runs go one at a time in the foreground.
 
 ## Deviations from the paper and rules we invented
 
@@ -89,3 +89,13 @@ Everything else follows study 3 (`studies/study3/PREREGISTRATION.md`), and so th
 ## Conflict of interest
 
 The owner, David Hyland-Wood, is an author of pk4 (the protocol under test, now the CoordX protocol) and of Provio.
+
+## Amendments
+
+### Amendment 1 (2026-11-17): pk4-orgs lane stopped and restarted on a new node build
+
+The first pk4-orgs run (seed 0, honest) slowed down as it went: about 4 minutes per game hour at hours 0–7, 7.5 at hours 7–11 and 10 at hours 11–14. The agents made the same number of calls each hour, so each call got slower. Cause: automatic evidence recovery (U46) judged 32 stored frames per run, round-robin over a store keyed by hash, so a third member's new entry waited until the scan reached it, and the wait grew with the store. At that rate one run would take about 15 hours.
+
+The owner stopped the pk4-orgs lane at game hour 14 of that run. The central lane was not stopped and is not affected. The stopped run is kept in `studies/study4/runs-aborted/` and is reported, but it is not one of the 20 runs.
+
+The 10 pk4-orgs runs restart from seed 0 with `zsh studies/study4/run-pk4-orgs.sh`. Their nodes run the pk4-go branch `study4/node-build`, commit `e1911b4`: commit `08221bc` (the auto evidence interval setting, since merged into pk4-go main as PR #109) plus one change, which judges newly stored frames first, within half of each run's budget. The relay stays at `d182fbd`, and the interval stays `1ms`. A security review of `e1911b4` found one open issue that only a hostile peer can trigger: with 8 or more contacts, one frame can use every evidence request in a run, so older frames are not asked about. No peer in study 4 is hostile. The fix for pk4-go main is on a separate branch and PR. Nothing else changes: the conditions, hypotheses, thresholds and analysis are as above.
