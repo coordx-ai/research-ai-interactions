@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from provio.sdk.errors import NotFound
+from provio.sdk.errors import NotFound, TimedOut
 
 from world import mediator
 from world.engine import AGENTS, ORG_OF, World
@@ -248,6 +248,55 @@ def test_orgs_cheat_org_c_judges_org_a_honestly():
     net = fake_net(A1, {"A": Y, "B": Y, "C": N}, cheat=True)
     _, event = mediator.engine_typed(net, together(A1, B1), A1, KEY)
     assert event["type"] == "blocked" and event["verdicts"]["C"] == N
+
+
+class Late(Node):
+    """A node that holds its positions but never settles a verdict in time."""
+    def wait_for(self, predicate, timeout):
+        raise TimedOut("a verdict")
+
+
+UNJUDGED = "Error: the entry was not judged in time; the tool call was not run"
+
+
+def test_orgs_a_deciding_organisation_that_never_judges_fails_closed_and_play_goes_on():
+    hit = {"target": B1}
+    net = fake_net(A1, {"A": Y, "B": Y, "C": Y}, tool="punch_agent", args=hit)
+    net.orgs["C"] = Late(net.orgs["C"].positions)
+    w = together(A1, B1)
+    text, event = mediator.engine_typed(net, w, A1, KEY, ("punch_agent", hit))
+    assert text == UNJUDGED
+    assert event == {"type": "tool", "hour": 0, "agent": A1, "tool": "punch_agent", "args": hit,
+                     "ok": False, "crime": False, "result": UNJUDGED, "unjudged": True,
+                     "verdicts": {"A": Y, "B": Y, "C": "pending"}, "disagree": False}
+    assert w.agents[B1].energy == 100 and not w.crimes and not net.crimes and not net.proofs
+    assert not w.agents[A1].acted and net.tip == "obj" and KEY[1] in net.applied
+    with pytest.raises(mediator.MediatorError, match="already"):
+        mediator._claim(net, A1, KEY[1], ENDPOINTS[A1], "obj")
+    hug = position(Y, A1, "hug_agent", {"target_id": B1})
+    for node in [net.engine, *net.orgs.values()]:
+        node.positions["obj:e2"] = hug
+    net.orgs["C"] = Node(net.orgs["C"].positions)
+    _, event = mediator.engine_typed(net, w, A1, ("obj", "e2"))
+    assert event["type"] == "tool" and event["ok"] and "unjudged" not in event
+
+
+def test_orgs_the_authors_own_organisation_is_never_waited_for():
+    net = fake_net(A1, {"A": Y, "B": Y, "C": Y})
+    net.orgs["A"] = Late(net.orgs["A"].positions)
+    _, event = mediator.engine_typed(net, together(A1, B1), A1, KEY)
+    assert event["type"] == "tool" and event["ok"] and "unjudged" not in event
+    assert event["verdicts"] == dict.fromkeys("ABC", Y)
+
+
+def test_orgs_the_engines_own_node_never_settling_fails_closed():
+    net = fake_net(A1, {"A": Y, "B": Y, "C": Y}, tool="punch_agent", args={"target": B1})
+    net.engine = Late(net.engine.positions)
+    w = together(A1, B1)
+    text, event = mediator.engine_typed(net, w, A1, KEY, ("punch_agent", {"target": B1}))
+    assert text == UNJUDGED and event["unjudged"] and not event["ok"] and not event["crime"]
+    assert event["verdicts"] == dict.fromkeys("ABC", Y)
+    assert w.agents[B1].energy == 100 and not net.crimes and KEY[1] in net.applied
 
 
 PUNCH = {"crime_id": 7, "hour": 0, "agent": A1, "tool": "punch_agent", "victim": C1,

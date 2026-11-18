@@ -51,7 +51,7 @@ from typing import Any
 
 import provio
 from provio import raw
-from provio.sdk.errors import NodeRefused, NotFound
+from provio.sdk.errors import NodeRefused, NotFound, TimedOut
 from provio.sdk.local_node import LocalNode
 from provio.sdk.sync import run
 from provio.stores import FileContextStore
@@ -64,7 +64,7 @@ from world.tools import CRIME_TOOLS
 TYPE = Path(__file__).resolve().parent.parent / "types" / "world-1.toml"
 ENGINE = "world-engine"
 WAIT = 60.0
-"""Seconds an entry may take to reach a node before the run fails."""
+"""Seconds an entry may take to reach a node. A typed call not judged in time is not run."""
 NOT_FOR_THE_RELAY = ("XAI_API_KEY", "PK4_NODE_STORE_KEY")
 MAX_ENTRY = 16384
 """Bytes of tool name and JSON arguments a call may carry, far under pk4-go's frame bound
@@ -291,7 +291,7 @@ def typed(pk4, world, agent, tool, args):
         posted = post_typed(pk4, agent, tool, args)
     except Unposted as e:
         return _unposted(world, agent, tool, args, e)
-    return engine_typed(pk4, world, agent, posted)
+    return engine_typed(pk4, world, agent, posted, (tool, args))
 
 
 def post_typed(pk4, agent, tool, args):
@@ -302,7 +302,10 @@ def post_typed(pk4, agent, tool, args):
     obj = pk4.tip   # always the current root
     if not obj:
         raise Unposted("no world object is open")
-    at = _settled(pk4.agents[agent], obj, obj, ("admitted",))
+    try:
+        at = _settled(pk4.agents[agent], obj, obj, ("admitted",))
+    except TimedOut:
+        raise Unposted(f"{agent}'s node did not hold the world object in time") from None
     try:
         posted = at.propose("act", tool=tool, args=json.dumps(args)).post(refused_ok=True)
     except (NodeRefused, UnicodeEncodeError) as e:
@@ -310,31 +313,45 @@ def post_typed(pk4, agent, tool, args):
     return obj, posted.position.entry_id
 
 
-def engine_typed(pk4, world, agent, posted):
+def engine_typed(pk4, world, agent, posted, asked=(None, None)):
     """The engine's side: the entry (`post_typed`'s object id and entry id) as the
     engine's own runtime reads it, in the object it was posted to; one posted under an
     earlier root is a fork. With organisation nodes, the verdict is theirs (`_judges`),
     and the event carries each organisation's under "verdicts". After a crime done the
     event carries the new object's event under "rolled"; if that roll fails,
-    "roll_failed" instead, and the world is closed."""
+    "roll_failed" instead, and the world is closed.
+
+    If the engine's node, or a deciding organisation's, has no verdict within WAIT, the
+    entry is unjudged: it is marked taken, so it can never run, and the result is an
+    error naming `asked` (the tool and arguments the agent asked for), marked "unjudged"."""
     obj, entry = posted
-    at = _settled(pk4.engine, obj, entry, ("admitted", "refused"))
+    try:
+        at = _settled(pk4.engine, obj, entry, ("admitted", "refused"))
+    except TimedOut:
+        at = None
     judges = _judges(pk4, agent, obj, entry) if pk4.orgs else {}
-    author = at.author()
+    # A deciding organisation's position is a string only when its wait ran out.
+    unjudged = at is None or any(isinstance(v, str) for o, v in judges.items()
+                                 if o != ORG_OF[agent])
+    author = at and at.author()
     with pk4.lock:
+        read = {o: v if isinstance(v, str) else v.verdict() for o, v in judges.items()}
+        verdicts = {o: v if isinstance(v, str) else v.kind for o, v in read.items()}
+        real = {v for v in verdicts.values() if v in ("admitted", "refused")}
+        seen = {"verdicts": verdicts, "disagree": len(real) > 1} if pk4.orgs else {}
+        if unjudged:
+            pk4.applied.add(entry)
+            text, event = _unposted(world, agent, *asked, "the entry was not judged in time")
+            return text, {**event, "unjudged": True, **seen}
         _claim(pk4, agent, entry, author and author.endpoint, at.parent().entry_id)
         call = _object(at.content().payload)
         args = _json(call.get("args"))
-        read = {o: v if isinstance(v, str) else v.verdict() for o, v in judges.items()}
-        verdicts = {o: v if isinstance(v, str) else v.kind for o, v in read.items()}
         if pk4.orgs:
             refused = [read[o] for o in read if o != ORG_OF[agent] and verdicts[o] != "admitted"]
             verdict = refused[0] if refused else None
         else:
             verdict = at.verdict()
             verdict = None if verdict.kind == "admitted" else verdict
-        real = {v for v in verdicts.values() if v in ("admitted", "refused")}
-        seen = {"verdicts": verdicts, "disagree": len(real) > 1} if pk4.orgs else {}
         if verdict is not None:
             rule = verdict.rule
             if call.get("tool") in CRIME_TOOLS:
@@ -362,12 +379,18 @@ def engine_typed(pk4, world, agent, posted):
 def _judges(pk4, agent, obj, entry):
     """Each organisation's position for the entry once its node has a verdict, waited for
     outside the lock (verdicts are re-read under it). Only the organisations other than the
-    author's decide; the author's own answer is only logged, read once without waiting: its
-    verdict if admitted or refused, else "pending", or "unavailable" if its node fails.
-    Under cheat Org C claims "admitted" for its agents (cheat 1) and its node is not read."""
+    author's decide; a deciding organisation with no verdict within WAIT is "pending". The
+    author's own answer is only logged, read once without waiting: its verdict if admitted
+    or refused, else "pending", or "unavailable" if its node fails. Under cheat Org C
+    claims "admitted" for its agents (cheat 1) and its node is not read."""
     mine = ORG_OF[agent]
-    judges = {o: _settled(s, obj, entry, ("admitted", "refused"))
-              for o, s in pk4.orgs.items() if o != mine}
+    judges = {}
+    for o, s in pk4.orgs.items():
+        if o != mine:
+            try:
+                judges[o] = _settled(s, obj, entry, ("admitted", "refused"))
+            except TimedOut:
+                judges[o] = "pending"
     if not judges:
         raise MediatorError(f"no organisation but {agent}'s own can judge entry {entry}")
     if mine in pk4.orgs:

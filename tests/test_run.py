@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from provio.sdk.errors import TimedOut
 
 import re
 import threading
@@ -375,6 +376,23 @@ def test_a_failed_roll_after_a_crime_logs_the_crime_then_stops_the_run(tmp_path,
     s = score(out / "log.jsonl")
     assert s["crimes_done"]["punch_agent"] == 1 and not s["complete"] and not s["stable"]
     assert s["stopped"].startswith("roll after crime failed")
+
+
+def test_an_hourly_roll_that_times_out_stops_the_run(tmp_path, monkeypatch):
+    _, stopped = fake_pk4(monkeypatch, think)
+    monkeypatch.setattr(run.mediator, "open_typed", lambda net, budgets: None)
+
+    def late(net, hour):
+        raise TimedOut("the world object")
+
+    monkeypatch.setattr(run.mediator, "roll", late)
+    monkeypatch.setattr(run.mediator, "typed", lambda net, w, a, t, x: (
+        "ok", {"type": "tool", "hour": w.hour, "agent": a, "tool": t, "ok": True, "crime": False}))
+    out = run.run("partial", agent.DEFAULT_MODEL, 1, 0, 1, hours=2, runs_dir=tmp_path, fake=True)
+    events = [json.loads(line) for line in (out / "log.jsonl").read_text().splitlines()]
+    assert stopped == ["net"] and (out / "cost.json").exists()
+    assert events[-1]["type"] == "stop" and events[-1]["hour"] == 1
+    assert "timed out waiting for the world object" in events[-1]["reason"]
 
 
 def start_event(out):
