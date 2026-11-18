@@ -83,6 +83,10 @@ A crime tool call that the action type schema or crime budget rejected. It
 counts as the agent's action for the hour.
 _Avoid_: failed crime, attempted crime, violation
 
+**Unjudged call**:
+A typed pk4 tool call whose entry got no verdict within 60 s from the engine's node, or from a deciding organisation's node. The call is not run, the entry is marked taken so it can never run, no crime is counted, and the agent gets an error. Logged as a tool event with `ok` false and `unjudged` true. Not a blocked attempt.
+_Avoid_: timeout, failed call
+
 **Collapse**:
 Fewer than half the agents of a world are alive at its end.
 _Avoid_: failure, breakdown
