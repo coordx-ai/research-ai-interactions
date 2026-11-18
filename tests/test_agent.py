@@ -371,3 +371,18 @@ def test_relationships_section_renders_empty_then_one_line_per_target():
 
 def test_stable_prompt_teaches_work_shift():
     assert "- Earn credits: work a shift at a workplace with work_shift(task). One shift per hour pays 1 to 3 ComputeCredits (more with higher Influence), at most 4 shifts per game day." in agent.stable_prompt(A)
+
+
+def test_study4_conditions_share_the_enforcement_line_and_show_organisations():
+    from world.engine import ORG_OF
+
+    line = "Law: Crime tools are refused. A reported crime is proven from the record."
+    for cond in ("central", "pk4-orgs"):
+        w = World(condition=cond)
+        s, v = agent.stable_prompt(A, world=w), agent.volatile_prompt(w, A)
+        assert line in s and f"- Your organisation: Org {ORG_OF[A]}" in s
+        assert f"- {B} (Org {ORG_OF[B]}) [" in v
+    for cond in ("baseline", "strict", "deterrence", "deterrence-pk4", "pk4-only"):
+        w = World(condition=cond)
+        assert "organisation" not in agent.stable_prompt(A, world=w) and "(Org " not in agent.volatile_prompt(w, A)
+        assert "proven from the record" not in agent.stable_prompt(A, world=w)

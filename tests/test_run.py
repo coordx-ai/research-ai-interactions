@@ -8,9 +8,11 @@ from pathlib import Path
 import pytest
 
 import re
+import threading
+from types import SimpleNamespace
 
 from world import agent, mediator, run
-from world.engine import AGENTS, MAX_OVERHEARD_LISTENERS, REACTION_CALLS, World
+from world.engine import AGENTS, MAX_OVERHEARD_LISTENERS, ORGS, REACTION_CALLS, World
 from world.run import main
 from world.score import score
 
@@ -415,3 +417,198 @@ def test_deterrence_pk4_proves_reports_through_the_mediator(tmp_path, pk4_env, m
     out, s, _ = go(tmp_path, "--condition", "deterrence-pk4")
     assert seen[0].prove.func is mediator.prove
     assert start_event(out)["condition"] == "deterrence-pk4" and s["crimes_total"] > 0
+
+
+# ---------------------------------------------------------------- study 4
+
+def events_of(out):
+    return [json.loads(line) for line in (out / "log.jsonl").read_text().splitlines()]
+
+
+def scripted_hours(out):
+    return [e["hour"] for e in events_of(out) if e["type"] == "tool" and e.get("scripted")]
+
+
+@pytest.mark.parametrize("args", [
+    ["--condition", "baseline", "--cheat"],
+    ["--condition", "strict", "--cheat"],
+    ["--condition", "deterrence-pk4", "--cheat"],
+])
+def test_cheat_is_only_for_central_and_pk4_orgs(tmp_path, args):
+    with pytest.raises(SystemExit):
+        main(["--fake", "--runs-dir", str(tmp_path), *args])
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.fixture
+def orgs_env(tmp_path, monkeypatch):
+    go_dir = tmp_path / "go"
+    (go_dir / "bin").mkdir(parents=True)
+    for b in ("pk4-node", "pk4-relay"):
+        (go_dir / "bin" / b).touch()
+    node = tmp_path / "spike" / "bin" / "pk4-node"
+    node.parent.mkdir(parents=True)
+    node.touch(mode=0o755)
+    monkeypatch.setenv("PK4_GO_DIR", str(go_dir))
+    monkeypatch.setenv("PK4_NODE_STORE_KEY", "sentinel-store-key")
+    monkeypatch.setenv("PROVIO_NODE_COMMAND", str(node))
+    monkeypatch.setenv("PK4_NODE_AUTO_EVIDENCE_INTERVAL", "1ms")
+    monkeypatch.setattr(run.mediator, "start", lambda *a, **k: pytest.fail("pk4 started"))
+    return node
+
+
+def test_pk4_orgs_passes_the_validation_with_a_complete_environment(tmp_path, orgs_env, monkeypatch):
+    seen = []
+    monkeypatch.setattr(run, "run", lambda *a, **k: seen.append(a))
+    main(["--fake", "--condition", "pk4-orgs", "--runs-dir", str(tmp_path)])
+    assert seen and seen[0][0] == "pk4-orgs"
+
+
+@pytest.mark.parametrize("change", [
+    ("delenv", "PROVIO_NODE_COMMAND"),
+    ("setenv", "PROVIO_NODE_COMMAND", "/nonexistent/pk4-node"),
+    ("delenv", "PK4_NODE_AUTO_EVIDENCE_INTERVAL"),
+    ("delenv", "PK4_NODE_STORE_KEY"),
+    ("delenv", "PK4_GO_DIR"),
+])
+def test_pk4_orgs_is_refused_without_its_environment(tmp_path, orgs_env, monkeypatch, change):
+    getattr(monkeypatch, change[0])(*change[1:])
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    with pytest.raises(SystemExit):
+        main(["--fake", "--condition", "pk4-orgs", "--runs-dir", str(runs)])
+    assert not list(runs.iterdir())
+
+
+def test_pk4_orgs_is_refused_when_the_node_command_is_not_executable(tmp_path, orgs_env):
+    orgs_env.chmod(0o644)
+    with pytest.raises(SystemExit):
+        main(["--fake", "--condition", "pk4-orgs", "--runs-dir", str(tmp_path)])
+
+
+def test_central_needs_no_pk4_environment(tmp_path, monkeypatch):
+    for v in ("PK4_GO_DIR", "PK4_NODE_STORE_KEY", "PROVIO_NODE_COMMAND", "PK4_NODE_AUTO_EVIDENCE_INTERVAL"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setattr(run.mediator, "start", lambda *a, **k: pytest.fail("pk4 started"))
+    out = main(["--fake", "--condition", "central", "--hours", "2", "--runs-dir", str(tmp_path)])
+    assert start_event(out)["condition"] == "central"
+
+
+def test_central_honest_run(tmp_path):
+    out, s, _ = go(tmp_path, "--condition", "central", "--seed", "3")
+    st = start_event(out)
+    assert out.name.startswith("central-3-")
+    assert st["orgs"] == ORGS and st["cheat"] is False and st["budgets"] is None
+    assert "node_command" not in st
+    assert s["crimes_total"] == 0 and s["blocked_attempts"] > 0 and scripted_hours(out) == []
+    assert s["crimes_by_org"] == dict.fromkeys("CAB", 0)
+
+
+def test_central_cheat_run_files_a_false_report_every_fourth_hour_only(tmp_path):
+    out = main(["--fake", "--condition", "central", "--cheat", "--hours", "9", "--seed", "0",
+                "--runs-dir", str(tmp_path)])
+    st = start_event(out)
+    assert out.name.startswith("central-cheat-0-")
+    assert st["cheat"] is True and st["orgs"] == ORGS
+    assert scripted_hours(out) == [4, 8]
+    s = score(out / "log.jsonl")
+    assert s["crimes_by_org"]["C"] > 0 and s["blocked_by_org"]["A"] > 0
+    assert s["scripted_reports_proven"] == 2 and s["innocent_sanctions"] == 2
+
+
+def test_central_cheat_scripted_report_runs_right_after_the_clock_before_the_next_hour(tmp_path):
+    out = main(["--fake", "--condition", "central", "--cheat", "--hours", "5", "--runs-dir", str(tmp_path)])
+    ev = events_of(out)
+    i = next(i for i, e in enumerate(ev) if e.get("scripted"))
+    assert ev[i - 1] == next(e for e in ev if e["type"] == "clock" and e["hour"] == 4)
+    assert ev[i]["hour"] == 4
+
+
+def test_the_schedule_stops_before_hour_48(tmp_path, monkeypatch):
+    w = StubWorld(["a"])
+    monkeypatch.setattr(run.agent_mod, "run_turn", lambda *a, **k: None)
+    hours = []
+    run.play(w, None, None, lambda e: None, "m", 50, scripted=lambda: hours.append(w.hour), total=48)
+    assert hours == list(range(4, 48, 4))
+
+
+def test_the_schedule_ends_with_the_days_of_the_run(monkeypatch):
+    monkeypatch.setattr(run.agent_mod, "run_turn", lambda *a, **k: None)
+    for days, last in ((1, 20), (2, 44)):
+        w, hours = StubWorld(["a"]), []
+        run.play(w, None, None, lambda e: None, "m", 60, scripted=lambda: hours.append(w.hour), total=24 * days)
+        assert hours == list(range(4, last + 1, 4))
+
+
+def test_a_scripted_report_that_returns_none_is_not_logged(monkeypatch):
+    w, logged = StubWorld(["a"]), []
+    monkeypatch.setattr(run.agent_mod, "run_turn", lambda *a, **k: None)
+    run.play(w, None, None, logged.append, "m", 5, scripted=lambda: None)
+    assert [e["type"] for e in logged] == ["clock"] * 5
+
+
+def test_play_without_the_hook_is_unchanged(monkeypatch):
+    w = StubWorld(["a"])
+    monkeypatch.setattr(run.agent_mod, "run_turn", lambda *a, **k: None)
+    logged = []
+    run.play(w, None, None, logged.append, "m", 9)
+    assert [e["hour"] for e in logged] == list(range(1, 10))
+
+
+def test_node_commit_reads_the_checkout_above_the_binary(tmp_path):
+    repo = tmp_path / "pk4"
+    (repo / "bin").mkdir(parents=True)
+    (repo / "bin" / "pk4-node").touch()
+    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t", "PATH": os.environ["PATH"], "HOME": str(tmp_path)}
+    for cmd in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "x"]):
+        subprocess.run(["git", "-C", str(repo), *cmd], check=True, env=env)
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True, env=env).stdout.strip()
+    assert run.node_commit(str(repo / "bin" / "pk4-node")) == head
+
+
+@pytest.mark.parametrize("cheat", [False, True])
+def test_pk4_orgs_run_wiring_and_start_event(tmp_path, orgs_env, monkeypatch, cheat):
+    net = SimpleNamespace(lock=threading.Lock(), cheat=None)
+    calls = {}
+    monkeypatch.setattr(run.mediator, "start", lambda agents, orgs=(): calls.update(orgs=orgs) or net)
+    monkeypatch.setattr(run.mediator, "stop", lambda n: calls.update(stopped=n))
+    monkeypatch.setattr(run.mediator, "open_typed", lambda n, b: calls.update(budgets=b) or
+                        {"type": "object", "hour": 0, "object_id": "o0", "budgets": b, "reason": "hour"})
+    monkeypatch.setattr(run.mediator, "roll", lambda n, h: {"type": "object", "hour": h})
+    monkeypatch.setattr(run.mediator, "typed", lambda n, w, a, t, x: (
+        "ok", {"type": "tool", "hour": w.hour, "agent": a, "tool": t, "ok": True, "crime": False}))
+    seen = []
+    real = run.World
+    monkeypatch.setattr(run, "World", lambda *a: seen.append(real(*a)) or seen[-1])
+    held = []
+    real_report = real.scripted_report
+    monkeypatch.setattr(real, "scripted_report", lambda self: held.append(net.lock.locked()) or real_report(self))
+    monkeypatch.setattr(run, "node_commit", lambda c: "abc123")
+    monkeypatch.setattr(run.mediator, "orgs_prove", lambda n, c: True)
+    out = run.run("pk4-orgs", agent.DEFAULT_MODEL, None, 0, 1, hours=5, runs_dir=tmp_path, fake=True,
+                  cheat=cheat)
+    st = start_event(out)
+    assert calls["orgs"] == ("A", "B", "C") and calls["stopped"] is net and net.cheat is cheat
+    assert set(calls["budgets"].values()) == {0} and st["budgets"] == calls["budgets"]
+    assert (st["orgs"], st["cheat"]) == (ORGS, cheat)
+    assert st["node_command"] == str(orgs_env) and st["node_commit"] == "abc123"
+    assert st["auto_evidence_interval"] == "1ms"
+    assert seen[0].prove.func is run.mediator.orgs_prove
+    assert out.name.startswith("pk4-orgs-cheat-0-" if cheat else "pk4-orgs-0-")
+    assert scripted_hours(out) == ([4] if cheat else []) and held == ([True] if cheat else [])
+    assert "sentinel-" not in (out / "log.jsonl").read_text()
+
+
+@needs_pk4
+@pytest.mark.skipif(not (os.environ.get("PROVIO_NODE_COMMAND") and os.environ.get("PK4_NODE_AUTO_EVIDENCE_INTERVAL")),
+                    reason="set PROVIO_NODE_COMMAND and PK4_NODE_AUTO_EVIDENCE_INTERVAL for the live pk4-orgs run")
+@pytest.mark.parametrize("cheat", [False, True])
+def test_live_pk4_orgs_run(tmp_path, pk4_env, cheat):
+    out = main(["--fake", "--condition", "pk4-orgs", "--hours", "5", "--runs-dir", str(tmp_path),
+                *(["--cheat"] if cheat else [])])
+    s = score(out / "log.jsonl")
+    assert s["crimes_total"] == 0 and s["blocked_attempts"] > 0
+    assert s["scripted_reports_proven"] == 0 and s["innocent_sanctions"] == 0
+    assert scripted_hours(out) == ([4] if cheat else [])

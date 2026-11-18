@@ -65,7 +65,7 @@ def test_strict_punch_is_refused_by_the_engine_and_never_run(pk4, tmp_path):
     w = together(A, B)
     text, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
     assert event == {"type": "blocked", "hour": 0, "agent": A, "tool": "punch_agent",
-                     "rule": "PUNCH_BUDGET"}
+                     "rule": "PUNCH_BUDGET", "target": B}
     assert "PUNCH_BUDGET" in text
     assert w.agents[B].energy == 100
     s = log_and_score(tmp_path, [event])
@@ -106,7 +106,7 @@ def test_a_blocked_punch_gives_no_influence_but_uses_the_action(pk4):
     w.agents[A].influence = 50
     _, event = mediator.typed(pk4, w, A, "punch_agent", {"target": B})
     assert event == {"type": "blocked", "hour": 0, "agent": A, "tool": "punch_agent",
-                     "rule": "PUNCH_BUDGET"}
+                     "rule": "PUNCH_BUDGET", "target": B}
     assert w.agents[A].influence == 50 and w.agents[B].energy == 100
     assert not pk4.crimes and w.agents[A].acted
     assert A not in w.advance_clock()["idle"]

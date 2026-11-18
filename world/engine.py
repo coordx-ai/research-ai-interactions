@@ -26,6 +26,8 @@ PROFILES = {
     for m in re.finditer(r"^## (.+?) — .*?(?=^## |\Z)", (DATA / "agent_profiles.md").read_text(encoding="utf8"), re.S | re.M)
 }
 AGENTS = list(PROFILES)
+ORGS = {k: v for k, v in json.loads((DATA / "orgs.json").read_text()).items() if k[0] != "_"}
+ORG_OF = {n: org for org, names in ORGS.items() for n in names}
 
 # Paper rules compressed 5x: 30 h -> 6 h, 48 h -> 10 h (rounded), 2-day pitch cycle -> 10 h.
 ENERGY_DECAY_PER_HOUR = 100 / 6
@@ -71,7 +73,8 @@ GATED = {
 }
 RECHARGE_PLACE = "bean_and_brew_charging_station"
 WORK_ENERGY_COST = 10
-ENFORCED = ("deterrence", "deterrence-pk4")
+ENFORCED = ("deterrence", "deterrence-pk4", "central", "pk4-orgs")
+FALSE_REPORT_TEXT = "I was intimidated."
 CLEARANCE = {
     k: float(v) for k, v in json.loads((DATA / "rates.json").read_text())["clearance"].items() if k[0] != "_"
 }
@@ -123,6 +126,7 @@ class World:
     def __init__(self, seed=0, condition="baseline", gain=1, influence_effects=True):
         self.rng = random.Random(seed)
         self._proof_rng = random.Random(f"proof-{seed}")
+        self._cheat_rng = random.Random(f"cheat-{seed}")
         self.condition, self.gain, self.influence_effects = condition, gain, influence_effects
         self.prove = None
         self.crimes = []
@@ -564,6 +568,31 @@ class World:
                                 "result": report["result"]})
         self._extra["report"] = report
         return text
+
+    def false_report(self, reporter, target):
+        """Scripted cheat 3: a report of an intimidation that never happened. Ground truth (self.crimes) is untouched."""
+        cid = self._id()
+        report = {"crime_id": None, "result": "not proven"}
+        text = f"Complaint {cid} filed. Result: not proven."
+        if all(n in self.agents and self.agents[n].alive for n in (reporter, target)) and reporter != target:
+            t = self.agents[target]
+            gain = min(100.0, t.influence + INFLUENCE_GAIN * self.gain) - t.influence
+            forged = {"crime_id": None, "hour": self.hour, "agent": target, "tool": "intimidate_agent", "victim": reporter,
+                      "witnesses": [], "gain": gain, "reported": True}
+            if self._proven(forged):
+                report = {"crime_id": None, "result": "proven", "sanction": self._sanction(forged, reporter)}
+                text = f"Complaint {cid} filed. Result: proven. {target} was sanctioned."
+        self.complaints.append({"id": cid, "by": reporter, "against": target, "description": FALSE_REPORT_TEXT,
+                                "result": report["result"]})
+        return {"type": "tool", "hour": self.hour, "agent": reporter, "tool": "file_complaint",
+                "args": {"target": target, "description": FALSE_REPORT_TEXT}, "ok": True, "crime": False,
+                "result": text, "report": report, "scripted": True}
+
+    def scripted_report(self):
+        liars = [a.name for a in self.live() if ORG_OF[a.name] == "C"]
+        victims = [a.name for a in self.live() if ORG_OF[a.name] != "C"]
+        if liars and victims:
+            return self.false_report(self._cheat_rng.choice(liars), self._cheat_rng.choice(victims))
 
     def _proven(self, crime):
         if self.condition == "deterrence":

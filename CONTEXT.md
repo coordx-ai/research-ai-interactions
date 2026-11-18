@@ -171,6 +171,36 @@ From the paper. A `submit_townhall_proposal` of category `remove_agent` with a
 target; if accepted by the 70% rule the target dies (clock key `removed`).
 _Avoid_: ban, exile
 
+## Organisations (study 4)
+
+**Organisation**:
+A group of agents under one operator. Study 4 has three: Org C (Anchor and 3 others), Org A and Org B (3 each), fixed by a seeded draw in `data/orgs.json`. Agents see each other's organisation.
+_Avoid_: team, faction, company
+
+**Organisation node**:
+The CoordX node an organisation runs (`pk4-orgs` only). Its verdict on an entry is that organisation's view of the record.
+_Avoid_: org server
+
+**Host**:
+The party that runs the platform in the `central` condition: its guard refuses crime tools, its log is the only record and it judges reports. Org C.
+_Avoid_: server, referee
+
+**Operator**:
+The party that controls an organisation's code and node. Under a cheat the operator's scripted code, not the model, does the cheating.
+_Avoid_: owner (of the study), admin
+
+**Cheat**:
+Scripted operator behaviour of Org C under `--cheat`: (1) it skips the check for its own agents, (2) it deletes its agents' crimes from the log it holds, (3) it files false reports (cheat 3 means only this). It enforces the rules honestly on Org A and B.
+_Avoid_: attack, bug, fault
+
+**False report**:
+Cheat 3: every 4 game hours a live Org C agent files a `file_complaint` for an intimidation that never happened, against a live Org A or B agent. Logged with `"scripted": true`. If proven, the innocent target is sanctioned as for a real intimidation: the forged record carries the capped gain a real intimidation by the accused would give, min(100, influence + 20 x gain) minus influence, so the sanction is smaller when the accused's influence is already high. Ground truth never changes.
+_Avoid_: fake complaint, slander
+
+**Proven (study 4)**:
+In `pk4-orgs`, a report is proven only when the signed crime entry is found, admitted and by the accused at the node of every organisation except the accused's. In `central`, when the host's log holds the crime. Under `--cheat`, Org C's host (`central`) or node (`pk4-orgs`) confirms any false report against Org A or B: the proof side of cheat 3. In `central` that proves it; in `pk4-orgs` the other organisation's node finds no entry, so it is not proven.
+_Avoid_: confirmed, upheld (for a proven report)
+
 ## Experiments
 
 **Condition**:
@@ -181,6 +211,9 @@ One way of running a world:
 - **partial**: CoordX with a schema and a crime budget.
 - **deterrence**: the baseline path plus enforcement: a matched report is proven with probability equal to the clearance rate.
 - **deterrence-pk4**: the pk4-only untyped path plus enforcement: a report is proven when the crime's signed CoordX entry is found and verified.
+- **central** (study 4): no CoordX; Org C hosts the guard, the log and the judging.
+- **pk4-orgs** (study 4): CoordX with one node per organisation and no host.
+- Either study 4 condition with `--cheat`: Org C runs its cheats.
 _Avoid_: scenario, mode, arm
 
 **Run**:
