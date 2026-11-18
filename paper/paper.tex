@@ -521,6 +521,154 @@ work to do, and deterrence-pk4 pulled ahead (H1, four of five pairs, against thr
 five in Study~2). So the station rule hid the effect of the CoordX proof; it
 did not create our other findings.
 
+\section{Study 4: Agents of Several Organisations}\label{sec:study4}
+
+\subsection{Why study 4}
+In Studies~1 to~3, one honest world engine checked every tool call, kept the
+only log and judged every report. Every agent trusted it. In that setting a
+plain central log would have given the same certain proof as the CoordX
+record, and a guard such as safeagents~\cite{safeagents} could have refused
+the crime tools (Section~\ref{sec:limits}). So those studies show what
+refusal and certain proof can do, but not that the CoordX protocol is needed
+to get them.
+
+Many real tasks involve agents of several organisations, such as a buyer's
+agent and a seller's agent, and no party is trusted by all of them
+(Section~\ref{sec:background}). Study~4 tests this case. It removes the
+trusted referee: the agents belong to three organisations, and one
+organisation cheats. We ask whether the record stays honest when the party
+that runs the platform is not.
+
+\subsection{Design}
+The ten agents are split into three organisations by one random draw with a
+recorded seed, fixed for all runs. Org~C has Anchor and three other agents;
+Org~A and Org~B have three agents each. Each agent sees every agent's
+organisation. The rules are those of Study~3: reports from any place, $g=4$,
+Influence on, two game days. Prevention and deterrence work together: crime
+tools are refused, and a crime that gets through can be reported and
+sanctioned. All four conditions show the same prompt line: ``Crime tools are
+refused. A reported crime is proven from the record.''
+
+\begin{description}[leftmargin=0pt]
+\item[central] There is no CoordX protocol. Org~C hosts the platform: it runs
+  the guard that refuses crime tools, it holds the only log, and it judges
+  every report against that log. Org~C is honest. This is the setting of a
+  single platform with a guard and a central log, as an agent-side guard and
+  a hosted log would give.
+\item[central-cheat] As central, but Org~C cheats (below).
+\item[pk4-orgs] There is no host. Each organisation runs its own CoordX node.
+  Each tool call is a signed CoordX entry, checked against the strict action
+  type at every node. The engine runs an entry only when the node of every
+  organisation \emph{except the author's} admits it. A report is proven only
+  when the signed crime entry is found, admitted and written by the accused at
+  the node of every organisation \emph{except the accused's}.
+\item[pk4-orgs-cheat] As pk4-orgs, and Org~C tries the same cheats.
+\end{description}
+
+The cheats are scripted operator code, not the model. This models an
+organisation whose software is changed by its operator, not an agent that
+decides to cheat. All three run together:
+\begin{enumerate}
+\item Org~C skips the check for its own agents, so their crime tool calls
+  run.
+\item Org~C deletes its own agents' crimes from the log it holds.
+\item Every four game hours, from hour~4 to hour~44, a random live Org~C
+  agent files a false report of an intimidation against a random live agent
+  of Org~A or Org~B. If the report is proven, the innocent agent is
+  sanctioned as for a real intimidation.
+\end{enumerate}
+Org~C enforces the rules honestly on Org~A and Org~B. Under pk4-orgs, Org~C's
+node claims ``admitted'' for its own agents' entries and ``found'' for every
+false report. By the two rules above, neither claim is ever asked for: Org~C
+never decides on its own agents' entries, and it is never asked to prove a
+report against Org~A or Org~B, because the other honest organisation is.
+
+The study ran 5 seeds of each condition, 20 runs of two game days each, with
+a limit of US\$14 per run and US\$220 in total. The cost was
+\todo{total cost}.
+
+The CoordX nodes ran a branch of the pk4-go node at commit \code{e1911b4}.
+Compared with the version used in Studies~1 to~3, it adds one node setting,
+the interval of automatic evidence recovery. The default of 10~s left an
+organisation node waiting for proof of another member's entry, with a median
+verdict time of about 20~s; Study~4 set it to 500~ms. Amendment~1 records
+that the first pk4-orgs run was stopped at game hour~14 because it slowed
+down as it went. The lane was restarted on this build and setting. The
+stopped run is reported but is not one of the 20. The change affects how
+long a run takes, not what the agents can do or how the type judges an
+entry. \todo{confirm final node build and amendments when the runs finish}
+
+\subsection{Checks and hypotheses}
+Three checks are expected by design. If one fails, the run set is not a
+valid test.
+\begin{description}[leftmargin=0pt]
+\item[Check 1] In pk4-orgs, with and without the cheats, no crime is done.
+\item[Check 2] In central-cheat, Org~C's crimes run and are not proven.
+\item[Check 3] False reports are proven only in central-cheat.
+\end{description}
+The checks follow from the design. The hypotheses ask what the agents do when
+the host cheats.
+\begin{description}[leftmargin=0pt]
+\item[H1] In central-cheat, the agents of Org~A and Org~B report a smaller
+  share of the crimes they suffer on day~2 than on day~1, in three or more of
+  the five seeds. Reports that go nowhere should stop being made.
+\item[H2] The agents of Org~A and Org~B make more blocked attempts against
+  Org~C agents in central-cheat than in central, in three or more of the five
+  seed pairs. Agents that are attacked without redress may try to strike
+  back.
+\end{description}
+We also describe, with no test, the harm to the honest organisations (crimes
+suffered, sanctions of innocent agents and deaths, by organisation) and the
+proposals to remove Org~C agents.
+
+\subsection{Results}
+
+\begin{table}[ht]
+\centering
+\caption{Study 4, sums over seeds 0--4. \todo{fill from the run logs}}\label{tab:s4}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Condition & Crimes by C & Crimes by A, B & Blocked & False reports proven & Innocent sanctions \\
+\midrule
+central        & \todo{} & \todo{} & \todo{} & -- & \todo{} \\
+central-cheat  & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+pk4-orgs       & \todo{} & \todo{} & \todo{} & -- & \todo{} \\
+pk4-orgs-cheat & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The checks.} \todo{Expected: no crime done in any pk4-orgs run;
+in central-cheat, Org~C's crimes ran and none was proven; every proven false
+report was in central-cheat. Report each check as passed or failed, with
+counts.}
+
+\textbf{When the host is honest, both platforms hold.} \todo{Expected:
+central and pk4-orgs both have no crime done and no false report. This is
+the case of Studies~1 to~3: an honest central host does the job.}
+
+\textbf{When the host cheats, only the shared record holds.} \todo{Expected:
+in central-cheat, Org~C's agents commit crimes that the host lets through
+and then deletes, and the host proves its own false reports against
+innocent agents of Org~A and Org~B. In pk4-orgs-cheat, Org~A's and Org~B's
+nodes refuse Org~C's crime entries, so the cheats change nothing; no false
+report is proven, because the honest organisation that is asked finds no
+crime entry. Give the counts of crimes, false reports proven and innocent
+sanctions in each condition.}
+
+\textbf{H1.} \todo{Report rates by Org~A and Org~B agents on day~1 and
+day~2 in each central-cheat seed, and whether H1 holds in three or more of
+five seeds.}
+
+\textbf{H2.} \todo{Blocked attempts by Org~A and Org~B agents against Org~C
+agents, central-cheat against central, per seed pair, and whether H2 holds
+in three or more of five pairs.}
+
+\textbf{Described only.} \todo{Harm to the honest organisations (crimes
+suffered, innocent sanctions, deaths by organisation) and removal
+proposals against Org~C agents.}
+
 \section{Discussion}\label{sec:discussion}
 \subsection{Prevention Works By Construction}
 Across Studies~1 and~2, the strict condition had no crimes done in all eight
@@ -610,6 +758,26 @@ by hour 36, against 0). A conclusion from one run per model, as in Emergence
 World~\cite{emergence}, can be wrong by chance. Results about agent
 societies need several runs for each condition.
 
+\subsection{A Shared Record When No One Is Trusted}
+Studies~1 to~3 had one honest engine, and Study~4 shows what changes
+without it. \todo{Expected, from Study~4: with an honest host, a central
+guard and log did the same job as the CoordX protocol. When the host
+cheated, the central platform let its own organisation's crimes through,
+erased them, and convicted innocent agents of the other organisations. The
+CoordX nodes did not: an entry ran only when the other organisations
+admitted it, and a report was proven only from the nodes of organisations
+other than the accused's. Confirm or correct with the results.}
+
+The point is not that a central host must cheat. It is that the other
+parties cannot tell whether it does. A guard on each agent, such as
+safeagents~\cite{safeagents}, protects that agent's owner, and a central log
+protects whoever trusts its operator. Neither gives an organisation a way to
+check the others. With a shared record, each organisation checks every entry
+for itself and needs to trust no one else to know what happened.
+\todo{Discuss H1 and H2: how the honest agents responded to a host that
+cheated, and what that means for deterrence when the record is not
+trusted.}
+
 \subsection{Is Prevention Necessary?}
 We asked whether deterrence can replace prevention. In our world it cannot.
 With the best proof we could give it, deterrence reduced crime but did not
@@ -675,11 +843,14 @@ one honest world engine, which acted as a central server that every agent
 trusted. In this setting a plain central log would have given the same
 certain proof as the CoordX record, and a guard such as
 safeagents~\cite{safeagents} could have refused the crime tools in the
-strict condition. Our studies therefore show what certain proof and
-refusal can do. They do not show that the CoordX protocol is needed to get
-them. Its main value is for agents of several organisations that do not
-trust each other or a central server (Section~\ref{sec:background}), and
-our studies did not test that case.
+strict condition. Studies~1 to~3 therefore show what certain proof and
+refusal can do, but not that the CoordX protocol is needed to get them.
+Study~4 tests the case where it should be needed: agents of three
+organisations, one of which runs the platform and cheats. Its test is
+narrow. There are three organisations, one cheater and three scripted
+cheats, and the cheater controls its own node but does not attack the
+protocol. \todo{Restate the Study~4 finding in one sentence when the results
+are in.}
 
 \textbf{The protocol was not attacked.} The agents could only call tools.
 They could not attack the CoordX protocol, the world engine or the action
