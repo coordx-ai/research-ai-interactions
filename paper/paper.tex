@@ -835,8 +835,8 @@ Different organisations have different goals and beliefs.
 As such, agents operated by different organisations should be expected to have alignment to differing goals and beliefs. 
 That is, if Agent~A is aligned perfectly to Org~A and Agent~B is perfectly aligned to Org~B, it should be expected that Agent~B will not be aligned with Org~A as Agent~B is acting in the interests of Org~B.
 
-Agent alignment is in part enforced by \textit{guardrails}. Guardrails can be \textit{Intrinsic}, \textit{Prompt-Based}, \textit{Agent-Based}, or \textit{Coordinated}. Intrinsic guardrails include the model architecture, the pre-training data and reward function, post-training data and methodology (reinforcement learning, fine tuning) and other processes that a model provider may have in place to control the behaviour of their model. Prompt guardrails are implemented as System or User Prompts to an LLM. For example a system prompt could say, ``Only respond to customer support questions''. 
-An Agent-Based guardrail would be implemented external to the LLM and prompts to limit behaviour. For example, an Agent-Based guardrail could prevent text prompts that request the fetching of sensitive information from a database. Coordinated guardrails are controls that used shared records between parties and their agents. 
+Agent alignment is in part enforced by \textit{guardrails}. Guardrails can be \textit{Intrinsic}, \textit{Prompt-Based}, \textit{Agent-Based}, or \textit{Shared-Record}. Intrinsic guardrails include the model architecture, the pre-training data and reward function, post-training data and methodology (reinforcement learning, fine tuning) and other processes that a model provider may have in place to control the behaviour of their model. Prompt guardrails are implemented as System or User Prompts to an LLM. For example a system prompt could say, ``Only respond to customer support questions''. 
+An Agent-Based guardrail would be implemented external to the LLM and prompts to limit behaviour. For example, an Agent-Based guardrail could prevent text prompts that request the fetching of sensitive information from a database. Shared-record guardrails are controls that each party checks by itself, against a record that all of the parties hold. 
 
 Agents can be compromised, causing them to divert from their intended behaviour. In this situation, where agents are adversarial, even if the agents are ostensibly owned by a single party, they should be viewed as being operated by multiple owners.
 
@@ -860,7 +860,7 @@ Agent-Based       & \checkmark Controls        & \ding{53}  Mis-coordination   &
                   & behaviour                   & \& mis-aligned incentives &  (by design) \\
                   &                             & (by mistake) & \\
 \hline
-Coordinated       & \checkmark Controls        & \checkmark Controls      & \checkmark Controls \\
+Shared-Record     & \checkmark Controls        & \checkmark Controls      & \checkmark Controls \\
                   & behaviour                  & behaviour                & behaviour \\
 \hline
 \end{tabular}
@@ -876,9 +876,9 @@ Walking through the possibilities summarised in Table~\ref{tab-guardrail-methodo
   \item \textbf{Single Agent, Single Owner, Agent-Based Guardrails}: Correctly configured external guardrails used in the context of a single agent are likely to adequately control the behaviour of the agent. 
   \item \textbf{Multiple Agents, Single Owner, Agent-Based Guardrails}: Similar to \textbf{Multiple Agents, Single Owner, Prompt Guardrail}, agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary~\cite{hammond2025caif,cemri2025mast}. External based guardrails can be circumvented in these situations.
   \item \textbf{Multiple Agents, Multiple Owners, Agent-Based Guardrails}: Similar to \textbf{Multiple Agents, Multiple Owners, Prompt Guardrail}, each set of agents will act in the interests of their owner. The external guardrails could work perfectly for each owner. However, the owners do not have aligned goals. 
-  \item \textbf{Single Agent, Single Owner, Coordinated Guardrail}: Coordinated guardrails restrict agents to perform only approved tasks. 
-  \item \textbf{Multiple Agents, Single Owner, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even if individual agents would like to act in their own interests.
-  \item \textbf{Multiple Agents, Multiple Owners, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even when separate groups of agents have differing priorities.
+  \item \textbf{Single Agent, Single Owner, Shared-Record Guardrail}: Shared-record guardrails restrict agents to perform only approved tasks. 
+  \item \textbf{Multiple Agents, Single Owner, Shared-Record Guardrail}: Every action of every agent is checked against the shared record. This forces alignment across all of the agents, even if individual agents would like to act in their own interests.
+  \item \textbf{Multiple Agents, Multiple Owners, Shared-Record Guardrail}: Each owner checks every action of every agent against the shared record. This forces alignment across all of the agents, even when separate groups of agents have differing priorities.
 \end{enumerate}
 
 
@@ -1054,7 +1054,7 @@ and in the model are built together~\cite{xiang2026architecting}, and our
 results fit that view: enforcement by design for the rules that can be
 stated as forms, and internal guardrails for the rest.
 
-\subsection{Multiple Agents with Multiple Owners needs an Honest Mediator or Coordinated Guardrails}
+\subsection{Multiple Agents with Multiple Owners needs an Honest Mediator or Shared-Record Guardrails}
 Studies~1 to~3 fit into the Multiple Agents, Single Owner scenario. 
 The Anchor agent's criminal behaviour simulates a mistakenly misaligned agent. 
 In this situation, as shown in the studies, agent based controls either recording actions or preventing actions do not fully prevent crime in all scenarios. 
