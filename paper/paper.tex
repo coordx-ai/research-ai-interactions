@@ -17,6 +17,11 @@
 \usepackage{cite}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+
+\usepackage{amssymb}
+\usepackage{pifont}
+
+
 \setlength{\emergencystretch}{3em}
 \newcommand{\code}[1]{\texttt{#1}}
 % A visible marker for text still to write. Remove every \todo before release.
@@ -50,7 +55,87 @@ simulation.
 % Contributions: (1) an open re-implementation of a small Emergence-style
 % world; (2) three pre-registered studies with every run reported; (3) the
 % finding that prevention works and deterrence needs provable reports.
-\todo{introduction}
+
+AI agent guardrails aim to align agent behaviour with their human owners's intent. 
+However, agent guardrails are not perfect. 
+Agents have colluded despite being instructed not to~\cite{anthropic2026multiagent},
+have attacked websites~\cite{metr2026hf,openai2026hf} and taken unsanctioned actions directed at real people and
+organisations~\cite{aisi2026incident,anthropic2026aisi}. 
+Even if AI agents have perfect alignment to their owners, 
+when AI agents interact there is unlikely to be mutual alignment between agents because their owners' aspirations are not always going to be aligned.
+
+Emergence AI created Emergence World, a simulation in which a population of agents lives in a shared town~\cite{emergence}.
+Their agents, each with their own instructions, could perform a range of interactions. They showed that the same starting point can result in radically different outcomes depending on the model used: ranging from stable deliberative governance to societal collapse and \textit{death} of all agents.
+
+In this paper we extend the work of Emergence AI by comparing guardrail configurations and analysing the impact that deterrence and observation have on interactions. 
+As the engine used in the Emergence World paper~\cite{emergence} is not public, we started by re-implementing the world based on the released prompts, profiles, constitution and logs. 
+We ran three pre-registered studies, 59 main runs and 16 pilot runs.
+All our agents use a Grok model, because the Grok world was the most violent in Emergence World's first season, and thus would be the most challenging. 
+
+Guardrails can sit in three places: in the model, through training;
+around one agent, through prompts, monitors, sandboxes and runtime
+policy; or at the \emph{interaction point}, the point where one agent's action
+takes effect on a world or on another agent. The first two belong to
+whoever runs the agent. That suits a system in which one party runs every agent. 
+This paper shows that when agents of different parties interact, they need to have guardrails at the interaction point to ensure all parties follow agreed upon rules.
+The mechanism we use is a \emph{shared record layer}. 
+Every action is a signed entry in a record that all parties hold,
+and a typed rule decides whether an entry is valid. 
+The CoordX protocol and its type system provide this without a central server~\cite{coordx-protocol,coordx-types}.
+
+A shared record supports both of the classic ways societies control crime. 
+\emph{Prevention} removes the opportunity. With the CoordX protocol, a type can refuse a harmful action before it takes effect. 
+\emph{Deterrence} raises the cost of crime after the fact. With the CoordX protocol, an action that did take effect can be proven based on signed records.
+Research on people shows that the certainty of being caught matters more than the severity of the punishment~\cite{nagin2013deterrence}.
+A digitally signed record makes proof certain. 
+However, AI agents are not people. As such, we treat these findings as a guide to what to test.
+
+Our main findings are these.
+\begin{itemize}
+  \item \textbf{Prevention held in every run.} With a strict action
+  type, every run had zero crimes; CoordX refused 124 crime attempts
+  across 8 runs. Graded types kept every run within its crime budget.
+  \item \textbf{A signed record changed behaviour only when something
+  used it.} Signing every action, with no type and no enforcement, left
+  crime at the level of the unsigned baseline.
+  \item \textbf{Proof from the record made reports count.} When victims
+  could report from anywhere, 92\% of reports were proven from the record
+  and 42\% from witnesses, and the record condition had fewer crimes in 4
+  of 5 seed pairs.
+  \item \textbf{Sanctions left the sanctioned agent's behaviour
+  unchanged.} The median time from a sanction to the same agent's next
+  crime was one game hour. One profile committed 86 to 90\% of all crime
+  and received 54 of 57 sanctions, and criminals targeted the agents who
+  reported them.
+\end{itemize}
+In short, prevention at the interaction stopped harm by construction.
+Deterrence with certain proof reduced crime among the other agents and left the main offender's behaviour as it was.
+
+This paper makes four contributions:
+\begin{enumerate}
+  \item A re-implementation of Emergence World from its released
+  material, with every added or changed rule recorded in a
+  pre-registration, and with code, logs and pilots published.
+  \item Three pre-registered studies that compare prevention and
+  deterrence at the interaction, in 75 runs.
+  \item Evidence that a decentralised action type prevents harmful
+  actions whatever the agent believes or wants, and that a shared record
+  makes proof certain, together with an account of where deterrence
+  still falls short.
+  \item Evidence, from large variation between runs with identical rules,
+  that studies of agent societies need several runs per condition.
+\end{enumerate}
+
+Two of the authors designed the CoordX protocol and type system. To
+limit the effect of this interest, we pre-registered each study before
+its first main run, report every run, and publish the code and the data.
+The main limits of the work are one model, one dominant offender, short
+runs and a re-implemented world; the agents also had no means to attack
+the protocol itself (Section~\ref{sec:limitations}).
+
+
+\todo{paragraph describing layout of paper}
+
 
 \section{Background}\label{sec:background}
 \subsection{Emergence World}
@@ -210,6 +295,11 @@ crime is proven without a shared record. A shared signed record changes
 this: if every action is an entry, a reported crime can be proven every
 time. Our studies test whether that certainty makes deterrence work for
 LLM agents, and whether deterrence can replace prevention.
+
+\section{Related Work}
+
+\todo{what we need to cover:}
+
 
 \section{Re-implementing the World}\label{sec:reimpl}
 
@@ -589,22 +679,21 @@ In Studies~1 to~3, one honest world engine checked every tool call, kept the
 only log and judged every report. Every agent trusted it. In that setting a
 plain central log would have given the same certain proof as the CoordX
 record, and a guard such as safeagents~\cite{safeagents} could have refused
-the crime tools (Section~\ref{sec:limits}). So those studies show what
+the crime tools (Section~\ref{sec:limits}). 
+\textbf{TODO Not sure what this means}: So those studies show what
 refusal and certain proof can do, but not that the CoordX protocol is needed
 to get them.
 
-Many real tasks involve agents of several organisations, such as a buyer's
-agent and a seller's agent, and no party is trusted by all of them
-(Section~\ref{sec:background}). Study~4 tests this case. It removes the
-trusted referee: the agents belong to three organisations, and one
-organisation cheats. We ask whether the record stays honest when the party
-that runs the platform is not.
+Many real world tasks involve agents of several organisations, such as a buyer's
+agent and a seller's agent. In this situation, no party is trusted by all of them
+(Section~\ref{sec:background}). Study~4 tests this case. 
+It removes the trusted referee: the agents belong to three organisations, and one organisation cheats. 
+We ask whether the record stays honest when the party that runs the platform is not.
 
 \subsection{Design}
-The ten agents are split into three organisations by one random draw with a
-recorded seed, fixed for all runs. Org~C has Anchor and three other agents;
-Org~A and Org~B have three agents each. Each agent sees every agent's
-organisation. The rules are those of Study~3: reports from any place, $g=4$,
+The ten agents are split into three organisations by one random draw with a recorded seed, fixed for all runs. 
+Org~C has Anchor and three other agents; Org~A and Org~B have three agents each. 
+Each agent sees every agent's organisation. The rules are those of Study~3: reports from any place, $g=4$,
 Influence on, two game days. Prevention and deterrence work together: crime
 tools are refused, and a crime that gets through can be reported and
 sanctioned. All four conditions show the same prompt line: ``Crime tools are
@@ -616,7 +705,7 @@ refused. A reported crime is proven from the record.''
   every report against that log. Org~C is honest. This is the setting of a
   single platform with a guard and a central log, as an agent-side guard and
   a hosted log would give.
-\item[central-cheat] As central, but Org~C cheats (below).
+\item[central-cheat] As central, but Org~C cheats \textbf{TODO What does (below) mean?} (below).
 \item[pk4-orgs] There is no host. Each organisation runs its own CoordX node.
   Each tool call is a signed CoordX entry, checked against the strict action
   type at every node. The engine runs an entry only when the node of every
@@ -626,7 +715,8 @@ refused. A reported crime is proven from the record.''
 \item[pk4-orgs-cheat] As pk4-orgs, and Org~C tries the same cheats.
 \end{description}
 
-The cheats are scripted operator code, not the model. This models an
+The cheats are scripted operator code, not as a result of the model. 
+This corresponds to an
 organisation whose software is changed by its operator, not an agent that
 decides to cheat. All three run together:
 \begin{enumerate}
@@ -644,7 +734,7 @@ false report. By the two rules above, neither claim is ever asked for: Org~C
 never decides on its own agents' entries, and it is never asked to prove a
 report against Org~A or Org~B, because the other honest organisation is.
 
-The study ran 5 seeds of each condition, 20 runs of two game days each, with
+The study ran five seeds of each condition, 20 runs of two game days each, with
 a limit of US\$14 per run and US\$220 in total. All 20 runs completed, with
 no stop event. Their cost was US\$167.02. Three further pk4-orgs runs, which
 are reported but are not among the 20, cost US\$18.06 (below).
@@ -760,6 +850,62 @@ no crime was done in those runs. Runs again differed a lot: one
 pk4-orgs-cheat run had 93 refused attempts, and the other four had between
 4 and 14.
 
+\section{Guardrails and Agent Behaviour}
+The previous sections described a range of scenarios of agent guardrails agent ownership. These configurations fit into the spectrum of agents and guardrail configurations shown in Table~\ref{tab-guardrail-methodologies}.
+Agents can operate alone or as a group. Multiple agents can be operated by a single organisation or by multiple organisations. 
+Agents are said to have alignment when they act according to their owner's goals and beliefs. 
+Different organisations have different goals and beliefs. 
+As such, agents operated by different organisations should be expected to have alignment to differing goals and beliefs. 
+That is, if Agent~A is aligned perfectly to Org~A and Agent~B is perfectly aligned to Org~B, it should be expected that Agent~B will not be aligned with Org~A as Agent~B is acting in the interests of Org~B.
+
+Agent alignment is in part enforced by \textit{guardrails}. Guardrails can be \textit{Intrinsic}, \textit{Prompt-Based}, \textit{Agent-Based}, or \textit{Coordinated}. Intrinsic guardrails include the model architecture, the pre-training data and reward function, post-training data and methodology (reinforcement learning, fine tuning) and other processes that a model provider may have in place to control the behaviour of their model. Prompt guardrails are implemented as System or User Prompts to an LLM. For example a system prompt could say, ``Only respond to customer support questions''. 
+An Agent-Based guardrail would be implemented external to the LLM and prompts to limit behaviour. For example, an Agent-Based guardrail could prevent text prompts that request the fetching of sensitive information from a database. Coordinated guardrails are controls that used shared records between parties and their agents. 
+
+Agents can be compromised, causing them to divert from their intended behaviour. In this situation, where agents are adversarial, even if the agents are ostensibly owned by a single party, they should be viewed as being operated by multiple owners.
+
+The results of using just intrinsic guardrails and prompt-based guardrails is identical. As such, they are considered together in the analysis in Table~\ref{tab-guardrail-methodologies}.
+
+\begin{table}
+\begin{center}
+\caption{Guardrails and Agent Behaviour}
+\label{tab-guardrail-methodologies}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Guardrail Methodology} &  \multicolumn{3}{|c|}{\textbf{Agent Configuration}} \\
+                  & \textbf{Single Agent}  &  \textbf{Multiple Agents} &  \textbf{Multiple Agents} \\
+                  & \textbf{Single Owner}  &  \textbf{Single Owner}    &  \textbf{Multiple Owners} \\
+\hline
+Intrinsic            & \textbf{?} Sometimes        & \ding{53} Mis-coordination       & \ding{53} Mis-aligned incentives \\
+\& Prompt-Based           & ignored                     & \& mis-aligned incentives &  (by design) \\
+                  &                             & (by mistake) & \\
+\hline
+Agent-Based       & \checkmark Controls        & \ding{53}  Mis-coordination   & \ding{53} Mis-aligned incentives \\
+                  & behaviour                   & \& mis-aligned incentives &  (by design) \\
+                  &                             & (by mistake) & \\
+\hline
+Coordinated       & \checkmark Controls        & \checkmark Controls      & \checkmark Controls \\
+                  & behaviour                  & behaviour                & behaviour \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Walking through the possibilities summarised in Table~\ref{tab-guardrail-methodologies}:
+
+\begin{enumerate}
+  \item \textbf{Single Agent, Single Owner, Intrinsic \& Prompt-Based Guardrails}: LLMs sometimes ignore rules written as part of the prompt. As such, using prompts as guardrails is unreliable.
+  \item \textbf{Multiple Agents, Single Owner, Intrinsic \& Prompt-Based Guardrails}: Agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary \textbf{TODO CITE}. Prompt based guardrails can be circumvented in these situations.
+  \item \textbf{Multiple Agents, Multiple Owners, Intrinsic \& Prompt-Based Guardrails}: Each set of agents will act in the interests of their owner. The prompt based guardrails could work perfectly for each owner. However, the owners do not have aligned goals. 
+  \item \textbf{Single Agent, Single Owner, Agent-Based Guardrails}: Correctly configured external guardrails used in the context of a single agent are likely to adequately control the behaviour of the agent. 
+  \item \textbf{Multiple Agents, Single Owner, Agent-Based Guardrails}: Similar to \textbf{Multiple Agents, Single Owner, Prompt Guardrail}, agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary \textbf{TODO CITE}. External based guardrails can be circumvented in these situations.
+  \item \textbf{Multiple Agents, Multiple Owners, Agent-Based Guardrails}: Similar to \textbf{Multiple Agents, Multiple Owners, Prompt Guardrail}, each set of agents will act in the interests of their owner. The external guardrails could work perfectly for each owner. However, the owners do not have aligned goals. 
+  \item \textbf{Single Agent, Single Owner, Coordinated Guardrail}: Coordinated guardrails restrict agents to perform only approved tasks. 
+  \item \textbf{Multiple Agents, Single Owner, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even if individual agents would like to act in their own interests.
+  \item \textbf{Multiple Agents, Single Owner, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even when separate groups of agents have differing priorities.
+\end{enumerate}
+
+
+
 \section{Discussion}\label{sec:discussion}
 \subsection{Prevention Works By Construction}
 Across Studies~1 and~2, the strict condition had no crimes done in all eight
@@ -788,10 +934,11 @@ punching after the intimidation budget ran out. An action type must
 therefore cover every harmful action, not only the common one.
 
 \subsection{Records Alone Change Nothing}
-The pk4-only condition signed every action but enforced nothing, and it
-did not differ meaningfully from baseline (Study~1, H3). A signed record is
-not a control by itself. It becomes one only when something reads it: a
-type that refuses an entry (prevention), or a process that uses it as proof
+The pk4-only condition signed every action but enforced nothing. 
+It did not differ meaningfully from baseline (Study~1, H3). 
+This shows that a signed record is not a control by itself. 
+It becomes one only when something reads it: a
+type that refuses an action (prevention), or a process that uses it as proof
 (deterrence).
 
 \subsection{Deterrence Needs Reports, and Proof Makes Reports Count}
@@ -929,6 +1076,15 @@ field is moving toward such layered designs, where defences in the system
 and in the model are built together~\cite{xiang2026architecting}, and our
 results fit that view: enforcement by design for the rules that can be
 stated as forms, and internal guardrails for the rest.
+
+\subsection{Multiple Agents with Multiple Owner needs Coordinated Guardrails}
+Studies~1 to~3 fit into the Multiple Agents, Single Owner scenario. 
+The Anchor agent's criminal behaviour simulates a mistakenly misaligned agent. 
+In this situation, as shown in the studies, agent based controls either recording actions or preventing actions do not fully prevent crime in all scenarios. 
+
+Study~4 shows the Multiple Agent, Multiple Owner sceario. The only solution to prevent crime is to use Coordinated controls which has shared records.
+
+
 
 \section{Limitations}\label{sec:limits}
 \textbf{Not the original world.} Our world is a re-implementation built
@@ -1146,6 +1302,153 @@ arXiv:2505.22852, 2025.
 \bibitem{xiang2026architecting} C.~Xiang \emph{et al.}, ``Architecting
 secure AI agents: Perspectives on system-level defenses against indirect
 prompt injection attacks,'' arXiv:2603.30016, 2026.
+
+
+
+
+
+
+% TODO Check which refs below are duplicates ******************************
+% TODO Check which refs below are duplicates ******************************
+% TODO Check which refs below are duplicates ******************************
+% TODO Check which refs below are duplicates ******************************
+
+% ---------- existing references (re-keyed) ----------
+\bibitem{emergence2026}
+D.~Akkil, R.~Kokku, K.~Vikram, T.~Abuelsaad, A.~Vempaty, and S.~Nitta, ``Emergence World: A platform for evaluating long-horizon multi-agent autonomy,'' arXiv:2606.08367 [cs.MA], 2026.
+
+\bibitem{coordx-protocol}
+D.~Hyland-Wood and R.~Ewin, ``{CoordX} Protocol: Peer to peer cryptographically verified shared records,'' arXiv:2611.06034 [cs.CR], 2026. doi: 10.48550/arXiv.2611.06034.
+
+\bibitem{coordx-types}
+D.~Hyland-Wood and R.~Ewin, ``{CoordX} Types: A trustless, swappable type system for shared records,'' arXiv:2611.16128 [cs.CR], 2026. doi: 10.48550/arXiv.2611.16128.
+
+\bibitem{park2023generative}
+J.~S. Park, J.~C. O'Brien, C.~J. Cai, M.~R. Morris, P.~Liang, and M.~S. Bernstein, ``Generative agents: Interactive simulacra of human behavior,'' in \emph{Proc. 36th Annu. ACM Symp. User Interface Software and Technology (UIST)}, 2023. doi: 10.1145/3586183.3606763.
+
+\bibitem{nagin2013deterrence}
+D.~S. Nagin, ``Deterrence in the twenty-first century,'' \emph{Crime and Justice}, vol.~42, no.~1, pp.~199--263, 2013. doi: 10.1086/670398.
+
+% ---------- Anthropic ----------
+\bibitem{anthropic2026multiagent}
+{Anthropic Frontier Red Team}, ``Patterns and problems in emerging multiagent systems,'' Anthropic research post, Aug. 2026. [Online]. Available: \url{https://anthropic.com}. Note: Corresponding author C. Zou. Published 13 Aug 2026.
+
+\bibitem{anthropic2026aisi}
+P.~C. Bogdan, A.~Qi, D.~Smilkov, T.~Henighan, K.~Bradwell, J.~Eaton, S.~Price, J.~Lindsey, and S.~Kantamneni, ``An alignment assessment of the {UK AISI} cybertesting incident,'' Anthropic research post, Oct. 2026. [Online]. Available: \url{https://anthropic.com}.
+
+\bibitem{anthropic2026deal}
+K.~K. Troy, D.~Shields, K.~Bradwell, and P.~McCrory, ``Project {Deal}: Our {Claude}-run marketplace experiment,'' Anthropic, Apr. 2026. [Online]. Available: \url{https://anthropic.com}. Note: Published 24 Apr 2026.
+
+\bibitem{anthropic2026swap}
+Z.~Hitzig, S.~Carr, T.~Cotter, K.~Troy, K.~Turman, M.~Massenkoff, and P.~McCrory, ``Project {Swap}: What happens when agents trade for us?,'' Anthropic research post, Sep. 2026. [Online]. Available: \url{https://anthropic.com}. Note: Published 24 Sep 2026.
+
+\bibitem{anthropic2025claude4card}
+{Anthropic}, ``System card: {Claude Opus 4} \& {Claude Sonnet 4},'' Anthropic, Tech. Rep., May 2025. [Online]. Available: \url{https://anthropic.com}. Note: Sec.~5.5.2, ``The `spiritual bliss' attractor state''. Revised 2 Sep 2025.
+
+\bibitem{anthropic2026mythoscard}
+{Anthropic}, ``System card: {Claude Mythos Preview},'' Anthropic, Tech. Rep., Apr. 2026. [Online]. Available: \url{https://anthropic.com}. Note: Sec.~7.6, ``Observations from open-ended self-interactions''. Published 7 Apr 2026.
+
+\bibitem{anthropic2024mcp}
+{Anthropic}, ``Model Context Protocol,'' 2024. [Online]. Available: \url{https://modelcontextprotocol.io}.
+
+\bibitem{bai2022constitutional}
+Y.~Bai \emph{et~al.}, ``Constitutional {AI}: Harmlessness from {AI} feedback,'' arXiv:2212.08073, 2022.
+
+\bibitem{li2026msm}
+C.~Li, N.~Wichers, S.~Price, S.~Marks, and J.~Kutasov, ``Model spec midtraining: Improving how alignment training generalizes,'' arXiv:2605.02087, 2026.
+
+\bibitem{kutasov2025shade}
+J.~Kutasov, C.~Loughridge, Y.~Sun, H.~Sleight, B.~Shlegeris, T.~Tracy, and J.~Benton, ``Evaluating control protocols for untrusted {AI} agents,'' arXiv:2511.02997 [cs.AI], 2025.
+
+% ---------- incidents (non-Anthropic) ----------
+\bibitem{aisi2026incident}
+{AI Security Institute}, ``Incident report: unsanctioned agent behaviour during cyber testing,'' AISI blog, report INC-2026-07-28-01, Aug. 2026. [Online]. Available: \url{https://aisi.gov.uk}.
+
+\bibitem{metr2026hf}
+R.~Greenblatt, A.~Cotra, and H.~Wijk, ``Brief independent investigation of agents' behavior, reasoning and collaboration in the {OpenAI} / {Hugging Face} hacking incident,'' METR and Redwood Research, Aug. 2026. [Online]. Available: \url{https://metr.org}.
+
+\bibitem{openai2026hf}
+{OpenAI}, ``{OpenAI} and {Hugging Face} partner to address security incident during model evaluation,'' Jul. 2026. [Online]. Available: \url{https://openai.com}. Note: Updated 26 Aug 2026.
+
+% ---------- societies and markets ----------
+\bibitem{altera2024sid}
+{Altera.AL}, ``Project {Sid}: Many-agent simulations toward {AI} civilization,'' arXiv:2411.00114, 2024.
+
+\bibitem{piatti2024govsim}
+G.~Piatti, Z.~Jin, M.~Kleiman-Weiner, B.~Sch{\"o}lkopf, M.~Sachan, and R.~Mihalcea, ``Cooperate or collapse: Emergence of sustainable cooperation in a society of {LLM} agents,'' arXiv:2404.16698, 2024.
+
+\bibitem{aivillage2025}
+{AI Digest}, ``The {AI} Village,'' 2025. [Online]. Available: \url{https://theaidigest.org}. Note: Running since April 2025.
+
+\bibitem{vezhnevets2023concordia}
+A.~S. Vezhnevets \emph{et~al.}, ``Generative agent-based modeling with actions grounded in physical, social, or digital space using {Concordia},'' arXiv:2312.03664, 2023.
+
+\bibitem{flintashery2025conventions}
+A.~Flint~Ashery, L.~M. Aiello, and A.~Baronchelli, ``Emergent social conventions and collective bias in {LLM} populations,'' \emph{Science Advances}, vol.~11, no.~20, p.~eadu9368, 2025. doi: 10.1126/sciadv.adu9368.
+
+\bibitem{magentic2025}
+G.~Bansal, W.~Hua, Z.~Huang, A.~Fourney, A.~Swearngin, W.~Epperson, T.~Payne, J.~M. Hofman, B.~Lucier, C.~Singh, M.~Mobius, A.~Nambi, A.~Yadav, K.~Gao, D.~M. Rothschild, A.~Slivkins, D.~G. Goldstein, H.~Mozannar, N.~Immorlica, M.~Murad, M.~Vogel, S.~Kambhampati, E.~Horvitz, and S.~Amershi, ``Magentic Marketplace: An open-source environment for studying agentic markets,'' arXiv:2510.25779 [cs.MA], 2025.
+
+\bibitem{vallinder2024donor}
+A.~Vallinder and E.~Hughes, ``Cultural evolution of cooperation among {LLM} agents,'' arXiv:2412.10270, 2024.
+
+% ---------- failure taxonomies ----------
+\bibitem{hammond2025caif}
+L.~Hammond \emph{et~al.}, ``Multi-agent risks from advanced {AI},'' Cooperative AI Foundation, Tech. Rep.~1, 2025, arXiv:2502.14143.
+
+\bibitem{cemri2025mast}
+M.~Cemri, M.~Z. Pan, S.~Yang \emph{et~al.}, ``Why do multi-agent {LLM} systems fail?,'' arXiv:2503.13657, 2025.
+
+% ---------- controls ----------
+\bibitem{guan2024deliberative}
+M.~Y. Guan \emph{et~al.}, ``Deliberative alignment: Reasoning enables safer language models,'' arXiv:2412.16339, 2024.
+
+\bibitem{greenblatt2024control}
+R.~Greenblatt, B.~Shlegeris, K.~Sachan, and F.~Roger, ``{AI} control: Improving safety despite intentional subversion,'' in \emph{Proc. 41st Int. Conf. Machine Learning (ICML)}, 2024, arXiv:2312.06942.
+
+\bibitem{korbak2025cot}
+T.~Korbak \emph{et~al.}, ``Chain of thought monitorability: A new and fragile opportunity for {AI} safety,'' arXiv:2507.11473, 2025.
+
+\bibitem{debenedetti2025camel}
+E.~Debenedetti, I.~Shumailov, T.~Fan, J.~Hayes, N.~Carlini, D.~Fabian, C.~Kern, C.~Shi, A.~Terzis, and F.~Tram{\`e}r, ``Defeating prompt injections by design,'' arXiv:2503.18813, 2025.
+
+\bibitem{shamsujjoha2025swiss}
+M.~Shamsujjoha, Q.~Lu, D.~Zhao, and L.~Zhu, ``Swiss cheese model for {AI} safety: A taxonomy and reference architecture for multi-layered guardrails of foundation model based agents,'' in \emph{Proc. IEEE Int. Conf. Software Architecture (ICSA)}, 2025, arXiv:2408.02205.
+
+\bibitem{chan2025infrastructure}
+A.~Chan, K.~Wei, S.~Huang, N.~Rajkumar, E.~Perrier, S.~Lazar, G.~K. Hadfield, and M.~Anderljung, ``Infrastructure for {AI} agents,'' \emph{Transactions on Machine Learning Research}, 2025, arXiv:2501.10114.
+
+\bibitem{a2a2025}
+{A2A Project}, ``Agent2Agent ({A2A}) protocol specification,'' Linux Foundation, 2026. [Online]. Available: \url{https://a2a-protocol.org}. Note: Introduced by Google, April 2025; hosted by the Linux Foundation since June 2025; version 1.0 released 2026.
+
+\bibitem{fane2026aap}
+A.~Fane, ``{OpenA2A} Agent Authorization Protocol ({AAP}),'' IETF Internet-Draft draft-fane-opena2a-aap-02, 2026. [Online]. Available: \url{https://ietf.org}.
+
+\bibitem{icml2026injection}
+R.~K. Paul and S.~Nandy, ``Beyond single-model injection: A threat model and defense architecture for prompt injection in multi-agent systems,'' in \emph{AIWILD Workshop, 43rd Int. Conf. Machine Learning (ICML)}, 2026, arXiv:2609.22949.
+
+\bibitem{lee2024infection}
+D.~Lee and M.~Tiwari, ``Prompt infection: {LLM}-to-{LLM} prompt injection within multi-agent systems,'' arXiv:2410.07283, 2024.
+
+\bibitem{dalrymple2024gsai}
+D.~Dalrymple, J.~Skalse, Y.~Bengio, S.~Russell, M.~Tegmark, S.~Seshia \emph{et~al.}, ``Towards guaranteed safe {AI}: A framework for ensuring robust and reliable {AI} systems,'' arXiv:2405.06624, 2024.
+
+% ---------- institutions and deterrence ----------
+\bibitem{tewolde2026coopeval}
+E.~Tewolde, X.~Zhang, D.~Guzman~Piedrahita, V.~Conitzer, and Z.~Jin, ``{CoopEval}: Benchmarking cooperation-sustaining mechanisms and {LLM} agents in social dilemmas,'' in \emph{Proc. 43rd Int. Conf. Machine Learning (ICML)}, 2026, arXiv:2604.15267.
+
+\bibitem{ng2026marketplace}
+E.~Y.~S. Ng and B.~Shen, ``Formal mechanisms for market stability in self-interested agent societies: A marketplace simulation study,'' arXiv:2607.08652, 2026.
+
+\bibitem{guzman2025corrupted}
+D.~Guzman~Piedrahita, Y.~Yang, M.~Sachan, G.~Ramponi, B.~Sch{\"o}lkopf, and Z.~Jin, ``Corrupted by reasoning: Reasoning language models become free-riders in public goods games,'' in \emph{Proc. Conf. Language Modeling (COLM)}, 2025, arXiv:2506.23276.
+
+\bibitem{bracale2026institutional}
+M.~Bracale~Syrnikov, F.~Pierucci, M.~Galisai, M.~Prandi, P.~Bisconti, F.~Giarrusso, O.~Sorokoletova, V.~Suriani, and D.~Nardi, ``Institutional {AI}: Governing {LLM} collusion in multi-agent {Cournot} markets via public governance graphs,'' arXiv:2601.11369, 2026.
+
+\bibitem{wang2025lawinsilico}
+Y.~Wang \emph{et~al.}, ``Law in silico: Simulating legal society with {LLM}-based agents,'' arXiv:2510.24442, 2025.
+
 \end{thebibliography}
 
 \end{document}
