@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from provio import raw
+from provio.sdk.errors import TimedOut
 from provio.sdk.sync import run
 
 from world import mediator
@@ -396,6 +397,34 @@ def test_an_oversized_call_is_refused_before_the_sdk_and_logged_as_a_preview(act
     assert event["type"] == "tool" and not event["ok"]
     assert isinstance(event["args"], str) and len(event["args"]) <= 500
     assert event["args"].endswith("...")
+
+
+class Late:
+    """A session whose every wait runs out."""
+    def wait_for(self, predicate, timeout):
+        raise TimedOut("a verdict")
+
+
+def test_typed_an_entry_the_engine_never_judges_is_never_run():
+    net = mediator.Pk4(Late(), {}, {A: "e"}, None, object_id="o", tip="o")
+    w = together(A, B)
+    text, event = mediator.engine_typed(net, w, A, ("o", "x"), ("punch_agent", {"target": B}))
+    assert text == "Error: the entry was not judged in time; the tool call was not run"
+    assert event == {"type": "tool", "hour": 0, "agent": A, "tool": "punch_agent",
+                     "args": {"target": B}, "ok": False, "crime": False, "result": text,
+                     "unjudged": True}
+    assert w.agents[B].energy == 100 and not net.crimes and not net.proofs and net.tip == "o"
+    with pytest.raises(mediator.MediatorError, match="already"):
+        mediator._claim(net, A, "x", "e", "o")
+
+
+def test_typed_an_agent_node_that_never_shows_the_root_is_unposted():
+    net = mediator.Pk4(Tripwire(), {A: Late()}, {A: "e"}, None, object_id="o", tip="o")
+    w = together(A, B)
+    text, event = mediator.typed(net, w, A, "punch_agent", {"target": B})
+    assert text.startswith("Error") and text.endswith("the tool call was not run")
+    assert event["type"] == "tool" and not event["ok"] and "unjudged" not in event
+    assert w.agents[B].energy == 100 and not net.applied
 
 
 @pytest.mark.parametrize("open_world, act", CONDITIONS)

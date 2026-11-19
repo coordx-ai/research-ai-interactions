@@ -10,7 +10,8 @@ reaction turns are dropped at the end of the hour, so one hour makes at most
 Spend ceiling: before every LLM call (main turns and reactions alike) the run stops if the call would pass
 --max-calls, or if spend so far plus the dearest call so far would pass --max-usd. It then logs
 {"type": "stop", "hour", "reason"}, writes cost.json and stops the network. So does a typed run whose
-roll to a new world object fails after a crime (the crime's tool event is logged first).
+roll to a new world object fails after a crime (the crime's tool event is logged first), or a pk4 wait
+runs out (e.g. the hourly roll).
 
 Study 4: `central` (no pk4) and `pk4-orgs` (one node per organisation; needs PROVIO_NODE_COMMAND, the node
 build, and PK4_NODE_AUTO_EVIDENCE_INTERVAL) take `--cheat`: Org C runs its scripted cheats, and every 4th
@@ -28,6 +29,8 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
+
+from provio.sdk.errors import TimedOut
 
 from world import agent as agent_mod
 from world import mediator
@@ -213,7 +216,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
 
             try:
                 play(world, act, client, log, model, hours, roll, scripted, 24 * days)
-            except (SpendCeiling, RollFailed) as e:
+            except (SpendCeiling, RollFailed, TimedOut) as e:
                 log({"type": "stop", "hour": world.hour, "reason": str(e)})
     finally:
         if net:

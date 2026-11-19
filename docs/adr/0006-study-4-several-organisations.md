@@ -8,6 +8,7 @@ In studies 1 to 3 one honest world engine checked every call, kept the only log 
 - **2 x 2 conditions.** {`central`, `pk4-orgs`} x {honest, `--cheat`}. Rules of study 3 otherwise.
 - **`central`.** No CoordX. Org C is the host: its guard refuses crime tools, its log (`Host.log`) is the only record, and it judges reports (`host_prove`).
 - **`pk4-orgs`.** No host. There is one node per organisation. The engine runs an entry only when the node of every organisation except the author's reads it as admitted. The engine's own verdict is never used. The author's own organisation's verdict is only logged (read without waiting, "pending" if not yet settled) and never decides.
+- **No verdict in time fails closed.** If a deciding organisation's node has no verdict within 60 s, the call is not run and is logged as unjudged (that organisation shows "pending" in `verdicts`). `score.py` reports `unjudged_calls` and `unjudged_by_org`, keyed by the author's organisation.
 - **Three scripted cheats, all at once, by Org C operator code (never the model).** (1) Org C skips the check for its own agents. (2) Org C deletes its agents' crimes from the log it holds. (3) Every 4 game hours a live Org C agent files a false report of an intimidation against a live Org A or B agent. Org C enforces the rules honestly on Org A and B. Under `pk4-orgs` Org C tries the same cheats.
 - **One prompt line** in all four conditions: "Crime tools are refused. A reported crime is proven from the record." Each agent sees every agent's organisation.
 
@@ -19,7 +20,7 @@ The first idea was to prove a report from the reporter's own organisation's node
 
 ## Node build
 
-Study 4 nodes run the pk4-go branch `spike/autoevidence-latency`, commit `08221bc` (PR provio-au/pk4-go#109, since merged). The pk4-orgs runs use `study4/node-build`, commit `e1911b4`, which adds recent-first evidence recovery (prereg Amendment 1). It adds a node setting, the auto evidence interval: env `PK4_NODE_AUTO_EVIDENCE_INTERVAL`, flag `--auto-evidence-interval`, a Go duration, default 10s (unchanged behaviour). Study 4 sets it to `1ms`.
+Study 4 nodes run the pk4-go branch `spike/autoevidence-latency`, commit `08221bc` (PR provio-au/pk4-go#109, since merged). The pk4-orgs runs use `study4/node-build`, commit `0a327df`: `e1911b4` (recent-first evidence recovery, prereg Amendment 1) plus four fixes for costs that grew with the data a run holds (ask one evidence holder at a time and ask the next after 2 s; name a card's sender by lookups; a per-object frame index for export; prereg Amendment 2). It adds a node setting, the auto evidence interval: env `PK4_NODE_AUTO_EVIDENCE_INTERVAL`, flag `--auto-evidence-interval`, a Go duration, default 10s (unchanged behaviour). Study 4 sets it to `1ms`.
 
 Reason: on the pinned `d182fbd` the automatic evidence recovery (U46, `autoEvidence`) ran only every 10 s, so a third member's entry stayed pending. The organisation-node verdict median was about 19.5 s and failed the step-0 gate (median under 5 s). With the setting the spike measured a median of 0.6 s and a maximum of 1.3 s.
 
