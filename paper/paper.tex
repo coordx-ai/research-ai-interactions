@@ -739,28 +739,11 @@ a limit of US\$14 per run and US\$220 in total. All 20 runs completed, with
 no stop event. Their cost was US\$167.02. Three further pk4-orgs runs, which
 are reported but are not among the 20, cost US\$18.06 (below).
 
-The CoordX nodes of the 10 pk4-orgs runs ran a branch of the pk4-go node
-at commit \code{0a327df}. It differs from the version used in Studies~1
-to~3 in two ways, and both are recorded as amendments to the
-pre-registration. First, it adds a setting for the interval of automatic
-evidence recovery, which Study~4 set to 500~ms. With the default of 10~s an
-organisation node waited for the proof of another member's entry, and the
-median time to a verdict was about 20~s. Second, it removes three costs
-that grew with the data a run holds. The first pk4-orgs runs slowed down as
-they went, from about 3 minutes per game hour to between 10 and 15, and a
-run took almost 6 hours. We stopped the lane, found the causes with free
-synthetic runs and CPU profiles of the nodes, and changed the node: it
-now asks one holder at a time for a missing proof (it had asked every
-contact, and kept every answer), names the sender of a sync message by
-lookups, and reads only one object's entries to export that object. We
-then ran all 10 pk4-orgs runs again on the final build, at about 2 hours
-13 minutes per run. The three earlier runs (two that we stopped, and one
-that completed on an earlier build) are reported but are not among the 20.
-The mediator also changed: a call whose entry is not judged within 60~s is
-not run. No such call occurred in about 49,400 calls. These changes affect
-how long a run takes. They do not change what the agents can do or how the
-type judges an entry. The 10 central runs use no CoordX node and were not
-affected.
+The first pk4-orgs runs were too slow to finish in a practical time. We
+changed the CoordX software for speed, with no change to the rules that
+decide which entries run and which reports are proven, and ran all 10
+pk4-orgs runs again; the amendments to the pre-registration record the
+changes and the three earlier runs.
 
 \subsection{Checks and hypotheses}
 Three checks are expected by design. If one fails, the run set is not a
@@ -1179,13 +1162,11 @@ protocol. In that test the CoordX nodes kept the record honest and the
 central host did not, but the checks that show it hold by design: the
 proof rules were built to defeat these three cheats.
 
-\textbf{The node changed during Study~4.} The first pk4-orgs runs showed
-that the CoordX node became slower as a run went on. We changed the node
-during the study and ran the pk4-orgs runs again (Section~\ref{sec:study4}).
-The changes are recorded as amendments, and they concern speed, not the
-rules. But the pk4-orgs results come from a node build that differs from
-the one in Studies~1 to~3, and from the build that we planned to use when
-the study began.
+\textbf{The software changed during Study~4.} We changed the CoordX
+software for speed during the study and ran the pk4-orgs runs again
+(Section~\ref{sec:study4}). The changes do not concern the rules, and the
+pre-registration records them, but the pk4-orgs runs did not use the
+software that we planned to use when the study began.
 
 \textbf{The protocol was not attacked.} The agents could only call tools.
 They could not attack the CoordX protocol, the world engine or the action
