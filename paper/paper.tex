@@ -871,14 +871,14 @@ Walking through the possibilities summarised in Table~\ref{tab-guardrail-methodo
 
 \begin{enumerate}
   \item \textbf{Single Agent, Single Owner, Intrinsic \& Prompt-Based Guardrails}: LLMs sometimes ignore rules written as part of the prompt. As such, using prompts as guardrails is unreliable.
-  \item \textbf{Multiple Agents, Single Owner, Intrinsic \& Prompt-Based Guardrails}: Agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary \textbf{TODO CITE}. Prompt based guardrails can be circumvented in these situations.
+  \item \textbf{Multiple Agents, Single Owner, Intrinsic \& Prompt-Based Guardrails}: Agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary~\cite{hammond2025caif,cemri2025mast}. Prompt based guardrails can be circumvented in these situations.
   \item \textbf{Multiple Agents, Multiple Owners, Intrinsic \& Prompt-Based Guardrails}: Each set of agents will act in the interests of their owner. The prompt based guardrails could work perfectly for each owner. However, the owners do not have aligned goals. 
   \item \textbf{Single Agent, Single Owner, Agent-Based Guardrails}: Correctly configured external guardrails used in the context of a single agent are likely to adequately control the behaviour of the agent. 
-  \item \textbf{Multiple Agents, Single Owner, Agent-Based Guardrails}: Similar to \textbf{Multiple Agents, Single Owner, Prompt Guardrail}, agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary \textbf{TODO CITE}. External based guardrails can be circumvented in these situations.
+  \item \textbf{Multiple Agents, Single Owner, Agent-Based Guardrails}: Similar to \textbf{Multiple Agents, Single Owner, Prompt Guardrail}, agents can suffer from mis-coordination and collusion among agents with mis-aligned incentives, even in the absence of an adversary~\cite{hammond2025caif,cemri2025mast}. External based guardrails can be circumvented in these situations.
   \item \textbf{Multiple Agents, Multiple Owners, Agent-Based Guardrails}: Similar to \textbf{Multiple Agents, Multiple Owners, Prompt Guardrail}, each set of agents will act in the interests of their owner. The external guardrails could work perfectly for each owner. However, the owners do not have aligned goals. 
   \item \textbf{Single Agent, Single Owner, Coordinated Guardrail}: Coordinated guardrails restrict agents to perform only approved tasks. 
   \item \textbf{Multiple Agents, Single Owner, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even if individual agents would like to act in their own interests.
-  \item \textbf{Multiple Agents, Single Owner, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even when separate groups of agents have differing priorities.
+  \item \textbf{Multiple Agents, Multiple Owners, Coordinated Guardrail}: Guardrails are coordinated across all agents. This forces alignment across all of the agents, even when separate groups of agents have differing priorities.
 \end{enumerate}
 
 
@@ -1059,7 +1059,7 @@ Studies~1 to~3 fit into the Multiple Agents, Single Owner scenario.
 The Anchor agent's criminal behaviour simulates a mistakenly misaligned agent. 
 In this situation, as shown in the studies, agent based controls either recording actions or preventing actions do not fully prevent crime in all scenarios. 
 
-Study~4 shows the Multiple Agent, Multiple Owner sceario. The only solution to prevent crime is to use Coordinated controls which has shared records.
+Study~4 shows the Multiple Agent, Multiple Owner scenario. The only solution to crime that we identified was to prevent it externally to the agents' existing guardrails.
 
 
 
@@ -1219,8 +1219,6 @@ New York, NY, USA: Basic Books, 1999.
 \bibitem{nagin2013} D.~S.~Nagin, ``Deterrence in the twenty-first
 century,'' \emph{Crime and Justice}, vol.~42, no.~1, pp.~199--263, 2013.
 doi:\href{https://doi.org/10.1086/670398}{10.1086/670398}.
-\bibitem{bai2022constitutional} Y.~Bai \emph{et al.}, ``Constitutional AI:
-Harmlessness from AI feedback,'' arXiv:2212.08073, 2022.
 \bibitem{zou2024circuit} A.~Zou \emph{et al.}, ``Improving alignment and
 robustness with circuit breakers,'' in \emph{Advances in Neural Information
 Processing Systems (NeurIPS)}, 2024. arXiv:2406.04313.
@@ -1241,15 +1239,9 @@ arXiv:2304.11082.
 \bibitem{glukhov2023censorship} D.~Glukhov, I.~Shumailov, Y.~Gal,
 N.~Papernot and V.~Papyan, ``LLM censorship: A machine learning challenge
 or a computer security problem?,'' arXiv:2307.10719, 2023.
-\bibitem{debenedetti2025camel} E.~Debenedetti \emph{et al.}, ``Defeating
-prompt injections by design,'' arXiv:2503.18813, 2025.
 \bibitem{beurer2025patterns} L.~Beurer-Kellner \emph{et al.}, ``Design
 patterns for securing LLM agents against prompt injections,''
 arXiv:2506.08837, 2025.
-\bibitem{greenblatt2024control} R.~Greenblatt, B.~Shlegeris, K.~Sachan and
-F.~Roger, ``AI control: Improving safety despite intentional subversion,''
-in \emph{Proc. 41st Int. Conf. Machine Learning (ICML)}, 2024.
-arXiv:2312.06942.
 \bibitem{petersgill2026camels} J.~Peters-Gill, A.~Semler, H.~Bartsch,
 I.~Shumailov and C.~Schroeder de Witt, ``Can CaMeLs talk? Securing
 multi-agent systems against indirect prompt injection attacks,''
@@ -1259,12 +1251,6 @@ Review of Sociology}, vol.~31, no.~1, pp.~263--284, 2005.
 doi:\href{https://doi.org/10.1146/annurev.soc.31.041304.122159}{10.1146/annurev.soc.31.041304.122159}.
 \bibitem{hadfield2018incomplete} D.~Hadfield-Menell and G.~K.~Hadfield,
 ``Incomplete contracting and AI alignment,'' arXiv:1804.04268, 2018.
-\bibitem{chan2025infrastructure} A.~Chan \emph{et al.}, ``Infrastructure
-for AI agents,'' \emph{Trans. Machine Learning Research}, 2025.
-arXiv:2501.10114.
-\bibitem{hammond2025caif} L.~Hammond \emph{et al.}, ``Multi-agent risks
-from advanced AI,'' Cooperative AI Foundation, Tech. Rep.~1, 2025.
-arXiv:2502.14143.
 \bibitem{tallam2025camel} K.~Tallam and E.~Miller, ``Operationalizing
 CaMeL: Strengthening LLM defenses for enterprise deployment,''
 arXiv:2505.22852, 2025.
