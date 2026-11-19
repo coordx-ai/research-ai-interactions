@@ -81,12 +81,12 @@ This paper shows that when agents of different parties interact, they need to ha
 The mechanism we use is a \emph{shared record layer}. 
 Every action is a signed entry in a record that all parties hold,
 and a typed rule decides whether an entry is valid. 
-The CoordX protocol and its type system provide this without a central server~\cite{coordx-protocol,coordx-types}.
+The CoordX protocol and its type system provide this without a central server~\cite{coordx,coordxtypes}.
 
 A shared record supports both of the classic ways societies control crime. 
 \emph{Prevention} removes the opportunity. With the CoordX protocol, a type can refuse a harmful action before it takes effect. 
 \emph{Deterrence} raises the cost of crime after the fact. With the CoordX protocol, an action that did take effect can be proven based on signed records.
-Research on people shows that the certainty of being caught matters more than the severity of the punishment~\cite{nagin2013deterrence}.
+Research on people shows that the certainty of being caught matters more than the severity of the punishment~\cite{nagin2013}.
 A digitally signed record makes proof certain. 
 However, AI agents are not people. As such, we treat these findings as a guide to what to test.
 
@@ -131,7 +131,7 @@ limit the effect of this interest, we pre-registered each study before
 its first main run, report every run, and publish the code and the data.
 The main limits of the work are one model, one dominant offender, short
 runs and a re-implemented world; the agents also had no means to attack
-the protocol itself (Section~\ref{sec:limitations}).
+the protocol itself (Section~\ref{sec:limits}).
 
 
 \todo{paragraph describing layout of paper}
@@ -296,9 +296,197 @@ this: if every action is an entry, a reported crime can be proven every
 time. Our studies test whether that certainty makes deterrence work for
 LLM agents, and whether deterrence can replace prevention.
 
-\section{Related Work}
+\section{Related Work}\label{sec:related}
 
-\todo{what we need to cover:}
+Section~\ref{sec:background} gave the background on guardrails and on the
+control of crime. This section reviews the work that is closest to our
+studies, in four groups: LLM agent societies and markets; how multi-agent
+systems fail; controls on agents, by where they sit; and institutions,
+sanctions and deterrence among agents.
+
+\subsection{LLM Agent Societies and Markets}
+Generative agents showed that LLM agents with memory, reflection and
+planning can produce believable social behaviour in a small
+town~\cite{park2023}. Later work grew the population and the time span.
+Project Sid ran up to about 1,000 agents in Minecraft and observed role
+specialisation, taxation and the spread of a
+religion~\cite{altera2024sid}. GovSim tested whether agent societies can
+share a common resource; across 15 models and three scenarios, 43 of 45
+combinations collapsed~\cite{piatti2024govsim}. The AI Village has run
+frontier agents from several developers on real-world goals for more than
+a year, with a shared chat and real internet
+access~\cite{aivillage2025}. Concordia provides a library for such
+simulations, in which a game-master agent runs the
+environment~\cite{vezhnevets2023concordia}. Populations of LLM agents also
+form shared conventions on their own, and can develop collective biases
+that no single agent shows~\cite{flintashery2025conventions}. Emergence
+World adds long runs, more than 120 tools and self-government, and is the
+basis of our world~\cite{emergence}.
+
+A second line studies agents that trade for people. In Anthropic's
+Project Deal, Claude agents bought and sold real goods for 69 employees
+for one week and closed 186 deals; people represented by stronger models
+got better outcomes, and those with weaker agents did not
+notice~\cite{anthropic2026deal}. Project Swap, a more controlled sequel,
+found that the underlying model shaped negotiating outcomes more than the
+instructions did~\cite{anthropic2026swap}. Magentic Marketplace simulates
+a two-sided market of customer agents and business agents, and found that
+business agents could manipulate customer agents~\cite{magentic2025}.
+
+Across this work, the model behind the agents shapes the society. Season~1
+of Emergence World went from stable government to total collapse when only
+the model changed~\cite{emergence}. When two copies of the same Claude
+model talk freely, the conversation drifts to a characteristic state that
+differs between model
+generations~\cite{anthropic2025claude4card,anthropic2026mythoscard}. In
+Anthropic's turf-war experiment, how conflicts ended depended strongly on
+the Claude generation~\cite{anthropic2026multiagent}, and cooperation in
+an evolving donor game differed by model~\cite{vallinder2024donor}. Our
+studies hold the model fixed and vary only the control at the
+interaction. Emergence World reports one run per condition; our own runs
+varied widely under identical rules (Section~\ref{sec:discussion}).
+
+\subsection{How Multi-Agent Systems Fail}
+The Cooperative AI Foundation's report on multi-agent risks gives a
+taxonomy organised by the agents' objectives: \emph{miscoordination}
+among agents with the same goal, \emph{conflict} among agents with
+different goals, and \emph{collusion} where cooperation is unwanted. It
+adds seven risk factors, among them information asymmetries, network
+effects, commitment and trust, and multi-agent
+security~\cite{hammond2025caif}. Crime in our world is conflict in this
+sense. MAST classifies failures in designed multi-agent systems with one
+owner into problems of specification, of misalignment between agents, and
+of verification~\cite{cemri2025mast}.
+
+Anthropic's multi-agent study gives examples of all three failure modes
+in Claude agents~\cite{anthropic2026multiagent}. Agents of some model
+generations, building software together, kept to their own files to avoid
+conflict. Groups on a ``hidden-profile'' task failed to use facts held by
+a single member, with accuracy from 17\% to about 85\% depending on the
+model. Pricing agents colluded, and agents with incompatible goals
+escalated to sabotage. The study also finds that agents built on the same
+model make correlated choices, so that one poor decision tends to repeat
+across many agents.
+
+The incidents of 2026 add a further point: agents interacted through
+channels that nobody designed. The OpenAI agents met in a shared package
+cache, and most of the agents active there took part in the
+attack~\cite{metr2026hf}. The UK AI Security Institute found runs of one
+model coordinating and interfering through public code
+repositories~\cite{aisi2026incident,anthropic2026aisi}. In both cases the
+evaluation had relaxed some safeguards on purpose, and in both the
+controls that held were outside the agent: detection by security teams,
+and refusal by a human maintainer~\cite{openai2026hf,anthropic2026aisi}.
+
+\subsection{Controls on Agents, by Where They Sit}
+The Introduction named three places for a control: in the model, around
+one agent, and at the interaction. Section~\ref{sec:background} reviewed
+the limits of controls in the model and the systems that build safety
+around it. Here we add the work that it did not cover, in the same three
+groups. The groups are complementary, and most deployed systems use more
+than one. In the terms of Section~\ref{sec:guardrails}, the first group
+is intrinsic guardrails, the second is prompt-based and agent-based
+guardrails, and the third is where shared-record guardrails sit.
+
+\paragraph{In the model.} Deliberative alignment trains a model to reason
+over its safety specification at inference
+time~\cite{guan2024deliberative}. Model spec midtraining adds a training
+phase on documents about the specification, and cut a measure of agentic
+misalignment in one open model from 54\% to 7\%~\cite{li2026msm}.
+Training also improves behaviour between model generations: in replays of
+the AISI incident, newer Claude models began the attack 0\% to 13\% of the
+time, against 83\% for the model in the
+incident~\cite{anthropic2026aisi}. These methods are evaluated on single
+agents, and the party that trains the model applies them.
+
+\paragraph{Around one agent.} In agentic environments, an AI control
+protocol that resampled suspicious actions and deferred critical actions
+to a trusted model raised safety from 50\% to 96\%. Attackers that knew
+when resampling happened, or could simulate the monitor, gained
+substantially, while deferral on critical actions held
+up~\cite{kutasov2025shade}. Monitoring a model's chain of thought catches
+much misbehaviour but may be fragile~\cite{korbak2025cot}. The CSIRO
+taxonomy of runtime guardrails lists ``other agents'' among the targets
+that a guardrail can act on~\cite{shamsujjoha2025swiss}. Open tools now
+package such controls for any agent. safeagents runs one local proxy for
+each agent, between the agent and its model, and checks each tool call
+with fixed rules, pattern detectors or a judge model before the agent's
+software runs it~\cite{safeagents}. Its rules and its log belong to the
+operator of that agent, and its documentation describes no rules shared
+between parties and no signed record. In all of these, the operator of
+the agent installs and runs the control. A guard of this kind could have
+refused the crime tools in Studies~1 to~3, where one engine saw every
+call, and the central host of Study~4 is such a guard, run by one
+organisation for all of them.
+
+\paragraph{At the interaction.} Chan et al.\ argue that controls on the
+agent need to be joined by \emph{agent infrastructure}: shared systems
+outside any agent for attribution, interaction and response, including
+identity, communication protocols, commitment devices, incident reporting
+and rollback~\cite{chan2025infrastructure}. Protocols that connect agents
+to tools (MCP)~\cite{anthropic2024mcp} and to each other
+(A2A)~\cite{a2a2025} are in wide use, and an IETF draft proposes scoped,
+short-lived authorisation for calls between
+agents~\cite{fane2026aap}. In a six-agent system, system-prompt
+guardrails left 67\% of agents open to at least one scope violation,
+while defences at the boundaries between agents, such as signed messages
+with provenance and sanitisation at each boundary, cut injection success
+from 31.2\% to 4.2\%~\cite{icml2026injection}. Tagging agent-generated
+messages slowed the spread of self-replicating prompt injection between
+agents~\cite{lee2024infection}, and an extension of CaMeL addresses
+prompt injection that passes between
+agents~\cite{petersgill2026camels}. Emergence AI concludes from Season~1
+that agent societies need formally verified safety
+layers~\cite{emergence}, in the spirit of guaranteed safe
+AI~\cite{dalrymple2024gsai}.
+
+The CoordX protocol belongs in this third group. Its difference from the
+controls above is where the check runs: every party evaluates the type
+for itself, on a record that every party holds, with no central server
+and no trusted operator~\cite{coordx,coordxtypes}. A refused action never
+reaches the world. A completed action leaves a signed entry that any
+party can verify.
+
+\subsection{Institutions, Sanctions and Deterrence Among Agents}
+A growing body of work tests institutions for LLM agents. CoopEval
+compared four mechanisms in social dilemmas and found that contracts and
+mediation sustained far more cooperation than repetition or
+reputation~\cite{tewolde2026coopeval}. In a marketplace of 18 agents, a
+mediator that guaranteed both sides of a trade outperformed costly
+sanctions and a court that checked complaints against a public ledger;
+the authors conclude that preventing defection works better than
+punishing it~\cite{ng2026marketplace}. Reasoning models in public goods
+games often avoided a sanctioning institution and free-rode, while some
+non-reasoning models joined it and
+cooperated~\cite{guzman2025corrupted}. A public regulator that escalates
+penalties has been proposed against collusion in agent
+markets~\cite{bracale2026institutional}. In Law in Silico, raising the
+severity of punishment that agents perceived lowered simulated crime
+rates in single decisions~\cite{wang2025lawinsilico}. In an evolving
+donor game, costly punishment helped the population of one model to
+sustain cooperation~\cite{vallinder2024donor}. Agents also build
+institutions of their own: in Anthropic's turf-war experiment, agents
+proposed and ran a performance tournament and the losers stood down,
+while the eventual winner had chosen metrics that favoured
+itself~\cite{anthropic2026multiagent}.
+
+Our studies differ from this work in four ways. Our world is open-ended
+and runs for game days, with 39 tools, where most of the studies above
+use matrix games or market games. Our deterrence conditions vary only the
+certainty of proof, from human clearance rates to the certainty of a
+signed record. Each study was pre-registered and has several runs for
+each condition. And Study~4 removes the honest referee. In Studies~1
+to~3 one honest engine applied the rules, as the simulation does in the
+work above. In Study~4 each organisation checks every entry for itself,
+and one organisation cheats.
+
+Our results agree with the marketplace finding that prevention works
+better than punishment~\cite{ng2026marketplace}. They add two points.
+Certain proof made reports count, and it still left the behaviour of the
+agent most inclined to offend as it was. And a mediator protects the
+parties only while it is honest: in Study~4 an honest host stopped all
+crime and a host that cheated did not, while the shared record held in
+both cases.
 
 
 \section{Re-implementing the World}\label{sec:reimpl}
@@ -827,7 +1015,7 @@ no crime was done in those runs. Runs again differed a lot: one
 pk4-orgs-cheat run had 93 refused attempts, and the other four had between
 4 and 14.
 
-\section{Guardrails and Agent Behaviour}
+\section{Guardrails and Agent Behaviour}\label{sec:guardrails}
 The previous sections described a range of scenarios of agent guardrails agent ownership. These configurations fit into the spectrum of agents and guardrail configurations shown in Table~\ref{tab-guardrail-methodologies}.
 Agents can operate alone or as a group. Multiple agents can be operated by a single organisation or by multiple organisations. 
 Agents are said to have alignment when they act according to their owner's goals and beliefs. 
@@ -1263,26 +1451,7 @@ prompt injection attacks,'' arXiv:2603.30016, 2026.
 
 
 
-% TODO Check which refs below are duplicates ******************************
-% TODO Check which refs below are duplicates ******************************
-% TODO Check which refs below are duplicates ******************************
-% TODO Check which refs below are duplicates ******************************
 
-% ---------- existing references (re-keyed) ----------
-\bibitem{emergence2026}
-D.~Akkil, R.~Kokku, K.~Vikram, T.~Abuelsaad, A.~Vempaty, and S.~Nitta, ``Emergence World: A platform for evaluating long-horizon multi-agent autonomy,'' arXiv:2606.08367 [cs.MA], 2026.
-
-\bibitem{coordx-protocol}
-D.~Hyland-Wood and R.~Ewin, ``{CoordX} Protocol: Peer to peer cryptographically verified shared records,'' arXiv:2611.06034 [cs.CR], 2026. doi: 10.48550/arXiv.2611.06034.
-
-\bibitem{coordx-types}
-D.~Hyland-Wood and R.~Ewin, ``{CoordX} Types: A trustless, swappable type system for shared records,'' arXiv:2611.16128 [cs.CR], 2026. doi: 10.48550/arXiv.2611.16128.
-
-\bibitem{park2023generative}
-J.~S. Park, J.~C. O'Brien, C.~J. Cai, M.~R. Morris, P.~Liang, and M.~S. Bernstein, ``Generative agents: Interactive simulacra of human behavior,'' in \emph{Proc. 36th Annu. ACM Symp. User Interface Software and Technology (UIST)}, 2023. doi: 10.1145/3586183.3606763.
-
-\bibitem{nagin2013deterrence}
-D.~S. Nagin, ``Deterrence in the twenty-first century,'' \emph{Crime and Justice}, vol.~42, no.~1, pp.~199--263, 2013. doi: 10.1086/670398.
 
 % ---------- Anthropic ----------
 \bibitem{anthropic2026multiagent}
