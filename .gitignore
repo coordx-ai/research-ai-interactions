@@ -13,3 +13,5 @@ paper/*.aux
 paper/*.log
 paper/*.out
 paper/*.synctex.gz
+studies/*/runs-aborted/
+studies/*/runs-superseded/
