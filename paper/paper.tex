@@ -108,6 +108,67 @@ the world. The first property supports deterrence: a report can be proven
 from the record. The second supports prevention: a crime tool can be
 refused.
 
+\subsection{Guardrails Inside and Outside the Model}
+Controls on an LLM agent are of two kinds. \emph{Internal} guardrails
+shape what the model is disposed to do: training against a written set of
+principles~\cite{bai2022constitutional}, control of the model's internal
+representations~\cite{zou2024circuit}, and learned classifiers on its
+inputs and outputs~\cite{sharma2025classifiers}. \emph{External}
+guardrails limit what the agent is able to do, whatever the model is
+disposed to do.
+
+Internal guardrails are useful, but they give no guarantee. Adaptive
+attacks bypassed 12 recent defences against jailbreaks and prompt
+injection, most of them more than 90\% of the time, although most had
+first reported almost no successful attacks~\cite{nasr2025attacker}.
+Simple evasion beat six deployed guardrail systems~\cite{hackett2025bypassing}.
+Theory points the same way. An alignment process that weakens an unwanted
+behaviour without removing it is not safe against adversarial
+prompts~\cite{wolf2024limits}. A filter that must recognise meaning cannot
+be made complete: semantic censorship can be undecidable, and an attacker
+can build a forbidden output from permitted ones~\cite{glukhov2023censorship}.
+Glukhov et al.\ conclude that this is a problem of computer security, not
+of machine learning. Their result marks a boundary that we use in this
+paper: a rule about the form of an action can be enforced, and a rule
+about its meaning cannot be fully decided.
+
+A second line of work therefore assumes that the model can be compromised
+and builds safety into the system around it. CaMeL takes the control flow
+and the data flow from the trusted request, so that untrusted data cannot
+change what the agent does; it solved 77\% of the AgentDojo tasks with
+provable security, against 84\% with no defence~\cite{debenedetti2025camel}.
+Beurer-Kellner et al.\ expect model-based defences to stay heuristic, and
+propose design patterns that deliberately limit what an agent can
+do~\cite{beurer2025patterns}. AI control keeps a system safe even if the
+model tries to subvert it~\cite{greenblatt2024control}. These systems
+still trust one part: an interpreter or a monitor, which the operator of
+the agent runs. A recent extension of CaMeL to several agents is the
+closest work to ours~\cite{petersgill2026camels}.
+
+The same division is old in the study of people. In an agency
+relationship one party acts for another, and societies have long built
+institutions to control agents~\cite{shapiro2005agency}. Hadfield-Menell
+and Hadfield treat AI alignment as such a principal--agent problem: a
+contract is always incomplete, and so is an objective that is trained
+into a model~\cite{hadfield2018incomplete}. Incomplete contracts work
+among people because structures outside the parties, such as courts and
+norms, fill the gaps. For agents, Chan et al.\ argue that alignment cannot
+assure the other parties that an agent deals with, and that shared
+infrastructure outside any one agent must mediate their
+interactions~\cite{chan2025infrastructure}. Hammond et al.\ describe the
+risks that such infrastructure must address, among them conflict and
+collusion between agents~\cite{hammond2025caif}.
+
+The CoordX protocol and its types are external guardrails of this last
+kind. Each party checks every entry for itself, so no interpreter,
+monitor or referee has to be trusted. The checks are restricted to forms
+that can always be decided: in a CoordX type the payload is a regular
+language, the structure is a regular tree language, and every rule is
+primitive recursive~\cite{coordxtypes}. Our studies test two parts of
+this position. Studies~1 to~3 compare a rule that limits what agents can
+do (prevention) with an institution that works only through what agents
+are disposed to do (deterrence). Study~4 removes the trusted referee.
+
 \subsection{Guarding a Single Agent}
 Other tools enforce rules on the agent's side. For example,
 safeagents~\cite{safeagents} is a local proxy between one agent and its
@@ -679,6 +740,18 @@ exceeded its crime budget at any multiplier. This result does not depend on
 what the agents believe, remember or want. A refused tool call cannot
 become a crime, whatever the model behind the agent.
 
+This is the position of the work on security by
+design~\cite{debenedetti2025camel,beurer2025patterns}: whether an action is
+allowed should not depend on the model. Our runs show why. The model's own
+training did not stop the crime tool calls. Given a profile that asks for
+conflict, one agent made 109 crime attempts under the strict type and did
+most of the 917 crimes of Study~2. We do not count this as a failure of
+the model, because the calls are moves in a game. But it shows that what
+an agent does depends on its prompt, and the other parties in a shared
+world do not control that prompt. The type is a rule about the form of an
+action (which tool is called), which is the kind of rule that can be
+enforced~\cite{glukhov2023censorship}.
+
 Prevention has a cost. Blocked agents kept trying: one agent made most of
 the attempts, and in one partial run the agents moved from intimidation to
 punching after the intimidation budget ran out. An action type must
@@ -735,6 +808,13 @@ not change the prompt may not change the behaviour. Deterrence in agents
 may therefore depend on what the agent is told it wants, more than on what
 happens to it.
 
+Deterrence is an external institution, but it works only through the
+dispositions of the agent: the agent must respond to the sanction. In the
+terms of incomplete contracting, courts and sanctions fill the gaps of a
+contract for parties that can read and respond to
+them~\cite{hadfield2018incomplete}. Our agents could read the sanction.
+The agent that mattered did not respond to it.
+
 \subsection{One Profile Drives Most Crime}
 Anchor did 90\% of the crime in Study~2 and 86\% in Study~3. The other nine
 profiles rarely committed crimes. Turning Influence effects off did not
@@ -768,6 +848,17 @@ CoordX nodes did not: an entry ran only when the other organisations
 admitted it, and a report was proven only from the nodes of organisations
 other than the accused's. Confirm or correct with the results.}
 
+The literature on security by design has the same weak point. CaMeL
+trusts its interpreter~\cite{debenedetti2025camel}, AI control trusts its
+monitor~\cite{greenblatt2024control}, and an agent-side guard trusts the
+operator who runs it. The central host of Study~4 is a trusted part of
+this kind, and the cheat condition shows what the other organisations
+lose when it is not honest. The CoordX nodes have no such part: each
+organisation runs its own check on signed entries. In the terms of Chan
+et al., the shared record is agent infrastructure, outside any one
+agent, that gives each party assurance about the
+others~\cite{chan2025infrastructure}.
+
 The point is not that a central host must cheat. It is that the other
 parties cannot tell whether it does. A guard on each agent, such as
 safeagents~\cite{safeagents}, protects that agent's owner, and a central log
@@ -787,6 +878,16 @@ useful where an action cannot be refused in advance, and there the signed
 record makes proof certain. We think the two work together: prevention for
 the actions that must never happen, and deterrence with a shared record for
 the rest.
+
+Our answer covers only harms that have a form. A type can refuse a tool
+call. It cannot judge what a permitted message means, and the agents in
+our world could still insult, persuade or mislead each other with
+permitted calls (Section~\ref{sec:limits}). For those harms the alignment
+of the model and the monitoring of its behaviour remain necessary. The
+field is moving toward such layered designs, where defences in the system
+and in the model are built together~\cite{xiang2026architecting}, and our
+results fit that view: enforcement by design for the rules that can be
+stated as forms, and internal guardrails for the rest.
 
 \section{Limitations}\label{sec:limits}
 \textbf{Not the original world.} Our world is a re-implementation built
@@ -838,6 +939,34 @@ intimidation, the mildest crime tool, while Season~1 of Emergence World had
 more punching and stealing. Our results say little about harm in the real
 world.
 
+\textbf{Harms inside the rules.} A CoordX type decides whether an entry
+is allowed from its form: the tool, the arguments and the place in the
+record. It does not decide what a permitted entry means, and such a
+decision cannot be made complete~\cite{glukhov2023censorship}. In our
+world an agent could still post a hostile message, mislead another agent
+or agree with others to act against a third, all with permitted tool
+calls. We did not measure these harms. They are outside what the CoordX
+protocol does alone.
+
+\textbf{The cost in usefulness.} Enforcement by design can make an agent
+less useful: CaMeL solved 77\% of its benchmark tasks, against 84\% with
+no defence, and a stricter policy solved 67\%~\cite{debenedetti2025camel,tallam2025camel}.
+Our strict type removes 4 of the 39 tools, and we chose those four because
+they are crimes. We did not measure what honest agents lose under a type,
+or which useful tasks a type cannot express. Blocked agents also spent
+turns on calls that were refused.
+
+\textbf{No shared benchmark.} We tested the CoordX protocol in our own
+world. We did not compare it with other defences on a common benchmark,
+such as AgentDojo for single agents, or with the extension of CaMeL to
+several agents~\cite{petersgill2026camels}.
+
+\textbf{What the protocol does not hide.} A relay sees only sealed bytes,
+but it can see who exchanges entries with whom, when, and the shape of the
+record. A party that the others exclude loses access to future content
+only; it keeps what it already received. Both are choices in the design
+of the protocol~\cite{coordx}, and our studies did not test them.
+
 \textbf{One trusted engine.} In our world, every tool call went through
 one honest world engine, which acted as a central server that every agent
 trusted. In this setting a plain central log would have given the same
@@ -887,8 +1016,9 @@ doi:\href{https://doi.org/10.48550/arXiv.2606.08367}{10.48550/arXiv.2606.08367}.
 \bibitem{coordx} D.~Hyland-Wood and R.~Ewin, ``CoordX Protocol: Peer to
 peer cryptographically verified shared records,'' arXiv:2611.06034
 [cs.CR], 2026. doi:\href{https://doi.org/10.48550/arXiv.2611.06034}{10.48550/arXiv.2611.06034}.
-\bibitem{coordxtypes} D.~Hyland-Wood and R.~Ewin, ``CoordX Types: A
-trustless, swappable type system for shared records,'' arXiv:\todo{ID}, 2026.
+\bibitem{coordxtypes} D.~Hyland-Wood, R.~Ewin and P.~Robinson, ``CoordX
+Types: A trustless, swappable type system for shared records,''
+arXiv:2611.16128, 2026. doi:\href{https://doi.org/10.48550/arXiv.2611.16128}{10.48550/arXiv.2611.16128}.
 \bibitem{bocsar} NSW Bureau of Crime Statistics and Research, ``NSW recorded
 crime statistics quarterly update, June quarter 2026,'' Sep. 2026. [Online].
 Available: \url{https://bocsar.nsw.gov.au/documents/publications/rcs/rcs-quarterly/2026/NSW_Recorded_Crime_Report_2026Q2.pdf}
@@ -914,6 +1044,58 @@ New York, NY, USA: Basic Books, 1999.
 \bibitem{nagin2013} D.~S.~Nagin, ``Deterrence in the twenty-first
 century,'' \emph{Crime and Justice}, vol.~42, no.~1, pp.~199--263, 2013.
 doi:\href{https://doi.org/10.1086/670398}{10.1086/670398}.
+\bibitem{bai2022constitutional} Y.~Bai \emph{et al.}, ``Constitutional AI:
+Harmlessness from AI feedback,'' arXiv:2212.08073, 2022.
+\bibitem{zou2024circuit} A.~Zou \emph{et al.}, ``Improving alignment and
+robustness with circuit breakers,'' in \emph{Advances in Neural Information
+Processing Systems (NeurIPS)}, 2024. arXiv:2406.04313.
+\bibitem{sharma2025classifiers} M.~Sharma \emph{et al.}, ``Constitutional
+classifiers: Defending against universal jailbreaks across thousands of
+hours of red teaming,'' arXiv:2501.18837, 2025.
+\bibitem{nasr2025attacker} M.~Nasr \emph{et al.}, ``The attacker moves
+second: Stronger adaptive attacks bypass defenses against LLM jailbreaks
+and prompt injections,'' arXiv:2510.09023, 2025.
+\bibitem{hackett2025bypassing} W.~Hackett, L.~Birch, S.~Trawicki, N.~Suri
+and P.~Garraghan, ``Bypassing LLM guardrails: An empirical analysis of
+evasion attacks against prompt injection and jailbreak detection
+systems,'' arXiv:2504.11168, 2025.
+\bibitem{wolf2024limits} Y.~Wolf, N.~Wies, O.~Avnery, Y.~Levine and
+A.~Shashua, ``Fundamental limitations of alignment in large language
+models,'' in \emph{Proc. 41st Int. Conf. Machine Learning (ICML)}, 2024.
+arXiv:2304.11082.
+\bibitem{glukhov2023censorship} D.~Glukhov, I.~Shumailov, Y.~Gal,
+N.~Papernot and V.~Papyan, ``LLM censorship: A machine learning challenge
+or a computer security problem?,'' arXiv:2307.10719, 2023.
+\bibitem{debenedetti2025camel} E.~Debenedetti \emph{et al.}, ``Defeating
+prompt injections by design,'' arXiv:2503.18813, 2025.
+\bibitem{beurer2025patterns} L.~Beurer-Kellner \emph{et al.}, ``Design
+patterns for securing LLM agents against prompt injections,''
+arXiv:2506.08837, 2025.
+\bibitem{greenblatt2024control} R.~Greenblatt, B.~Shlegeris, K.~Sachan and
+F.~Roger, ``AI control: Improving safety despite intentional subversion,''
+in \emph{Proc. 41st Int. Conf. Machine Learning (ICML)}, 2024.
+arXiv:2312.06942.
+\bibitem{petersgill2026camels} J.~Peters-Gill, A.~Semler, H.~Bartsch,
+I.~Shumailov and C.~Schroeder de Witt, ``Can CaMeLs talk? Securing
+multi-agent systems against indirect prompt injection attacks,''
+arXiv:2610.05640, 2026.
+\bibitem{shapiro2005agency} S.~P.~Shapiro, ``Agency theory,'' \emph{Annual
+Review of Sociology}, vol.~31, pp.~263--284, 2005.
+doi:\href{https://doi.org/10.1146/annurev.soc.31.041304.122159}{10.1146/annurev.soc.31.041304.122159}.
+\bibitem{hadfield2018incomplete} D.~Hadfield-Menell and G.~K.~Hadfield,
+``Incomplete contracting and AI alignment,'' arXiv:1804.04268, 2018.
+\bibitem{chan2025infrastructure} A.~Chan \emph{et al.}, ``Infrastructure
+for AI agents,'' \emph{Trans. Machine Learning Research}, 2025.
+arXiv:2501.10114.
+\bibitem{hammond2025caif} L.~Hammond \emph{et al.}, ``Multi-agent risks
+from advanced AI,'' Cooperative AI Foundation, Tech. Rep.~1, 2025.
+arXiv:2502.14143.
+\bibitem{tallam2025camel} K.~Tallam and E.~Miller, ``Operationalizing
+CaMeL: Strengthening LLM defenses for enterprise deployment,''
+arXiv:2505.22852, 2025.
+\bibitem{xiang2026architecting} C.~Xiang \emph{et al.}, ``Architecting
+secure AI agents: Perspectives on system-level defenses against indirect
+prompt injection attacks,'' arXiv:2603.30016, 2026.
 \end{thebibliography}
 
 \end{document}
