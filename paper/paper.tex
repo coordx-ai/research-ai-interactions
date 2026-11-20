@@ -34,13 +34,33 @@
 \maketitle
 
 \begin{abstract}
-\todo{Write last. One paragraph: the problem (LLM agent societies can
-turn violent, and some collapse~\cite{emergence}); the method (a re-implemented world,
-four pre-registered studies, prevention and deterrence through the CoordX
-protocol~\cite{coordx,coordxtypes}); the main results (strict: 0 crimes in
-every run; deterrence with CoordX proof: fewer crimes in 4 of 5 seed pairs once
-victims can report; sanctions did not deter the sanctioned agent); the
-limits.}
+Guardrails for agents built on large language models (LLMs) are, for the
+most part, applied by the party that operates the agent: within the model,
+through training, or around a single agent, through prompts and monitors.
+When agents that belong to different parties interact, no party can rely
+on the guardrails of the others. We investigate whether rules can instead
+be enforced at the point of interaction, by means of a shared record in
+which every action is a signed entry and a typed rule determines whether
+an entry is valid. We re-implemented Emergence World, a simulated society
+of LLM agents in which violence and societal collapse have been reported,
+and conducted four pre-registered studies comprising 79 main runs and 16
+pilot runs. The studies compare \emph{prevention}, in which a
+decentralised action type refuses a harmful action before it takes
+effect, with \emph{deterrence}, in which a completed action is proven
+from the record and sanctioned. A strict action type eliminated crime in
+every run, and graded types held every run within its crime budget.
+Under deterrence, 92\% of reports were proven from the shared record,
+against 42\% from witnesses, and the record condition had fewer crimes in
+four of five paired runs; sanctions, however, did not alter the
+subsequent behaviour of the sanctioned agent. Where agents of three
+organisations shared a platform, a central host prevented crime only
+while it was honest. When the organisation that operated the host
+cheated, only the shared record prevented both crime and false
+conviction, and the agents did not adapt to the dishonest host. The
+findings are limited to one model, short runs and a re-implemented world.
+Within those limits, they indicate that among parties without mutual
+trust, guardrails should be placed at the interaction and verified
+independently by each party.
 \end{abstract}
 
 \noindent\textbf{Keywords:} Multi-agent systems, large language model agents,
@@ -123,7 +143,7 @@ In short, prevention at the interaction stopped harm by construction.
 Deterrence with certain proof reduced crime among the other agents and left the main offender's behaviour as it was.
 When the party that ran the platform cheated, only the shared record held.
 
-This paper makes four contributions:
+This paper makes five contributions:
 \begin{enumerate}
   \item A re-implementation of Emergence World from its released
   material, with every added or changed rule recorded in a
@@ -135,6 +155,9 @@ This paper makes four contributions:
   actions whatever the agent believes or wants, and that a shared record
   makes proof certain, together with an account of where deterrence
   still falls short.
+  \item Evidence that a central host protects the parties only while it
+  is honest, and that a shared record which each party verifies for
+  itself protects them when the host is not.
   \item Evidence, from large variation between runs with identical rules,
   that studies of agent societies need several runs per condition.
 \end{enumerate}
@@ -147,7 +170,20 @@ runs and a re-implemented world; the agents also had no means to attack
 the protocol itself (Section~\ref{sec:limits}).
 
 
-\todo{paragraph describing layout of paper}
+The remainder of this paper is organised as follows.
+Section~\ref{sec:background} provides the background on Emergence World,
+the CoordX protocol, guardrails for LLM agents, and prevention and
+deterrence. Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:reimpl} describes the re-implementation of the world,
+and Section~\ref{sec:method} sets out the methodology that is common to
+the studies. Sections~\ref{sec:study1} to~\ref{sec:study4} report the
+four studies in turn: prevention by an action type, prevention compared
+with deterrence, deterrence when reports can be filed from any place, and
+agents of several organisations of which one cheats.
+Section~\ref{sec:guardrails} relates kinds of guardrail to the ownership
+of agents. Section~\ref{sec:discussion} discusses the findings,
+Section~\ref{sec:limits} states their limitations, and
+Section~\ref{sec:conclusion} concludes.
 
 
 \section{Background}\label{sec:background}
@@ -1371,7 +1407,74 @@ pre-registered before its first main run, every run is reported, and the
 code and the data are published.
 
 \section{Conclusion}\label{sec:conclusion}
-\todo{conclusion}
+This paper asked two questions. The first was whether rules for LLM
+agents can be enforced at the point of interaction, where the agents do
+not share an owner and no party can rely on the guardrails of another.
+The second was whether deterrence can take the place of prevention. We
+examined both in a re-implemented agent society, in four pre-registered
+studies comprising 79 main runs and 16 pilot runs.
+
+The paper makes five contributions.
+\begin{enumerate}
+  \item \textbf{A reproducible experimental platform.} We re-implemented
+  Emergence World from its released material. Every rule that we added
+  or changed is recorded in a pre-registration, and the code, the run
+  logs and the pilot runs are published.
+  \item \textbf{Four pre-registered studies.} Three studies compare
+  prevention with deterrence at the interaction. The fourth compares a
+  central host with a shared record among agents of three organisations,
+  one of which cheats. Each study states its hypotheses in advance,
+  reports those that did not hold, and reports every run.
+  \item \textbf{Evidence on prevention and on deterrence.} Prevention at
+  the interaction was effective by construction: a strict action type
+  permitted no crime in any run and refused 124 attempts, and graded
+  types held every run within its crime budget. This result is
+  independent of the disposition of the model. A signed record with no
+  rule attached to it did not change behaviour. Proof from the record
+  made deterrence more effective: 92\% of reports were proven, against
+  42\% from witnesses, and the record condition had fewer crimes in four
+  of five paired runs. Deterrence nevertheless fell short in three
+  respects: sanctions did not alter the subsequent behaviour of the
+  sanctioned agent, a single agent profile accounted for 86\% to 90\% of
+  all crime, and offenders committed crimes against the agents who had
+  reported them.
+  \item \textbf{Evidence that enforcement should not depend on a trusted
+  party.} With an honest host, a central guard and a shared record were
+  equally effective. When the organisation that operated the host
+  cheated, the central platform admitted 71 crimes by its own agents,
+  proved none of 42 complaints, and proved all 55 of its false reports
+  against innocent agents. Under the shared record, in which each
+  organisation verifies every entry for itself, the same conduct
+  produced no crime and no false conviction. The agents did not adapt to
+  the dishonest host: they neither ceased to report nor retaliated.
+  \item \textbf{A methodological finding.} Runs under identical rules
+  differed widely, in one condition from two crimes to 123. Conclusions
+  about agent societies that rest on a single run per condition are
+  therefore unreliable, and several runs per condition are required.
+\end{enumerate}
+
+Taken together, these findings support a layered position. Rules that
+can be stated as the form of an action are best enforced by construction
+at the interaction, where each party can verify them. Deterrence
+supported by a shared record is appropriate for actions that cannot be
+refused in advance, and there the record makes proof certain. Harms that
+have no form, such as a misleading message that is sent with a permitted
+action, remain the province of the alignment and monitoring of the
+model. In our world deterrence did not replace prevention, and a trusted
+intermediary did not replace verification by each party.
+
+These conclusions are subject to the limitations stated in
+Section~\ref{sec:limits}. The studies used one model, short runs and a
+re-implemented world; one agent profile committed most of the crime; and
+the agents had no means to attack the protocol itself. Future work
+should therefore repeat the studies with other models, including models
+whose societies showed little violence in the original Emergence World; extend
+the runs, so that slower effects such as the adaptation of agents to
+sanctions can appear; include more than one offending profile; and admit
+adversaries that attack the record and the types directly. Two further
+questions remain open: how the harms that a type cannot express should
+be controlled, and how the cost of prevention to legitimate activity
+should be measured against a shared benchmark.
 
 \section*{Data and code availability}
 The data and the code are both available on GitHub under the Creative
