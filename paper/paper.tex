@@ -36,7 +36,7 @@
 \begin{abstract}
 \todo{Write last. One paragraph: the problem (LLM agent societies can
 turn violent, and some collapse~\cite{emergence}); the method (a re-implemented world,
-three pre-registered studies, prevention and deterrence through the CoordX
+four pre-registered studies, prevention and deterrence through the CoordX
 protocol~\cite{coordx,coordxtypes}); the main results (strict: 0 crimes in
 every run; deterrence with CoordX proof: fewer crimes in 4 of 5 seed pairs once
 victims can report; sanctions did not deter the sanctioned agent); the
@@ -69,7 +69,7 @@ Their agents, each with their own instructions, could perform a range of interac
 
 In this paper we extend the work of Emergence AI by comparing guardrail configurations and analysing the impact that deterrence and observation have on interactions. 
 As the engine used in the Emergence World paper~\cite{emergence} is not public, we started by re-implementing the world based on the released prompts, profiles, constitution and logs. 
-We ran three pre-registered studies, 59 main runs and 16 pilot runs.
+We ran four pre-registered studies, 79 main runs and 16 pilot runs.
 All our agents use a Grok model, because the Grok world was the most violent in Emergence World's first season, and thus would be the most challenging. 
 
 Guardrails can sit in three places: in the model, through training;
@@ -116,8 +116,9 @@ This paper makes four contributions:
   \item A re-implementation of Emergence World from its released
   material, with every added or changed rule recorded in a
   pre-registration, and with code, logs and pilots published.
-  \item Three pre-registered studies that compare prevention and
-  deterrence at the interaction, in 75 runs.
+  \item Four pre-registered studies, in 95 runs. Three compare prevention
+  and deterrence at the interaction. One compares a central host with a
+  shared record when one organisation cheats.
   \item Evidence that a decentralised action type prevents harmful
   actions whatever the agent believes or wants, and that a shared record
   makes proof certain, together with an account of where deterrence
@@ -550,8 +551,8 @@ Study~3 then tested whether our findings depended on one of our own rules
 Emergence AI ran one world per model. One run cannot separate the effect of
 a condition from chance. Our runs vary a lot: in Study~2, five
 deterrence-pk4 runs with the same rules had between two and 123 crimes done.
-We therefore ran three runs per condition in Study~1 and five in Studies~2 and~3:
-59 main runs and 16 pilot runs, 75 in all. A seed fixes the random choices
+We therefore ran three runs per condition in Study~1 and five in Studies~2,~3 and~4:
+79 main runs and 16 pilot runs, 95 in all. A seed fixes the random choices
 of the world engine, but a model API is not deterministic, so a seed does
 not repeat a run. We report every run.
 
