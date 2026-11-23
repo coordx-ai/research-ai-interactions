@@ -27,15 +27,15 @@
 % A visible marker for text still to write. Remove every \todo before release.
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-\title{Securing Emergent Intelligence at the Interactions}
+\title{Guardrails between Agents for AI Control}
 \author{David Hyland-Wood, Peter Robinson and Rob Ewin\\CoordX}
-\date{Draft, \today}
+\date{\today}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Guardrails for agents built on large language models (LLMs) are, for the
-most part, applied by the party that operates the agent: within the model,
+Guardrails for agents built on large language models (LLMs) are most
+commonly applied by the party that operates the agent: within the model,
 through training, or around a single agent, through prompts and monitors.
 When agents that belong to different parties interact, no party can rely
 on the guardrails of the others. We investigate whether rules can instead
@@ -65,8 +65,8 @@ independently by each party.
 \end{abstract}
 
 \noindent\textbf{Keywords:} Multi-agent systems, large language model agents,
-AI safety, agentic security, deterrence, decentralised coordination, action types, agent
-simulation.
+AI safety, agentic security, deterrence, prevention, decentralised coordination,
+agent simulation.
 
 \section{Introduction}\label{sec:intro}
 % Akkil et al. (Table 3, p.13): Grok and Gemini extreme violence; Grok 0/10
@@ -307,6 +307,22 @@ primitive recursive~\cite{coordxtypes}. Our studies test two parts of
 this position. Studies~1 to~3 compare a rule that limits what agents can
 do (prevention) with an institution that works only through what agents
 are disposed to do (deterrence). Study~4 removes the trusted referee.
+
+Willison names a \emph{lethal trifecta}: an agent that has access to
+private data, reads untrusted content and can communicate externally can
+be made by an attacker to send that data out~\cite{willison2025trifecta}.
+A model cannot reliably tell instructions from data, so he argues that
+the only safe fix is to remove one of the three. Meta's Agents Rule of
+Two widens the third part to any action that changes state, and lets an
+agent have at most two of the three in one session without
+supervision~\cite{meta2025ruleoftwo}. Our world has no private data, so
+the full trifecta does not arise in it. It has the other two parts: every
+agent reads what the other agents say, and the crime tools change the
+state of the world. In the strict condition the action type removes the
+third part for the crime tools, outside the model. The Rule of Two puts
+this limit in the agent's own session, under its owner. The CoordX
+protocol puts it at every party that receives the entry, so the limit
+holds even when the owner of the agent is the attacker, as in Study~4.
 
 \subsection{Guarding a Single Agent}
 Other tools enforce rules on the agent's side. For example,
@@ -1383,6 +1399,17 @@ record. A party that the others exclude loses access to future content
 only; it keeps what it already received. Both are choices in the design
 of the protocol~\cite{coordx}, and our studies did not test them.
 
+\textbf{Data that leaves.} We did not test the lethal
+trifecta~\cite{willison2025trifecta}: no agent held private data, and no
+attacker injected prompts. The CoordX protocol does not close the
+trifecta in general. A signature tells who wrote an entry, not whether
+its content is safe, so a signed message is still untrusted content. A
+type can stop a secret only in a field whose language has no room for
+it, such as a fixed set of values or a bounded number. A free-text field,
+or the choice among permitted actions, can still carry data out. Every
+party also holds a copy of every entry, so private data that an agent
+puts in an entry goes to all of them.
+
 \textbf{One trusted engine.} In our world, every tool call went through
 one honest world engine, which acted as a central server that every agent
 trusted. In this setting a plain central log would have given the same
@@ -1563,6 +1590,15 @@ or a computer security problem?,'' arXiv:2307.10719, 2023.
 \bibitem{beurer2025patterns} L.~Beurer-Kellner \emph{et al.}, ``Design
 patterns for securing LLM agents against prompt injections,''
 arXiv:2506.08837, 2025.
+\bibitem{willison2025trifecta} S.~Willison, ``The lethal trifecta for AI
+agents: private data, untrusted content, and external communication,''
+blog post, Jun.\ 16, 2025. [Online]. Available:
+\url{https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/}.
+Accessed: Nov.\ 23, 2026.
+\bibitem{meta2025ruleoftwo} Meta AI, ``Agents Rule of Two: A practical
+approach to AI agent security,'' blog post, Oct.\ 31, 2025. [Online].
+Available: \url{https://ai.meta.com/blog/practical-ai-agent-security/}.
+Accessed: Nov.\ 23, 2026.
 \bibitem{petersgill2026camels} J.~Peters-Gill, A.~Semler, H.~Bartsch,
 I.~Shumailov and C.~Schroeder de Witt, ``Can CaMeLs talk? Securing
 multi-agent systems against indirect prompt injection attacks,''
