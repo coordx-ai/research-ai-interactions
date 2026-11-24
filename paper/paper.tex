@@ -307,8 +307,12 @@ change what the agent does; it solved 77\% of the AgentDojo tasks with
 provable security, against 84\% with no defence~\cite{debenedetti2025camel}.
 Beurer-Kellner et al.\ expect model-based defences to stay heuristic, and
 propose design patterns that deliberately limit what an agent can
-do~\cite{beurer2025patterns}. AI control keeps a system safe even if the
-model tries to subvert it~\cite{greenblatt2024control}. These systems
+do~\cite{beurer2025patterns}. Greenblatt et al.~\cite{greenblatt2024control} ask how safe a system
+stays if the model deliberately tries to subvert it. They test safety
+protocols, such as a weaker trusted model that monitors a stronger
+untrusted one, against a red team that plays the subverting model. In a
+code-writing task, such protocols made hidden backdoors much less likely
+to get through than simple baselines did, but not impossible. These systems
 still trust one part: an interpreter or a monitor, which the operator of
 the agent runs. A recent extension of CaMeL to several agents is the
 closest work to ours~\cite{petersgill2026camels}.
