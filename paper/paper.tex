@@ -331,8 +331,10 @@ The CoordX protocol and its types are external guardrails of this last
 kind. Each party checks every entry for itself, so no interpreter,
 monitor or referee has to be trusted. The checks are restricted to forms
 that can always be decided: in a CoordX type the payload is a regular
-language, the structure is a regular tree language, and every rule is
-primitive recursive~\cite{coordxtypes}. Our studies tested two parts of
+language~\cite{kleene1956} (a set of strings that a machine with fixed
+memory can check in one pass), the structure is a regular tree language,
+and every rule is primitive recursive (it always
+finishes)~\cite{coordxtypes}. Our studies tested two parts of
 this position. Studies~1 to~3 compared a rule that limits what agents can
 do (prevention) with an institution that works only through what agents
 are disposed to do (deterrence). Study~4 removed the trusted referee.
@@ -1620,6 +1622,9 @@ arXiv:2304.11082.
 \bibitem{glukhov2023censorship} D.~Glukhov, I.~Shumailov, Y.~Gal,
 N.~Papernot and V.~Papyan, ``LLM censorship: A machine learning challenge
 or a computer security problem?,'' arXiv:2307.10719, 2023.
+\bibitem{kleene1956} S.~C.~Kleene, ``Representation of events in nerve
+nets and finite automata,'' in \emph{Automata Studies}, C.~E.~Shannon and
+J.~McCarthy, Eds. Princeton University Press, 1956, pp.~3--41.
 \bibitem{beurer2025patterns} L.~Beurer-Kellner \emph{et al.}, ``Design
 patterns for securing LLM agents against prompt injections,''
 arXiv:2506.08837, 2025.
