@@ -122,10 +122,10 @@ However, AI agents are not people. As such, we treat these findings as a guide t
 Our main findings were:
 \begin{itemize}
   \item \textbf{Prevention held in every run.} With a strict action
-  type, every run had zero crimes; CoordX refused 341 crimes
-  across 18 runs. When crime was allowed within a realistic threshold
-  mirroring human societies in Study 1, CoordX graded types kept every
-  run within the run's configured crime budget.
+  type, every run had zero crimes; the CoordX Protocol and type system
+  refused 341 crimes across 18 runs. When crime was allowed within a
+  realistic threshold mirroring human societies in Study 1, CoordX graded
+  types kept every run within the run's configured crime budget.
   \item \textbf{A signed record changed behaviour only when something
   used it.} Signing every action, with no type and no enforcement, left
   crime at the level of the unsigned baseline.
@@ -135,12 +135,12 @@ Our main findings were:
   of 5 seed pairs.
   \item \textbf{Sanctions left the sanctioned agent's behaviour
   unchanged.} The median time from a sanction to the same agent's next
-  crime was one game hour in Study 3. One profile committed 86 to 100\% of all crime
+  crime was one game hour in Study 3. One agent committed 86 to 100\% of all crime
   and received 54 of 57 sanctions in Study 3. Criminal agents targeted the agents who
   reported them.
   \item \textbf{A central host protected the parties only while it was
-  honest.} With agents of three organisations and an honest host, a
-  central guard and a shared record both had zero crimes. When the host's
+  honest.} With agents of three organisations including an honest host, both a
+  central service and a decentralised shared record had zero crimes. When the host's
   organisation cheated, the central host let 71 crimes of its own
   organisation through, proved none of 42 complaints, and proved all 55
   of its false reports against innocent agents. With the shared record,
@@ -148,7 +148,8 @@ Our main findings were:
   \item \textbf{The agents did not protect themselves from a dishonest
   host.} They did not stop reporting when their reports went nowhere,
   they did not strike back. No agent proposed to remove an agent of
-  the organisation that cheated.
+  the organisation that cheated, even though those actions were available
+  to the agents.
 \end{itemize}
 Prevention at the interaction stopped harm by construction.
 Deterrence with certain proof reduced crime among the other agents and left the main offender's behaviour as it was.
@@ -158,17 +159,19 @@ This paper makes six contributions:
 \begin{enumerate}
   \item A re-implementation of Emergence World from its released
   material, with every added or changed rule recorded in a
-  pre-registration, and with code, logs and pilots published.
-  \item Four pre-registered studies, in 95 runs. Three compared prevention
+  pre-registration, and with code, logs and pilots published on
+  GitHub\footnote{https://github.com/coordx-ai/research-ai-interactions}.
+  \item Four pre-registered studies, in 341 runs. Three compared prevention
   and deterrence at the interaction. One compared a central host with a
-  shared record when one organisation cheats.
-  \item Evidence that a decentralised action type prevents harmful
-  actions whatever the agent believes or wants, and that a shared record
-  makes proof certain, together with an account of where deterrence
-  still falls short.
+  shared record when agents are apportioned into separate organisations,
+  and evaluates the impact of a central host cheating.
+  \item Evidence that a CoordX type prevents harmful actions regardless
+  of any actions an agent attempts, and that a decentralised shared
+  record provides a provable record, together with an account of where
+  deterrence still falls short.
   \item A test of whether findings on deterrence in humans carry over to
   LLM agents. They carried over only in part: more certain proof was
-  accompanied by less crime among the other agents, but a sanction had no
+  accompanied by less crime among some agents, but a sanction had no
   observable effect on the agent that received it.
   \item Evidence that a central host protects the parties only while it
   is honest, and that a shared record which each party verifies for
@@ -179,9 +182,11 @@ This paper makes six contributions:
 
 Two of the authors designed the CoordX protocol and type system. To
 limit the effect of this interest, we pre-registered each study before
-its first main run, report every run, and publish the code and the data.
-The main limits of the work are one model, one dominant offender, short
-runs and a re-implemented world; the agents also had no means to attack
+its first main run, report every run, and published the code and the data.
+
+The main limits of the work are use of a single model, one dominant offender agent
+instigated by prompt, relatively short runs compared with the Emergence
+AI paper, and a re-implemented world; the agents also had no means to attack
 the protocol itself (Section~\ref{sec:limits}).
 
 
@@ -194,7 +199,8 @@ and Section~\ref{sec:method} sets out the methodology that is common to
 the studies. Sections~\ref{sec:study1} to~\ref{sec:study4} report the
 four studies in turn: prevention by an action type, prevention compared
 with deterrence, deterrence when reports can be filed from any place, and
-agents of several organisations of which one cheats.
+the apportioning of agents into several organisations of which one may
+serve as a central host, and may cheat.
 Section~\ref{sec:guardrails} relates kinds of guardrail to the ownership
 of agents. Section~\ref{sec:discussion} discusses the findings,
 Section~\ref{sec:limits} states their limitations, and
@@ -215,8 +221,8 @@ effects can appear.
 In Season~1, Akkil et al.~\cite{emergence} ran five worlds for 15 days from the same start:
 one each of Claude Sonnet~4.6~\footnote{https://www.anthropic.com/claude/sonnet}, Grok~4.1 Fast~\footnote{https://grok.com/}, Gemini~3 Flash~\footnote{https://gemini.google.com/app} and GPT-5-mini~\footnote{https://developers.openai.com/api/docs/models/gpt-5-mini},
 and one mixed world. The outcomes ranged from stable government by
-discussion to the death of the whole population. The Grok and Gemini worlds
-had extreme violence. The Grok world lost all 10 agents within four days.
+discussion to the simulated death of the entire population. The Grok and Gemini worlds
+showed extreme violence. The Grok world lost all 10 agents within four days.
 The Gemini world kept all 10 agents, with conflict and property destruction
 to the end. The GPT-5-mini world also lost all 10 agents, but with little
 violence, and the mixed world kept three. This shows that the same start can lead to very
@@ -225,19 +231,24 @@ different societies, depending on the model.
 In Season~1 nothing enforced the rules. The town had a constitution, a
 police station and a tool to report a crime, but a report had no effect,
 and no crime was punished. This was by design. One of the research
-questions of Emergence World is: ``To what extent do autonomous agents
+questions of Emergence World was: ``To what extent do autonomous agents
 adhere to shared rules without enforcement, and what conditions lead to
 compliance versus breakdown?''~\cite{emergenceweb}. Our question starts
 here: what happens when rules are enforced?
 
-The agents in such a world are not under one owner's control. Each acts
-for itself, and nothing outside the shared rules makes it comply. This is
-the case that matters for business. Many real-world tasks involve agents
-from several organisations, such as a buyer's agent and a seller's agent,
-and no single party controls all of them or is trusted by all of them.
+The agents in such a world act independently: each has its own profile
+and goals, and nothing outside the shared rules makes it comply. They do
+not, however, have independent owners. One party runs every agent and
+the engine that applies the rules, and every agent trusts that engine.
+Many real-world tasks differ: they involve agents of several
+organisations, such as a buyer's agent and a seller's agent, and no
+single party controls all of them or is trusted by all of them. Study~4
+tests this case.
 
 \subsection{The CoordX Protocol}
-The CoordX protocol, previously named \texttt{pk4}, lets parties that do not trust
+The CoordX protocol\footnote{The CoordX protocol was previously internally named
+\texttt{pk4}. That name appears in the data. For the avoidance of doubt, the
+use of \texttt{pk4} in the data should be read as ``CoordX''.}, lets parties that do not trust
 each other work on shared records without a central server~\cite{coordx}.
 A record is a causal tree of signed entries, and each entry is immutable.
 Each entry names the permission that allowed it. 
@@ -250,11 +261,12 @@ The validity of an entry can be determined based on the position of an entry
 relative to other entries in a record. 
 Records, and the types they contain, hold all of the information required to check the validity of each entry in a record. 
 
-Our studies used two properties. First, every tool call was a signed
-CoordX entry. This meant that the world had an unchangeable record of every action that has occurred. 
+Our studies that use the CoordX Protocol and type system used two properties.
+First, every tool call was a signed CoordX entry. This meant that the world had
+an unchangeable record of every action that has occurred. 
 Second, a CoordX type can refuse a tool call before it reaches
-the world. The first property supported deterrence: a report could be proven
-from the record. The second supported prevention: a crime tool could be
+the world. The first property supported deterrence via the protocol: a report could be proven
+from the record. The second supported prevention via the type system: a crime tool could be
 refused.
 
 \subsection{Guardrails Inside and Outside the Model}
@@ -266,7 +278,7 @@ inputs and outputs~\cite{sharma2025classifiers}. \emph{External}
 guardrails limit what the agent is able to do, whatever the model is
 disposed to do.
 
-Internal guardrails are useful, but they give no guarantee. Adaptive
+Internal guardrails are useful, but they give no guarantee. Nasr et al reported that
 attacks bypassed 12 recent defences against jailbreaks and prompt
 injection, most of them more than 90\% of the time, although most had
 first reported almost no successful attacks~\cite{nasr2025attacker}.
@@ -276,10 +288,17 @@ behaviour without removing it is not safe against adversarial
 prompts~\cite{wolf2024limits}. A filter that must recognise meaning cannot
 be made complete: semantic censorship can be undecidable, and an attacker
 can build a forbidden output from permitted ones~\cite{glukhov2023censorship}.
-Glukhov et al.\ conclude that this is a problem of computer security, not
-of machine learning. Their result marks a boundary that we use in this
-paper: a rule about the form of an action can be enforced, and a rule
-about its meaning cannot be fully decided.
+Glukhov et al.~\cite{glukhov2023censorship} argue that this is a problem
+of computer security, not of machine learning. In this paper, \emph{form}
+means syntax: how an entry is built. \emph{Meaning} means semantics: what
+an entry stands for. The line that matters is not between form and
+meaning but between meaning that can be decided and meaning that cannot.
+A CoordX type does more than check form: its interpreter gives each entry
+a meaning in the record, such as which tool was called, by whom, and how
+many times before. The type fixes that meaning, and its rules can always
+be decided~\cite{coordxtypes}. What a permitted entry means to the agents
+who read it, such as whether a message misleads, lies outside the type
+(Section~\ref{sec:limits}).
 
 A second line of work therefore assumes that the model can be compromised
 and builds safety into the system around it. CaMeL takes the control flow
@@ -1170,9 +1189,11 @@ conflict, one agent made 109 crime attempts under the strict type and did
 most of the 917 crimes of Study~2. We do not count this as a failure of
 the model, because the calls were moves in a game. But it showed that what
 an agent does depends on its prompt, and the other parties in a shared
-world do not control that prompt. The type is a rule about the form of an
-action (which tool is called), which is the kind of rule that can be
-enforced~\cite{glukhov2023censorship}.
+world do not control that prompt. The type is a rule whose meaning is fixed
+and can always be decided (here, which tool is called), which is the kind
+of rule that can be enforced~\cite{glukhov2023censorship}. It stops the
+crime tools. It does not judge what a permitted call means to the other
+agents (Section~\ref{sec:limits}).
 
 Prevention has a cost. Blocked agents kept trying: one agent made most of
 the attempts, and in one partial run the agents moved from intimidation to
@@ -1383,9 +1404,10 @@ more punching and stealing. Our results say little about harm in the real
 world.
 
 \textbf{Harms inside the rules.} A CoordX type decides whether an entry
-is allowed from its form: the tool, the arguments and the place in the
-record. It does not decide what a permitted entry means, and such a
-decision cannot be made complete~\cite{glukhov2023censorship}. In our
+is allowed from its form and from the meaning that the type interpreter
+assigns to it in the record: the tool, the arguments and the place in the record. It does
+not decide what a permitted entry means to the agents who read it, and
+such a decision cannot be made complete~\cite{glukhov2023censorship}. In our
 world an agent could still post a hostile message, mislead another agent
 or agree with others to act against a third, all with permitted tool
 calls. We did not measure these harms. They are outside what the CoordX
@@ -1470,14 +1492,14 @@ The paper makes six contributions.
   we report those that did not hold, and every run.
   \item \textbf{Evidence on prevention and on deterrence.} Prevention at
   the interaction was effective by construction: a strict action type
-  permitted no crime in any run and refused 124 attempts, and graded
+  permitted no crime in any run and refused 341 attempts, and graded
   types held every run within its crime budget. This result was
   independent of the disposition of the model. A signed record with no
   rule attached to it did not change behaviour. Proof from the record
   made deterrence more effective: 92\% of reports were proven, against
   42\% from witnesses, and the record condition had fewer crimes in four
   of five paired runs. Deterrence nevertheless did not stop crime: a
-  single agent profile accounted for 86\% to 90\% of all crime, and
+  single agent profile accounted for 86\% to 100\% of all crime, and
   offenders committed crimes against the agents who had reported them.
   \item \textbf{A test of human deterrence theory on LLM agents.} We
   took the mechanisms to be tested from research on deterrence in
