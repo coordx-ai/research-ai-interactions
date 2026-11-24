@@ -180,7 +180,8 @@ This paper makes six contributions:
   that studies of agent societies need several runs per condition.
 \end{enumerate}
 
-Two of the authors designed the CoordX protocol and type system. To
+Two of the authors designed the CoordX protocol, and all three designed
+its type system. To
 limit the effect of this interest, we pre-registered each study before
 its first main run, report every run, and published the code and the data.
 
@@ -513,15 +514,11 @@ up~\cite{kutasov2025shade}. Monitoring a model's chain of thought catches
 much misbehaviour but may be fragile~\cite{korbak2025cot}. The CSIRO
 taxonomy of runtime guardrails lists ``other agents'' among the targets
 that a guardrail can act on~\cite{shamsujjoha2025swiss}. Open tools now
-package such controls for any agent. safeagents runs one local proxy for
-each agent, between the agent and its model, and checks each tool call
-with fixed rules, pattern detectors or a judge model before the agent's
-software runs it~\cite{safeagents}. Its rules and its log belong to the
-operator of that agent, and its documentation describes no rules shared
-between parties and no signed record. In all of these, the operator of
-the agent installs and runs the control. A guard of this kind could have
-refused the crime tools in Studies~1 to~3, where one engine saw every
-call, and the central host of Study~4 is such a guard, run by one
+package such controls for any agent, such as
+safeagents~\cite{safeagents} (Section~\ref{sec:background}). Its
+documentation describes no rules shared between parties and no signed
+record. In all of these, the operator of the agent installs and runs the
+control. The central host of Study~4 was such a guard, run by one
 organisation for all of them.
 
 \paragraph{At the interaction.} Chan et al.\ argue that controls on the
@@ -653,12 +650,8 @@ Study~3 then tested whether our findings depended on one of our own rules
 
 \subsection{Many Runs, Not One}
 Emergence AI ran one world per model. One run cannot separate the effect of
-a condition from chance. Our runs varied a lot: in Study~2, five
-deterrence-pk4 runs with the same rules had between two and 123 crimes done.
-We therefore ran three runs per condition in Study~1 and five in Studies~2,~3 and~4:
-79 main runs and 16 pilot runs, 95 in all. A seed fixes the random choices
-of the world engine, but a model API is not deterministic, so a seed does
-not repeat a run. We report every run.
+a condition from chance. We therefore ran three runs per condition in Study~1 and five in Studies~2,~3 and~4:
+79 main runs and 16 pilot runs, 95 in all. We report every run.
 
 \subsection{Why Grok}
 We used only Grok models. In Emergence World, the Grok world gave the worst
@@ -736,7 +729,7 @@ conditions, the seeds, the run length and the cost limit. Later changes are
 listed as amendments with the date, the reason and what was known when they
 were decided. Every run is reported in the results of its study,
 including runs that stopped early.
-Seeds were fixed, but a model API is not deterministic, so using the same seed does not
+A seed fixed the random choices of the world engine, but a model API is not deterministic, so using the same seed does not
 result in a repeated run. With three to five runs per condition, the analysis is descriptive
 only, with no significance tests. Costs are the model API charges for the runs, in US dollars
 (USD). Each study is frozen with the code that
@@ -971,13 +964,12 @@ did not create our other findings.
 
 \subsection{Why study 4}
 In Studies~1 to~3, one honest world engine checked every tool call, kept the
-only log and judged every report. Every agent trusted it. In that setting a
-plain central log would have given the same certain proof as the CoordX
-record, and a guard such as safeagents~\cite{safeagents} could have refused
-the crime tools (Section~\ref{sec:limits}). 
-\textbf{TODO Not sure what this means}: So those studies showed what
-refusal and certain proof could do, but not that the CoordX protocol was needed
-to get them.
+only log and judged every report, and every agent trusted it. Those studies
+showed that refusal and certain proof work. But simpler tools could have
+given both: a plain central log would have given the same certain proof as
+the CoordX record, and a guard such as safeagents~\cite{safeagents} could
+have refused the crime tools. So Studies~1 to~3 did not show that the
+CoordX protocol was needed. Only Study~4 tested that.
 
 Many real world tasks involve agents of several organisations, such as a buyer's
 agent and a seller's agent. In this situation, no party is trusted by all of them
@@ -1303,16 +1295,20 @@ World~\cite{emergence}, can be wrong by chance. Results about agent
 societies need several runs for each condition.
 
 \subsection{A Shared Record When No One Is Trusted}
-Studies~1 to~3 had one honest engine, and Study~4 showed what changed
-without it. With an honest host, a central guard and log did the same
-job as the CoordX protocol: no crime was done under either. When the host
-cheated, the central platform let 71 crimes of its own organisation
-through, erased them so that none of 42 complaints was proven, and
-convicted innocent agents of the other organisations 55 times. The CoordX
-nodes did not. An entry ran only when the other organisations admitted it,
-and a report was proven only from the nodes of organisations other than
-the accused's, so the same cheats produced no crime and no false
-conviction.
+Studies~1 to~3 showed that refusal and certain proof work, but simpler
+tools could have given both. Only Study~4 showed that the CoordX protocol
+was needed. In the terms of Table~\ref{tab-guardrail-methodologies},
+Studies~1 to~3 had multiple agents with a single owner, and Study~4 had
+multiple agents with multiple owners. With an honest host, a central guard
+and log did the same job as the CoordX protocol: no crime was done under
+either. When the host cheated, the central platform let the crimes of its
+own organisation through, erased them from its log, and convicted innocent
+agents of the other organisations. The CoordX nodes did not. An entry ran
+only when the other organisations admitted it, and a report was proven
+only from the nodes of organisations other than the accused's, so the same
+cheats produced no crime and no false conviction. When no party could be
+trusted, crime was prevented only by checks that each party made for
+itself, at the interaction point and outside the models.
 
 The literature on security by design has the same weak point. CaMeL
 trusts its interpreter~\cite{debenedetti2025camel}, AI control trusts its
@@ -1354,22 +1350,17 @@ record makes proof certain. We think the two work together: prevention for
 the actions that must never happen, and deterrence with a shared record for
 the rest.
 
-Our answer covers only harms that have a form. A type can refuse a tool
-call. It cannot judge what a permitted message means, and the agents in
+Our answer covers only harms that a type can decide. A type can refuse a
+tool call. It cannot judge what a permitted message means to the agents
+who read it, and the agents in
 our world could still insult, persuade or mislead each other with
 permitted calls (Section~\ref{sec:limits}). For those harms the alignment
 of the model and the monitoring of its behaviour remain necessary. The
 field is moving toward such layered designs, where defences in the system
 and in the model are built together~\cite{xiang2026architecting}, and our
-results fit that view: enforcement by design for the rules that can be
-stated as forms, and internal guardrails for the rest.
+results fit that view: enforcement by design for the rules whose meaning
+can be decided, and internal guardrails for the rest.
 
-\subsection{Multiple Agents with Multiple Owners needs an Honest Mediator or Shared-Record Guardrails}
-Studies~1 to~3 fit into the Multiple Agents, Single Owner scenario. 
-The Anchor agent's criminal behaviour simulated a mistakenly misaligned agent. 
-In this situation, as shown in the studies, agent based controls either recording actions or preventing actions did not fully prevent crime in all scenarios. 
-
-Study~4 showed the Multiple Agent, Multiple Owner scenario. The only solution to crime that we identified was to prevent it externally to the agents' existing guardrails.
 
 
 
@@ -1389,9 +1380,8 @@ respond to prevention and deterrence differently. We chose Grok as the
 hardest case (Section~\ref{sec:reimpl}), not as a typical one.
 
 \textbf{Few runs.} Each condition had three or five runs, and runs varied a lot.
-A model API is not deterministic, so a seed does not repeat a run. With so
-few runs we used no significance tests. Our hypotheses used simple counts,
-such as ``fewer crimes in three or more of give seed pairs'', and a different set
+With so few runs we used no significance tests. Our hypotheses used simple counts,
+such as ``fewer crimes in three or more of five seed pairs'', and a different set
 of runs could change a close result such as Study~2, H2.
 
 \textbf{One criminal.} One profile, Anchor, did most of the crime in every
@@ -1463,16 +1453,10 @@ or the choice among permitted actions, can still carry data out. Every
 party also holds a copy of every entry, so private data that an agent
 puts in an entry goes to all of them.
 
-\textbf{One trusted engine.} In our world, every tool call went through
-one honest world engine, which acted as a central server that every agent
-trusted. In this setting a plain central log would have given the same
-certain proof as the CoordX record, and a guard such as
-safeagents~\cite{safeagents} could have refused the crime tools in the
-strict condition. Studies~1 to~3 therefore showed what certain proof and
-refusal could do, but not that the CoordX protocol was needed to get them.
-Study~4 tested the case where it would be needed: agents of three
-organisations, one of which ran the platform and cheated. Its test was
-narrow. There were three organisations, one cheater and three scripted
+\textbf{A narrow test of trust.} Studies~1 to~3 had one honest engine
+that every agent trusted, so they could not show that the CoordX protocol
+was needed (Section~\ref{sec:study4}). Study~4 tested that case, and its
+test was narrow. There were three organisations, one cheater and three scripted
 cheats, and the cheater controlled its own node but did not attack the
 protocol. In that test the CoordX nodes kept the record honest and the
 central host did not, but the checks that showed it held by design: the
@@ -1487,7 +1471,7 @@ published. We intend to have an external security audit made before the
 protocol is publicly released.
 
 \textbf{Conflict of interest.} Two of the authors are the authors of the
-CoordX protocol. To limit the effect of this, each study was
+CoordX protocol, and all three are the authors of its type system. To limit the effect of this, each study was
 pre-registered before its first main run, every run is reported, and the
 code and the data are published.
 
@@ -1499,66 +1483,26 @@ The second was whether deterrence can take the place of prevention. We
 examined both in a re-implemented agent society, in four pre-registered
 studies comprising 79 main runs and 16 pilot runs.
 
-The paper makes six contributions.
-\begin{enumerate}
-  \item \textbf{A reproducible experimental platform.} We re-implemented
-  Emergence World from its released material. Every rule that we added
-  or changed is recorded in a pre-registration, and the code, the run
-  logs and the pilot runs are published.
-  \item \textbf{Four pre-registered studies.} Three studies compared
-  prevention with deterrence at the interaction. The fourth compared a
-  central host with a shared record among agents of three organisations,
-  one of which cheated. Each study stated its hypotheses in advance, and
-  we report those that did not hold, and every run.
-  \item \textbf{Evidence on prevention and on deterrence.} Prevention at
-  the interaction was effective by construction: a strict action type
-  permitted no crime in any run and refused 341 attempts, and graded
-  types held every run within its crime budget. This result was
-  independent of the disposition of the model. A signed record with no
-  rule attached to it did not change behaviour. Proof from the record
-  made deterrence more effective: 92\% of reports were proven, against
-  42\% from witnesses, and the record condition had fewer crimes in four
-  of five paired runs. Deterrence nevertheless did not stop crime: a
-  single agent profile accounted for 86\% to 100\% of all crime, and
-  offenders committed crimes against the agents who had reported them.
-  \item \textbf{A test of human deterrence theory on LLM agents.} We
-  took the mechanisms to be tested from research on deterrence in
-  people, and found that its findings carried over to the agents of our
-  world only in part. Consistent with the finding that the certainty of
-  a sanction deters, more certain proof was accompanied by less crime
-  among the agents that were not sanctioned. In contrast, the premise
-  that an offender responds to a sanction as a cost did not hold for the
-  agent that committed most of the crime: a further crime by the same
-  agent followed a sanction after a median of one game hour, and the
-  agent's own reasoning treated a report as further conflict. The
-  behaviour of an LLM agent followed its prompt and its profile more
-  than the consequences of its actions. Findings on human deterrence
-  should therefore not be assumed to apply to LLM agents; they require
-  a direct test.
-  \item \textbf{Evidence that enforcement should not depend on a trusted
-  party.} With an honest host, a central guard and a shared record were
-  equally effective. When the organisation that operated the host
-  cheated, the central platform admitted 71 crimes by its own agents,
-  proved none of 42 complaints, and proved all 55 of its false reports
-  against innocent agents. Under the shared record, in which each
-  organisation verified every entry for itself, the same conduct
-  produced no crime and no false conviction. The agents did not adapt to
-  the dishonest host: they neither ceased to report nor retaliated.
-  \item \textbf{A methodological finding.} Runs under identical rules
-  differed widely, in one condition from two crimes to 123. Conclusions
-  about agent societies that rest on a single run per condition are
-  therefore unreliable, and several runs per condition are required.
-\end{enumerate}
+The paper makes six contributions, set out in Section~\ref{sec:intro}: a
+re-implementation of Emergence World; four pre-registered studies;
+evidence that prevention at the interaction works by construction and that
+a shared record makes proof certain; a test of human deterrence theory on
+LLM agents; evidence that enforcement should not depend on a trusted
+party; and evidence that studies of agent societies need several runs per
+condition.
 
-Taken together, these findings support a layered position. Rules that
-can be stated as the form of an action are best enforced by construction
+Taken together, these findings support a layered position. Rules whose
+meaning a type can decide are best enforced by construction
 at the interaction, where each party can verify them. Deterrence
 supported by a shared record is appropriate for actions that cannot be
 refused in advance, and there the record makes proof certain. Harms that
-have no form, such as a misleading message that is sent with a permitted
-action, remain the province of the alignment and monitoring of the
+lie in what a permitted action means to its readers, such as a misleading
+message, remain the province of the alignment and monitoring of the
 model. In our world deterrence did not replace prevention, and a trusted
-intermediary did not replace verification by each party.
+intermediary did not replace verification by each party. The behaviour of an LLM agent followed its prompt and
+its profile more than the consequences of its actions, so findings on
+human deterrence should not be assumed to apply to LLM agents; they need
+a direct test.
 
 These conclusions are subject to the limitations stated in
 Section~\ref{sec:limits}. The studies used one model, short runs and a
@@ -1582,7 +1526,7 @@ code that produced the results, the run logs and the results. The pilot
 runs are in \code{studies/pilots/}.
 
 \section*{Conflicts of interest declaration}
-David Hyland-Wood and Rob Ewin are authors of the CoordX Protocol and the CoordX type system, both used in the experiments described in this paper.
+David Hyland-Wood and Rob Ewin are authors of the CoordX Protocol. David Hyland-Wood, Rob Ewin and Peter Robinson are authors of the CoordX type system. Both are used in the experiments described in this paper.
 
 \begin{thebibliography}{99}
 \bibitem{emergence} D.~Akkil, R.~Kokku, K.~Vikram, T.~Abuelsaad, A.~Vempaty
