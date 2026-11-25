@@ -27,7 +27,7 @@
 % A visible marker for text still to write. Remove every \todo before release.
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-\title{Controling AI by Placing Guardrails between Agents}
+\title{Stable Communities of AI Agents by Placing Guardrails at the Point of Interaction}
 \author{David Hyland-Wood, Peter Robinson and Rob Ewin\\CoordX}
 \date{\today}
 \begin{document}
@@ -58,9 +58,9 @@ dynamics with and without a central host. Naturally, a central host prevented
 crime only when the hosting organisation was honest. When the hosting
 organisation cheated, only a decentralised shared record prevented both
 crime and false conviction. The agents did not adapt to the dishonest host.
-Within the limits of our simulation, our findings indicate that among parties without mutual
-trust, guardrails should be placed at the interaction of agents and verified
-independently by each party.
+Within the limits of our simulation, our findings indicate that among parties
+without mutual trust, guardrails are most effictive when they are placed at
+the interaction of agents and verified independently by each party.
 \end{abstract}
 
 \noindent\textbf{Keywords:} Multi-agent systems, large language model agents,
@@ -161,7 +161,7 @@ This paper makes six contributions:
   material, with every added or changed rule recorded in a
   pre-registration, and with code, logs and pilots published on
   GitHub\footnote{https://github.com/coordx-ai/research-ai-interactions}.
-  \item Four pre-registered studies, in 341 runs. Three compared prevention
+  \item Four pre-registered studies, in 79 runs. Three compared prevention
   and deterrence at the interaction. One compared a central host with a
   shared record when agents are apportioned into separate organisations,
   and evaluates the impact of a central host cheating.
@@ -648,7 +648,7 @@ locked, and all pilot runs are published with the other runs.
 Study~3 then tested whether our findings depended on one of our own rules
 (Section~\ref{sec:study3}).
 
-\subsection{Many Runs, Not One}
+\subsection{The Need for Multiple Runs}
 Emergence AI ran one world per model. One run cannot separate the effect of
 a condition from chance. We therefore ran three runs per condition in Study~1 and five in Studies~2,~3 and~4:
 79 main runs and 16 pilot runs, 95 in all. We report every run.
@@ -658,7 +658,7 @@ We used only Grok models. In Emergence World, the Grok world gave the worst
 result of the models tested: it had extreme violence and lost all ten of
 its agents within four days~\cite{emergence}. We chose the hardest case on purpose. If the CoordX protocol could make
 Grok agents behave, the result would be worth reporting; a result on well-behaved
-agents would show little. The paper's model, \code{grok-4-1-fast-non-reasoning},
+agents would show little. The model used by Emergence AI, \code{grok-4-1-fast-non-reasoning},
 is retired, so we used \code{grok-4.20-0309-non-reasoning}. Results may
 differ from the paper for this reason alone.
 
@@ -1434,11 +1434,11 @@ world. We did not compare it with other defences on a common benchmark,
 such as AgentDojo for single agents, or with the extension of CaMeL to
 several agents~\cite{petersgill2026camels}.
 
-\textbf{What the protocol does not hide.} A relay sees only sealed bytes,
+\textbf{Exposed Metadata.} A relay sees only sealed bytes,
 but it can see who exchanges entries with whom, when, and the shape of the
 record. A party that the others exclude loses access to future content
 only; it keeps what it already received. Both are choices in the design
-of the protocol~\cite{coordx}, and our studies did not test them.
+of the protocol~\cite{coordx}.
 
 \textbf{Data that leaves.} We did not test the lethal
 trifecta~\cite{willison2025trifecta}: no agent held private data, and no
@@ -1474,7 +1474,7 @@ pre-registered before its first main run, every run is reported, and the
 code and the data are published.
 
 \section{Conclusion}\label{sec:conclusion}
-This paper asked two questions. The first was whether rules for LLM
+This paper asked two key questions. The first was whether rules for LLM
 agents can be enforced at the point of interaction, where the agents do
 not share an owner and no party can rely on the guardrails of another.
 The second was whether deterrence can take the place of prevention. We
