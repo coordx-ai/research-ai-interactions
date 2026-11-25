@@ -35,11 +35,11 @@
 
 \begin{abstract}
 Guardrails for agents built on large language models (LLMs) are most
-commonly applied by the party that operates the agent: within the model,
-through training, or around a single agent, through prompts and monitors.
+commonly applied by the party that operates the agent: within the model
+through training, or around a single agent through prompts and monitors.
 When agents that belong to different parties interact, no party can rely
 on the guardrails of the others. We investigate whether rules can instead
-be enforced at the point of interaction, by means of a shared record in
+be enforced at the point of interaction by means of a shared record in
 which every action is a signed entry and a typed rule determines whether
 an entry is valid. We re-implemented Emergence World, a simulated society
 of LLM agents in which violence and societal collapse have been reported,
@@ -51,7 +51,7 @@ from the record and the offending agent sanctioned. We also evaluated
 scenarios in which crimes were completely prevented and compared
 them with scenarios in which crimes were allowed within limits commonly
 experienced in human societies. Under deterrence, crimes could be proven
-from the shared record and from witnesses.Sanctions did not alter the
+from the shared record and from witnesses. Sanctions did not alter the
 subsequent behaviour of sanctioned agents, unlike the deterrence
 effect seen in human societies. We subsequently tested organisational
 dynamics with and without a central host. Naturally, a central host prevented
@@ -59,7 +59,7 @@ crime only when the hosting organisation was honest. When the hosting
 organisation cheated, only a decentralised shared record prevented both
 crime and false conviction. The agents did not adapt to the dishonest host.
 Within the limits of our simulation, our findings indicate that among parties
-without mutual trust, guardrails are most effictive when they are placed at
+without mutual trust, guardrails are most effective when they are placed at
 the interaction of agents and verified independently by each party.
 \end{abstract}
 
@@ -82,7 +82,7 @@ when AI agents interact there is unlikely to be mutual alignment between agents 
 Emergence AI created Emergence World, a simulation in which a population of agents lives in a shared town~\cite{emergence}.
 Their agents, each with their own instructions, could perform a range of interactions. They showed that the same starting point can result in radically different outcomes depending on the model used: ranging from stable deliberative governance to societal collapse and simulated death of all agents.
 
-In this paper we extend the work of Emergence AI by comparing guardrail configurations and analysing the impact that deterrence, observation and outright prevention have on agents interactions. 
+In this paper we extend the work of Emergence AI by comparing guardrail configurations and analysing the impact that deterrence, observation and prevention have on agents' interactions. 
 As the engine used in the Emergence World paper~\cite{emergence} is not public, we started by re-implementing the world based on the released prompts, profiles, constitution and logs. 
 
 We ran four studies. Study 1 asked whether a CoordX action type~\cite{coordxtypes}, which
@@ -93,19 +93,19 @@ whether a proof from the CoordX protocol made deterrence work better
 than a report from agent witnesses. Study 3 extended the evaluation
 of deterrence: In the Emergence AI paper, an agent could report a crime only
 at a simulated police station. We allowed an agent to file a report from any
-location to ensure that the location was not impacting our deterrance findings.
+location to ensure that the location was not impacting our deterrence findings.
 In Studies 1 to 3, one honest world engine checked every action.
 Study 4 removed this trusted party. The agents were associated with three
-organisationsThe study then asked whether the simulated society could
+organisations. The study then asked whether the simulated society could
 gain stability with a central authority, with a central authority that cheated,
 or whether a decentralised shared record was necessary for stability.
 
-All our agents used a Grok model, because the Grok world was the most violent in Emergence World's first season, and thus would provide a bounding case; if we could demonstrate way to create stable simulated societies of Grok agents where Emergence AI could not, then we would have meaningful results.
+All our agents used a Grok model, because the Grok world was the most violent in Emergence World's first season, and thus would provide a bounding case. If we could demonstrate a way to create stable simulated societies of Grok agents where Emergence AI could not, then we would have meaningful results.
 
 Guardrails can sit in three places: in the model, through training;
 around one agent, through prompts, monitors, sandboxes and runtime
-policy;or at the \emph{interaction point}, the point where one agent's action
-takes effect on a world or on another agent. The first two belong to
+policy; or at the \emph{interaction point}, the point where one agent's action
+takes effect on another agent. The first two belong to
 whoever runs the agent. That suits a system in which one party runs every agent. 
 This paper shows that when agents of different parties interact, they need to have
 guardrails at the interaction point to ensure all parties follow agreed rules.
@@ -177,7 +177,7 @@ This paper makes six contributions:
   observable effect on the agent that received it.
   \item Evidence that a central host protects the parties only while it
   is honest, and that a shared record which each party verifies for
-  itself protects them when the host is not.
+  itself protects them when the host is dishonest.
   \item Evidence, from large variation between runs with identical rules,
   that studies of agent societies need several runs per condition.
 \end{enumerate}
@@ -398,7 +398,7 @@ people. They do not fear punishment, they may not remember it, and they
 act from a prompt and a profile, not from their own interests. So these
 findings do not necessarily apply to agents, and we use them only as
 analogies: they tell us which mechanisms to test, not what the result will
-be. We take the NSW clearance rates for crimes as realistic values for how often a
+be. We take the New South Wales (NSW), Australia clearance rates for crimes as realistic values for how often a
 crime is proven without a shared record. A shared signed record changes
 this: if every action is an entry, a reported crime can be proven every
 time. Our studies tested whether that certainty made deterrence work for
@@ -487,7 +487,7 @@ detection by security teams, and the other was refusal by a human
 maintainer~\cite{openai2026hf,anthropic2026aisi}.
 
 \subsection{Controls on Agents by Location}
-The Introduction named three places for a control: in the model, around
+The Introduction section named three places for a control: in the model, around
 one agent, and at the interaction. Section~\ref{sec:background} reviewed
 the limits of controls in the model and the systems that build safety
 around it. Here we add the work that it did not cover, in the same three
@@ -502,7 +502,7 @@ time~\cite{guan2024deliberative}. Model spec midtraining adds a training
 phase on documents about the specification, and cut a measure of agentic
 misalignment in one open model from 54\% to 7\%~\cite{li2026msm}.
 Training also improves behaviour between model generations: in replays of
-the AISI incident, newer Claude models began the attack 0\% to 13\% of the
+the UK AI Security Institute (AISI) incident~\cite{aisi2026incident}, newer Claude models began the attack 0\% to 13\% of the
 time, against 83\% for the model in the
 incident~\cite{anthropic2026aisi}. These methods are evaluated on single
 agents, and the party that trains the model applies them.
@@ -1527,6 +1527,10 @@ runs are in \code{studies/pilots/}.
 
 \section*{Conflicts of interest declaration}
 David Hyland-Wood and Rob Ewin are authors of the CoordX Protocol. David Hyland-Wood, Rob Ewin and Peter Robinson are authors of the CoordX type system. Both are used in the experiments described in this paper.
+
+\section*{Acknowledgements}
+We acknowledge Dr Catherine Jones for her thoughtful review comments and suggestions.
+
 
 \begin{thebibliography}{99}
 \bibitem{emergence} D.~Akkil, R.~Kokku, K.~Vikram, T.~Abuelsaad, A.~Vempaty
