@@ -14,6 +14,21 @@ The CoordX protocol was previously known as pk4, the fourth version of the evolv
 - `tmp/`: older material not yet sorted.
 - `docs/adr/`: decisions. `viz/`: the run viewer.
 
+## External dependencies
+
+This repo does not contain the CoordX protocol. The study code calls it from four sibling repositories:
+
+| Part | Repository and version | What it does |
+|---|---|---|
+| Node and relay (Go) | `provio-au/pk4-go` at `d182fbd` | `pk4-node` holds the keys, signs and checks entries, and keeps the shared record. `pk4-relay` passes messages between the nodes. The study code starts both as separate processes. |
+| Study 4 node builds (Go) | `pk4-go` branch `study4/node-build` at `0a327df` (the final pk4-orgs runs); branch `spike/autoevidence-latency` at `08221bc` (the earlier runs, `studies/study4/run.sh`) | The nodes of Study 4. The relay stays at `d182fbd`. Amendment 2 of `studies/study4/PREREGISTRATION.md` gives the reason. |
+| Python client (`provio`, `provio-contract`) | `provio-au/pk4-runtime` at `edd6e96` | Starts each local node and talks to it over HTTP on 127.0.0.1. It does not sign entries and does no network work itself. |
+| Type interpreter (`provio_interp4`) | `provio-au/provio-types` at `7dd9339` | Builds the action type in `types/world-1.toml`. The nodes enforce that type. |
+
+`world/mediator.py` (and the copy in each study) is the code that uses these parts. `world/run.py` also imports `provio`, so the Python packages must be installed for every condition. Only the CoordX conditions start nodes; the `baseline`, `deterrence` and `central` conditions do not need the Go programs.
+
+**Access.** These repositories are not public. Researchers who want to rerun or extend this work can ask the authors for a CoordX protocol node (we call it a client). We will supply one on request.
+
 ## Setup
 
 Sibling directory layout under `~/Documents/GitHub/Provio/`. CI of `pk4-runtime` pins pk4-go at `d182fbdae693f0be2e4072d75474a3dca6be0888` (`.github/workflows/ci.yml`, `ref:`; also `NODE_PIN` in `provio/sdk/local_node.py`).
@@ -78,7 +93,7 @@ Study 2 smoke runs (same needs):
 .venv/bin/python -m world.run --condition baseline --no-influence-effects --gain 2 --hours 2 --fake
 ```
 
-Study 4 (`--cheat` only for `central` and `pk4-orgs`): `pk4-orgs` needs `PROVIO_NODE_COMMAND` (the node build, see ADR 0006) and `PK4_NODE_AUTO_EVIDENCE_INTERVAL=1ms`. Run all 20 with `zsh studies/study4/run.sh`.
+Study 4 (`--cheat` only for `central` and `pk4-orgs`): `pk4-orgs` needs `PROVIO_NODE_COMMAND` (the node build, see ADR 0006) and `PK4_NODE_AUTO_EVIDENCE_INTERVAL`. The final pk4-orgs runs used the `0a327df` build with `500ms`: `zsh studies/study4/run-pk4-orgs.sh`. `zsh studies/study4/run.sh` runs all 20 with the earlier build and `1ms`.
 
 Real runs call xAI, need `XAI_API_KEY`, and are paid: get the owner's approval first. `--max-calls` (default 10000) and `--max-usd` (default 50) stop a run before it passes the ceiling.
 

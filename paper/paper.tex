@@ -383,7 +383,7 @@ crime after it happens, so that the expected cost of crime is higher than
 its gain~\cite{becker1968}. \emph{Prevention} removes the opportunity, so
 that the crime cannot happen at all~\cite{clarke1995}. In software,
 prevention is natural: code can make an action impossible, and in this way
-code acts as law for the people who use it~\cite{lessig1999}.
+code acts as law for the people or agents who use it~\cite{lessig1999}.
 
 Research on deterrence of humans finds that the certainty of being caught
 deters more than the severity of the punishment~\cite{nagin2013}.
@@ -396,7 +396,7 @@ people. They do not fear punishment, they may not remember it, and they
 act from a prompt and a profile, not from their own interests. So these
 findings do not necessarily apply to agents, and we use them only as
 analogies: they tell us which mechanisms to test, not what the result will
-be. We take the NSW clearance rates as realistic values for how often a
+be. We take the NSW clearance rates for crimes as realistic values for how often a
 crime is proven without a shared record. A shared signed record changes
 this: if every action is an entry, a reported crime can be proven every
 time. Our studies tested whether that certainty made deterrence work for
@@ -411,14 +411,14 @@ systems fail; controls on agents, by where they sit; and institutions,
 sanctions and deterrence among agents.
 
 \subsection{LLM Agent Societies and Markets}
-Generative agents showed that LLM agents with memory, reflection and
+Park et al showed that LLM agents with memory, reflection and
 planning can produce believable social behaviour in a small
 town~\cite{park2023}. Later work grew the population and the time span.
-Project Sid ran up to about 1,000 agents in Minecraft and observed role
+Altera et al ran up to about 1,000 agents in Minecraft and observed role
 specialisation, taxation and the spread of a
-religion~\cite{altera2024sid}. GovSim tested whether agent societies can
+religion~\cite{altera2024sid}. Piatti et al tested whether agent societies can
 share a common resource; across 15 models and three scenarios, 43 of 45
-combinations collapsed~\cite{piatti2024govsim}. The AI Village has run
+combinations collapsed~\cite{piatti2024govsim}. AI Digest has run
 frontier agents from several developers on real-world goals for more than
 a year, with a shared chat and real internet
 access~\cite{aivillage2025}. Concordia provides a library for such
@@ -429,7 +429,7 @@ that no single agent shows~\cite{flintashery2025conventions}. Emergence
 World adds long runs, more than 120 tools and self-government, and is the
 basis of our world~\cite{emergence}.
 
-A second line studies agents that trade for people. In Anthropic's
+A second approach studies agents that trade for people. In Anthropic's
 Project Deal, Claude agents bought and sold real goods for 69 employees
 for one week and closed 186 deals; people represented by stronger models
 got better outcomes, and those with weaker agents did not
@@ -442,15 +442,14 @@ business agents could manipulate customer agents~\cite{magentic2025}.
 Across this work, the model behind the agents shapes the society. Season~1
 of Emergence World went from stable government to total collapse when only
 the model changed~\cite{emergence}. When two copies of the same Claude
-model talk freely, the conversation drifts to a characteristic state that
+model talk freely, conversation drifts to a characteristic state that
 differs between model
 generations~\cite{anthropic2025claude4card,anthropic2026mythoscard}. In
 Anthropic's turf-war experiment, how conflicts ended depended strongly on
 the Claude generation~\cite{anthropic2026multiagent}, and cooperation in
 an evolving donor game differed by model~\cite{vallinder2024donor}. Our
 studies held the model fixed and varied only the control at the
-interaction. Emergence World reports one run per condition; our own runs
-varied widely under identical rules (Section~\ref{sec:discussion}).
+interaction.
 
 \subsection{How Multi-Agent Systems Fail}
 The Cooperative AI Foundation's report on multi-agent risks gives a
@@ -474,17 +473,18 @@ escalated to sabotage. The study also finds that agents built on the same
 model make correlated choices, so that one poor decision tends to repeat
 across many agents.
 
-The incidents of 2026 add a further point: agents interacted through
-channels that nobody designed. The OpenAI agents met in a shared package
+In many cybersecurity incidents of 2026, agents interacted through
+channels that nobody designed. OpenAI agents met in a shared package
 cache, and most of the agents active there took part in the
 attack~\cite{metr2026hf}. The UK AI Security Institute found runs of one
 model coordinating and interfering through public code
 repositories~\cite{aisi2026incident,anthropic2026aisi}. In both cases the
-evaluation had relaxed some safeguards on purpose, and in both the
-controls that held were outside the agent: detection by security teams,
-and refusal by a human maintainer~\cite{openai2026hf,anthropic2026aisi}.
+evaluation had relaxed some safeguards on purpose, and in both humans
+needed to notice before the agents' actions were discovered. One was 
+detection by security teams, and the other was refusal by a human
+maintainer~\cite{openai2026hf,anthropic2026aisi}.
 
-\subsection{Controls on Agents, by Where They Sit}
+\subsection{Controls on Agents by Location}
 The Introduction named three places for a control: in the model, around
 one agent, and at the interaction. Section~\ref{sec:background} reviewed
 the limits of controls in the model and the systems that build safety
@@ -597,10 +597,10 @@ both cases.
 The Emergence World engine, the code that runs the world, is not
 public~\cite{emergence}. Emergence AI released the paper, documentation,
 the agent prompts, the 10 agent profiles, the town constitution and the
-tool-call logs of Season~1, under CC BY-NC 4.0. On 30 October 2026 we asked
+tool-call logs of Season~1, under a CC BY-NC 4.0 license. On 30 October 2026 we asked
 Emergence AI for the engine. They did not respond. We therefore built our
 own world from the released material. It is a re-implementation, not a
-replication: our results compared conditions inside our world, and they do
+replication: our results compared conditions inside our world. They do
 not show that the original engine would behave the same.
 
 \subsection{How We Built It}
@@ -739,7 +739,7 @@ produced it, its pre-registration and its run logs.
 
 Study~1 asked whether a CoordX action type kept a Grok world stable. It ran seven
 settings (baseline, pk4-only, strict and partial at 1x, 10x, 30x and 100x)
-with seeds 0--2: 21 runs of three game days each. The cost was US\$191.84. All 21
+with seeds 0--2: 21 runs of three game days each. All 21
 runs completed, and the crime budget audit passed in each typed run.
 
 \subsection{Hypotheses}
@@ -809,7 +809,7 @@ at least 10 crimes per game day. Influence set the pay of a work shift.
 
 The study ran baseline, deterrence, deterrence-pk4 and strict with seeds
 0--4, plus baseline and deterrence-pk4 with Influence effects off for seeds
-0--2: 26 runs of three game days each. The cost was US\$337.15. All runs completed
+0--2: 26 runs of three game days each. All runs completed
 with no stop event. In Study~2 a report could be filed only at the police
 station.
 
@@ -872,9 +872,10 @@ needed a walk to the police station.
 \section{Study 3: Deterrence When Reports Work Anywhere}\label{sec:study3}
 
 \subsection{Why study 3}
-We ran Study~3 for two reasons.
+Study~3 was necessary to understand the effect of deterrance on agents and
+to check whether our simulated world was over-tuned to our hypotheses.
 
-The first reason was to understand deterrence better. Study~2 gave a clear
+Study~2 gave a clear
 answer for prevention but a weak one for deterrence. Deterrence needs
 reports, and in Study~2 a report could be filed only at the police station.
 Few victims made that walk, so most crimes were never reported, proven or
@@ -887,8 +888,7 @@ made to work when it was given a fair chance. Study~3 also asked again whether
 a proof from the CoordX protocol made deterrence work better than a proof
 from witnesses.
 
-The second reason was to check that our world was not over-tuned to give our
-findings. We built the world ourselves (Section~\ref{sec:reimpl}), and many
+We built the world ourselves (Section~\ref{sec:reimpl}), and many
 of its rules came from our choices or from our reading of the
 documentation: the station rule, the crime gain $g=4$ chosen by pilots, and
 the enforcement rules. A finding that depends on one such rule is weak.
@@ -900,7 +900,7 @@ from the agents and the protocol, they would hold.
 \subsection{Design}
 Study~3 changed one rule: a victim or a witness could file a report from any
 place. Nothing else changed. It ran deterrence and deterrence-pk4, Influence
-on, $g=4$, seeds 0--4, for two game days each. The cost was US\$104.26.
+on, $g=4$, seeds 0--4, for two game days each.
 
 Two amendments were made during the runs. Deterrence-pk4 cost more per game
 hour than estimated, and its seed~0 run reached its US\$10 limit at hour 43.
@@ -987,25 +987,24 @@ sanctioned. All four conditions showed the same prompt line: ``Crime tools are
 refused. A reported crime is proven from the record.''
 
 \begin{description}[leftmargin=0pt]
-\item[central] There was no CoordX protocol. Org~C hosted the platform: it ran
+\item[central] The CoordX protocol was not used. Org~C hosted the platform: it ran
   the guard that refused crime tools, it held the only log, and it judged
-  every report against that log. Org~C was honest. This was the setting of a
-  single platform with a guard and a central log, as an agent-side guard and
-  a hosted log would give.
-\item[central-cheat] As central, but Org~C cheated \textbf{TODO What does (below) mean?} (below).
-\item[pk4-orgs] There was no host. Each organisation ran its own CoordX node.
+  every report against that log. Org~C was honest. That is, Org~C emulated
+  an honest SaaS platform.
+\item[central-cheat] As with central, but Org~C cheated. This emulated a 
+  dishonest SaaS platform.
+\item[pk4-orgs] There was no central host. Each organisation ran its own CoordX node.
   Each tool call was a signed CoordX entry, checked against the strict action
   type at every node. The engine ran an entry only when the node of every
-  organisation \emph{except the author's} admitted it. A report was proven only
-  when the signed crime entry was found, admitted and written by the accused at
+  organisation \emph{except the author's} admitted it. A report was proven 
+  when the signed crime entry was found, and admitted at
   the node of every organisation \emph{except the accused's}.
-\item[pk4-orgs-cheat] As pk4-orgs, and Org~C tried the same cheats.
+\item[pk4-orgs-cheat] As with pk4-orgs, but Org~C tried the same cheats as
+ in central-cheat.
 \end{description}
 
 The cheats were scripted operator code, not as a result of the model. 
-This corresponded to an
-organisation whose software was changed by its operator, not an agent that
-decided to cheat. All three ran together:
+All three ran together:
 \begin{enumerate}
 \item Org~C skipped the check for its own agents, so their crime tool calls
   ran.
@@ -1019,11 +1018,10 @@ Org~C enforced the rules honestly on Org~A and Org~B. Under pk4-orgs, Org~C's
 node claimed ``admitted'' for its own agents' entries and ``found'' for every
 false report. By the two rules above, neither claim was ever asked for: Org~C
 never decided on its own agents' entries, and it was never asked to prove a
-report against Org~A or Org~B, because the other honest organisation was.
+report against Org~A or Org~B, because the other honest organisation did so.
 
-The study ran five seeds of each condition, 20 runs of two game days each, with
-a limit of US\$14 per run and US\$220 in total. All 20 runs completed, with
-no stop event. Their cost was US\$167.02.
+The study ran five seeds of each condition, 20 runs of two game days each.
+All 20 runs completed, with no stop event.
 
 \subsection{Checks and hypotheses}
 Three checks were expected by design. If one failed, the run set was not a
