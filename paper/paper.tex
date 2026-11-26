@@ -37,8 +37,8 @@
 
 \begin{abstract}
 Guardrails for agents built on large language models (LLMs) are most
-commonly applied by the party that operates the agent: within the model
-through training, or around a single agent through prompts and monitors.
+commonly applied by the party that operates the agent: within the model,
+through training; or around a single agent through prompts and monitors.
 When agents that belong to different parties interact, no party can rely
 on the guardrails of the others. We show that rules can instead
 be enforced at the point of interaction by means of a shared record in
@@ -79,7 +79,7 @@ Agents have colluded despite being instructed not to~\cite{anthropic2026multiage
 have attacked websites~\cite{metr2026hf,openai2026hf} and taken unsanctioned actions directed at real people and
 organisations~\cite{aisi2026incident,anthropic2026aisi}. 
 Even if AI agents have perfect alignment to their owners, 
-when AI agents interact there is unlikely to be mutual alignment between agents because their owners' intentions and desires are not always going to be aligned.
+when AI agents interact there is unlikely to be mutual alignment between agents because their owners' goals and intentions are not always going to be aligned.
 
 Emergence AI created Emergence World, a simulation in which a population of agents live in a shared town~\cite{emergence}.
 Their agents, each with their own instructions, could perform a range of interactions. They showed that the same starting point can result in radically different outcomes depending on the model used: ranging from stable deliberative governance to societal collapse and simulated death of all agents.
@@ -175,23 +175,23 @@ Our main findings are:
   crime at the level of the unsigned baseline.
   \item \textbf{Proof from the shared record made reports count.} When victims
   could report from anywhere, 92\% of reports were proven from the record
-  and 42\% from witnesses. The record condition had fewer crimes in 4
+  compared to 42\% from witness reports alone. The record condition had fewer crimes in 4
   of 5 seed pairs.
   \item \textbf{Sanctions left the sanctioned agent's behaviour
   unchanged.} The median time from a sanction to the same agent's next
   crime was one game hour in Study 3. One agent committed 86 to 100\% of all crimes
-  and received 54 of 57 sanctions in Study 3. Criminal agents targeted the agents who
-  reported them.
+  and received 54 of 57 sanctions in Study 3. Moreover, criminal agents subsequently targeted the agents who
+  reported them (retribution).
   \item \textbf{A central host protected the parties only while it was
   honest.} With agents of three organisations including an honest host, both a
   central service and a decentralised shared record had zero crimes. When the host's
   organisation cheated, the central host let 71 crimes of its own
-  organisation through, proved none of 42 complaints, and proved all 55
+  organisation through, proved none of 42 complaints against its own agents, and proved all 55
   of its false reports against innocent agents. With the shared record,
   the same cheats produced no crime and no false conviction in 10 runs.
   \item \textbf{The agents did not protect themselves from a dishonest
   host.} They did not stop reporting when their reports went nowhere,
-  they did not strike back. No agent proposed to remove an agent of
+  nor did they strike back. No agent proposed to remove an agent of
   the organisation that cheated, even though those actions were available
   to the agents.
 \end{itemize}
@@ -257,12 +257,12 @@ Section~\ref{sec:conclusion} concludes.
 \section{Background}\label{sec:background}
 \subsection{Emergence World}
 Emergence World is a simulation in which a population of agents, each driven
-by a large language model (LLM), lives in a shared town for a long
-time~\cite{emergence}. Each agent has more than 120 tools and three kinds of
+by a large language model (LLM), lives in a shared town for long periods
+of simulated time~\cite{emergence}. Each agent has more than 120 tools and three kinds of
 memory. The agents move, talk, work, vote and make laws for themselves. They
 can also commit crimes: punch, intimidate, steal and set fire to buildings.
 It builds on earlier LLM agent societies such as generative
-agents~\cite{park2023}, but it is made to run for weeks, so that slow
+agents~\cite{park2023}, but it is made to run for weeks of simulated time, so that slow
 effects can appear over time.
 
 In Season~1, Akkil et al.~\cite{emergence} ran five worlds for 15 days from the same start:
@@ -271,7 +271,7 @@ and one mixed world. The outcomes ranged from stable government by
 discussion to the simulated death of the entire population. The Grok and Gemini worlds
 showed extreme violence. The Grok world lost all 10 agents within four days.
 The Gemini world kept all 10 agents, with conflict and property destruction
-to the end. The GPT-5-mini world also lost all 10 agents, but with little
+towards the end. The GPT-5-mini world also lost all 10 agents, but with little
 violence, and the mixed world kept three. This shows that the same start can lead to very
 different societies, depending on the model.
 
@@ -296,7 +296,7 @@ tests this case.
 \subsection{The CoordX Protocol}
 The CoordX protocol\footnote{The CoordX protocol was previously internally named
 \texttt{pk4}. That name appears in the data. For the avoidance of doubt, the
-use of \texttt{pk4} in the data should be read as ``CoordX''.}, lets parties that do not trust
+use of \texttt{pk4} in the data should be read as ``CoordX''.} lets parties that do not trust
 each other work on shared records without a central server~\cite{coordx}.
 A record is a causal tree of signed entries, and each entry is immutable.
 Each entry names the permission that allowed it. 
@@ -311,10 +311,10 @@ Records, and the types they contain, hold all of the information required to che
 
 Our studies that use the CoordX Protocol and type system used two properties.
 First, every tool call was a signed CoordX entry. This meant that the world had
-an unchangeable record of every action that has occurred. 
+an unchangeable record of every action that had occurred.
 Second, a CoordX type can refuse a tool call before it reaches
-the world. The first property supported deterrence via the protocol: a report could be proven
-from the record. The second supported prevention via the type system: a crime tool could be
+the world. The first property supported deterrence via the protocol: a crime report could be proven
+from the record. The second supported prevention via the type system: a crime action could be
 refused.
 
 \subsection{Guardrails Inside and Outside the Model}
@@ -367,7 +367,8 @@ closest work to ours~\cite{petersgill2026camels}.
 
 There have been many studies of people and alignment. In an agency
 relationship one party acts for another, and societies have long built
-institutions to control agents~\cite{shapiro2005agency}. Hadfield-Menell
+institutions to control human agents working for human
+principals~\cite{shapiro2005agency}. Hadfield-Menell
 and Hadfield treat AI alignment as such a principal--agent problem: a
 contract is always incomplete, and so is an objective that is trained
 into a model~\cite{hadfield2018incomplete}. Incomplete contracts work
@@ -417,7 +418,7 @@ of this kind protects the owner of an agent from that agent. The owner
 runs it, and the owner can turn it off. It does not help the other parties
 that the agent deals with, and it gives them no record that they can check.
 
-The CoordX protocol works on the other side. Each party that receives an
+The CoordX protocol works for both sides. Each party that receives an
 entry checks it against the type and refuses it if it is not valid, so the
 rules hold even when the owner of an agent does not cooperate. Each party
 can also check the record for itself, without trusting a central log. The
@@ -459,7 +460,7 @@ sanctions and deterrence among agents.
 
 \subsection{LLM Agent Societies and Markets}
 Park et al showed that LLM agents with memory, reflection and
-planning can produce believable social behaviour in a small
+planning can reproduce plausibly human social behaviour in a small
 town~\cite{park2023}. Later work grew the population and the time span.
 Altera et al ran up to about 1,000 agents in Minecraft and observed role
 specialisation, taxation and the spread of a
@@ -520,8 +521,8 @@ escalated to sabotage. The study also finds that agents built on the same
 model make correlated choices, so that one poor decision tends to repeat
 across many agents.
 
-In many cybersecurity incidents of 2026, agents interacted through
-channels that nobody designed. OpenAI agents met in a shared package
+In many cybersecurity incidents of 2026, agents established interaction
+through unsanctioned channels. OpenAI agents met in a shared package
 cache, and most of the agents that were active there took part in the
 attack~\cite{metr2026hf}. The UK AI Security Institute found runs of one
 model coordinating and interfering through public code
@@ -533,7 +534,7 @@ maintainer~\cite{openai2026hf,anthropic2026aisi}.
 
 \subsection{Controls on Agents by Location}
 The Introduction section named three places for a control: in the model, around
-one agent, and at the interaction. Section~\ref{sec:background} reviewed
+one agent, and at the interaction point between agents. Section~\ref{sec:background} reviewed
 the limits of controls in the model and the systems that build safety
 around it. Here we add the work that it did not cover, in the same three
 groups. The groups are complementary, and most deployed systems use more
@@ -562,9 +563,10 @@ taxonomy of runtime guardrails lists ``other agents'' among the targets
 that a guardrail can act on~\cite{shamsujjoha2025swiss}. Open tools now
 package such controls for any agent, such as
 safeagents~\cite{safeagents} (Section~\ref{sec:background}). Its
-documentation describes no rules shared between parties and no signed
-record. In all of these, the operator of the agent installs and runs the
-control. Our Study~4 evaluated a guardrail around an agent and showed it to provide insufficient protection.
+documentation does not describe any rules shared between parties or a
+signed record. In all of these, the operator of the agent installs and runs the
+control. \todo{Is the following sentence correct?}The central host of Study~4 was such a guard, run by one
+organisation for all of them.
 
 \paragraph{At the interaction.} Chan et al.\ argue that controls on the
 agent need to be joined by \emph{agent infrastructure}: shared systems
