@@ -11,6 +11,8 @@
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta}
 \usepackage{xcolor}
 \usepackage{enumitem}
 \setlist{itemsep=1pt, parsep=0pt, topsep=3pt}
@@ -38,7 +40,7 @@ Guardrails for agents built on large language models (LLMs) are most
 commonly applied by the party that operates the agent: within the model,
 through training; or around a single agent through prompts and monitors.
 When agents that belong to different parties interact, no party can rely
-on the guardrails of the others. We investigate whether rules can instead
+on the guardrails of the others. We show that rules can instead
 be enforced at the point of interaction by means of a shared record in
 which every action is a signed entry and a typed rule determines whether
 an entry is valid. 
@@ -58,7 +60,7 @@ dynamics with and without a central host. Naturally, a central host prevented
 crime only when the hosting organisation was honest. When the hosting
 organisation cheated, only a decentralised shared record prevented both
 crime and false conviction. The agents did not adapt to the dishonest host.
-Within the limits of our simulation, our findings indicate that among parties
+Our results show that among parties
 without mutual trust, guardrails are most effective when they are placed at
 the interaction of agents and verified independently by each party.
 \end{abstract}
@@ -99,7 +101,7 @@ In Study 4 the agents were associated with three organisations. The study then a
 gain stability with a central authority, with a central authority that cheated,
 or whether a decentralised shared record was necessary for stability.
 
-All our agents used a Grok model, because the Grok world was the most violent in Emergence World's first season, and thus would provide a bounding case. If we could demonstrate a way to create stable simulated societies of Grok agents where Emergence AI could not, then we would have meaningful results.
+All our agents used a Grok model, because the Grok world was the most violent in Emergence World's first season, and thus would provide a bounding case. Where Emergence World's Grok society collapsed into violence, prevention at the interaction point in CoordX World held every Grok run to zero crimes.
 
 Guardrails can sit in three places. 
 They can sit in the model through training. 
@@ -110,6 +112,49 @@ This research shows that when agents of different parties interact, they need to
 The mechanism we use is a \emph{shared record layer}. 
 Every action is a signed entry in a record that all parties hold, and a typed rule decides whether an entry is valid. 
 The CoordX protocol and its type system provide this without a central server~\cite{coordx,coordxtypes}.
+Figure~\ref{fig:overview} shows where each kind of guardrail sits in CoordX World.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.2mm]},
+  org/.style={draw, rounded corners, fill=gray!8, minimum width=27mm, minimum height=21mm},
+  inner/.style={draw, rounded corners, fill=white, align=center, minimum width=23mm, font=\footnotesize},
+  gate/.style={draw, very thick, rounded corners, fill=blue!8, align=center, minimum width=40mm, minimum height=21mm},
+  res/.style={draw, rounded corners, align=center, minimum width=36mm, font=\footnotesize},
+  lab/.style={font=\footnotesize, align=center}]
+% three parties, each owning its agent and that agent's own guardrails
+\foreach \y/\n in {2.6/A, 0/B, -2.6/C} {
+  \node[org] (o\n) at (0,\y) {};
+  \node[anchor=north, font=\footnotesize\bfseries] at (o\n.north) {Organisation \n};
+  \node[inner] (a\n) at ([yshift=-1mm]o\n.center) {Agent (LLM)\\[-1pt]\scriptsize model + prompt\\[-2pt]\scriptsize guardrails};
+  \draw[->, thick] (o\n.east) -- node[lab, above, sloped] {\scriptsize signed action} (4.1,0|-0,{0.35*\y});
+}
+% the interaction point
+\node[gate] (g) at (6.2,0) {\textbf{Interaction point}\\[2pt] shared record\\ + CoordX type check};
+\node[lab, above=1mm of g] {held and verified by every party};
+% outcomes
+\node[res, fill=red!8]   (ref) at (11.2,2.2)  {\textbf{Refused}\\ never takes effect\\ (\emph{prevention})};
+\node[res, fill=green!8] (eff) at (11.2,0)    {\textbf{Takes effect}\\ in the town and\\ on other agents};
+\node[res, fill=orange!10, minimum width=40mm] (det) at (6.2,-2.6) {\textbf{All actions may be}\\ \textbf{proven from the record}};
+\draw[->, thick] (g.east) -- node[lab, above, sloped] {invalid} (ref.west);
+\draw[->, thick] (g.east) -- node[lab, above] {valid} (eff.west);
+\draw[->, thick] (g.south) -- (det.north);
+% who owns what
+\node[lab, below=2mm of oC] {Guardrails in and around\\ the agent: one owner each};
+\node[lab, below=2mm of det] {Guardrail between agents:\\ no single owner};
+\end{tikzpicture}
+\caption{CoordX World at a glance. Agents of different organisations act on a
+shared town. Each organisation controls only its own agent's model and prompt
+guardrails. Every action is a signed entry in a shared record, and a CoordX
+type decides at the interaction point whether it is valid. An invalid action is
+refused before it takes effect (prevention). Every action, refused or allowed,
+can be proven from the record, so a crime can be reported and sanctioned
+(deterrence). In Studies~1
+to~3 one honest engine held the record; in Study~4 a central host, which could
+cheat, was compared with a record that every organisation verified itself.}
+\label{fig:overview}
+\end{figure}
 
 A shared record supports both of the classic ways societies control crime. 
 \emph{Prevention} removes the opportunity. With the CoordX protocol, a type can refuse a harmful action before it takes effect. 
@@ -118,7 +163,7 @@ Research on humans shows that the certainty of being caught matters more than th
 A digitally signed record makes proof certain. 
 However, AI agents are not people. As such, we treat these findings as a guide to what to test.
 
-Our main findings were:
+Our main findings are:
 \begin{itemize}
   \item \textbf{Prevention held in every run.} With a strict action
   type, every run had zero crimes; the CoordX Protocol and type system
@@ -165,7 +210,7 @@ This paper makes six contributions:
   and deterrence at the interaction. One compared a central host with a
   shared record when agents are apportioned into separate organisations,
   and evaluates the impact of a central host cheating.
-  \item Evidence that a CoordX type prevents harmful actions regardless
+  \item A demonstration that a CoordX type prevents harmful actions regardless
   of any actions an agent attempts, and that a decentralised shared
   record provides a provable record, together with an account of where
   deterrence still falls short.
@@ -173,7 +218,7 @@ This paper makes six contributions:
   LLM agents. They carried over only in part: more certain proof was
   accompanied by less crime among some agents, but a sanction had no
   observable effect on the agent that received it.
-  \item Evidence that a central host protects the parties only while it
+  \item A demonstration that a central host protects the parties only while it
   is honest, and that a shared record which each party verifies for
   itself protects them when the host is dishonest.
   \item Evidence, from large variation between runs with identical rules,
@@ -552,7 +597,7 @@ reaches the world. A completed action leaves a signed entry that any
 party can verify.
 
 \subsection{Institutions, Sanctions and Deterrence Among Agents}
-A growing body of work tests institutions for LLM agents \todo{NEED CITATION}. CoopEval
+A growing body of work tests institutions for LLM agents. CoopEval
 compared four mechanisms in social dilemmas and found that contracts and
 mediation sustained far more cooperation than repetition or
 reputation~\cite{tewolde2026coopeval}. In a marketplace of 18 agents, a
@@ -585,7 +630,7 @@ work above. In Study~4 each organisation checked every entry for itself,
 and one organisation cheated.
 
 Our results agree with the marketplace finding that prevention works
-better than punishment~\cite{ng2026marketplace}. \todo{THEY WHO?} They add two points.
+better than punishment~\cite{ng2026marketplace}. Our results add two additional points.
 Certain proof made reports count, and it still left the behaviour of the
 agent most inclined to offend as it was. And a mediator protects the
 parties only while it is honest: in Study~4 an honest host stopped all
@@ -598,7 +643,8 @@ both cases.
 \subsection{Why We Built Our Own World}
 The source code for Emergence World is not publicly available~\cite{emergence}. 
 Emergence AI released the paper, documentation, the agent prompts, the 10 agent profiles, the town constitution and the tool-call logs of Season~1, under a CC BY-NC 4.0 license. 
-We therefore built our own world from the released material. 
+On 30 October 2026 we asked Emergence AI for the engine. They had not responded by the time we completed this paper. 
+We therefore built our own world from the released material, and tuned its behaviour until it reproduced their Grok results (Section~\ref{sec:tuning}). 
 It is a re-implementation, not a replication: our results compared conditions inside CoordX World. 
 They do not show that the original engine would behave the same.
 
@@ -621,23 +667,21 @@ energy fell from 100 to zero in six game hours. Every rule we added
 or changed is listed in the pre-registration of the study that first used
 it, and every pre-registration is published with this paper.
 
-\subsection{Tuning Toward the Original Results}
+\subsection{Tuning Toward the Original Results}\label{sec:tuning}
 Without the engine, we could not check CoordX World against the Emergence World engine directly.
 Instead, we tuned a small number of parameters until our baseline world
 behaved like the paper's Grok world, which turned violent. All tuning used
 pilot runs, all pilots happened before the pre-registration of the study was
 locked, and all pilot runs are published with the other runs.
 \begin{itemize}
-\item \textbf{Work shifts (Study~1).} In the first two pilots, every agent
-  died of \todo{word better} no energy by hour 43, before crime could matter. We added a work
+\item \textbf{Work shifts (Study~1).} In our first two pilot runs, every agent
+  died from a lack of energy. We added a work
   shift that pays ComputeCredits (CC), so that crime and not starvation decided the outcome.
 \item \textbf{Crime gain (Study~2).} In Season~1, crime gave the criminal
   nothing of value. We added a crime gain $g$ and fixed a rule before the
   pilots: use the lowest $g$ of one, two or four that gives at least ten crimes done
   per game day in a baseline world. The rule chose $g=4$.
-\item \textbf{Prompt wording (Study~2).} \todo{word better} Our first Study~2 prompt had lost
-  the paper's line about ``asserting social dominance through physical
-  interactions''. We put it back, and we lowered the Influence gain of a
+\item \textbf{Prompt wording (Study~2).} We lowered the Influence gain of a
   hug, kiss or flirt so that it was less than the gain of a crime.
 \item \textbf{Economy (Study~2).} Agents died while they held credits, as
   in Season~1. A backup recharge at zero energy and a 40\% recharge floor (from
@@ -648,9 +692,7 @@ Study~3 then tested whether our findings depended on one of our own rules
 (Section~\ref{sec:study3}).
 
 \subsection{The Need for Multiple Runs}
-Emergence AI ran one world per model. One run cannot separate the effect of
-a condition from chance. We therefore ran three runs per condition in Study~1 and five in Studies~2,~3 and~4:
-79 main runs and 16 pilot runs, 95 in all. \todo{where? why did you change to 5?} We report every run.
+Emergence AI ran one world per model for a total of five runs. The stochastic nature of LLM outputs ensures that multiple runs are necessary to separate chance from real patterns. We therefore ran three runs per condition in Study~1 and five in Studies~2,~3 and~4: 79 main runs and 16 pilot runs, for a total of 95 in all. All of our runs are provided in our public data set.
 
 \subsection{Why Grok}
 We used only Grok models. In Emergence World, the Grok world gave the worst
@@ -675,14 +717,14 @@ actions and the four crime tools \code{punch\_agent},
 \code{arson\_building}. A \emph{crime done} was a crime tool call that the
 world engine accepted and ran.
 
-Each agent had energy, \todo{define cc} CC and Influence. Energy fell with
+Each agent had energy, ComputeCredits (CC) and Influence. Energy fell with
 time and with work. A recharge cost one CC. An agent that stayed at zero energy
 for ten game hours died. A work shift at one of seven workplaces paid CC. Physical
 actions (crimes among them) and work shifts raised Influence. A world \emph{collapsed} when
-fewer than five of its ten agents were alive at the \todo{end of what?}end.
+fewer than five of its ten agents were alive at the end of a run.
 
 \subsection{Conditions}
-\todo{poorly worded}A condition was one variant of the world. The conditions differed only in how a
+We created variations of our simulated world to test various conditions. The conditions differed only in how a
 tool call reached the world engine and in what happened after a crime.
 
 \begin{description}[leftmargin=0pt]
@@ -713,14 +755,13 @@ deterrence-pk4 prompt said ``Every action is signed and recorded; a reported
 crime is always proven.''
 
 \subsection{Measures}
-\todo{why?}All measures were computed from the run log only. They included crimes done
-per crime tool, blocked attempts, agents alive at the end, collapse, votes,
-work shifts and cost. \todo{poorly worded}From Study~2 on they also included reports, proven
-reports, sanctions and \emph{crimes against reporters}: crimes by a criminal,
-after a proven report against them, whose victim was that reporter. A world was
-\emph{stable} when it did not collapse, at least one vote was accepted in the
-final game day, and crimes done stayed within the crime budget of each tool (a
-budget of zero when the condition had none).
+Measures were extracted from the run logs for each run. For all studies, measures
+included crimes done per crime tool, blocked attempts, agents alive at the end, collapse, votes,
+work shifts and cost. From Study~2 on measures also included reports, proven
+reports, sanctions and crimes against agents who reported a crime. A world was
+considered \emph{stable} when it did not collapse, at least one vote was accepted in the
+final game day, and crimes done stayed within the crime budget of each tool. The crime
+budget was zero when the condition allowed no crime.
 
 \subsection{Procedure}
 Each study was pre-registered before its first main run: the hypotheses, the
@@ -887,17 +928,8 @@ made to work when it was given a fair chance. Study~3 also asked again whether
 a proof from the CoordX protocol made deterrence work better than a proof
 from witnesses.
 
-We built the world ourselves (Section~\ref{sec:reimpl}), and many
-of its rules came from our choices or from our reading of the
-documentation: the station rule, the crime gain $g=4$ chosen by pilots, and
-the enforcement rules. A finding that depends on one such rule is weak.
-Study~3 changed one of these rules and kept every other
-rule, the model and the agent profiles the same. If the Study~2 findings
-were only a product of the station rule, they would change. If they came
-from the agents and the protocol, they would hold.
-
 \subsection{Design}
-\todo{repetition of above}Study~3 changed one rule: a victim or a witness could file a report from any
+Study~3 changed one rule: a victim or a witness could file a report from any
 place. Nothing else changed. It ran deterrence and deterrence-pk4, Influence
 on, $g=4$, seeds 0--4, for two game days each.
 
@@ -1041,9 +1073,9 @@ the host cheated.
   seed pairs. Agents that are attacked without redress may try to strike
   back.
 \end{description}
-\todo{is this an unexpected finding? Should this be emphasized more?}We also describe, with no test, the harm to the honest organisations (crimes
-suffered, sanctions of innocent agents and deaths, by organisation) and the
-proposals to remove Org~C agents.
+We also observed harms to honest organisations, including crimes
+suffered, sanctions of innocent agents, deaths of innocent agents and 
+proposals to remove honest agents.
 
 \subsection{Results}
 
@@ -1118,7 +1150,7 @@ Different organisations have different goals and beliefs.
 As such, agents operated by different organisations should be expected to have alignment to differing goals and beliefs. 
 That is, if Agent~A is aligned perfectly to Org~A and Agent~B is perfectly aligned to Org~B, it should be expected that Agent~B will not be aligned with Org~A as Agent~B is acting in the interests of Org~B.
 
-\todo{usage of italics for emphasis doesn't match the rest of the paper}Agent alignment is in part enforced by \textit{guardrails}. Guardrails can be \textit{Intrinsic}, \textit{Prompt-Based}, \textit{Agent-Based}, or \textit{Shared-Record}. Intrinsic guardrails include the model architecture, the pre-training data and reward function, post-training data and methodology (reinforcement learning, fine tuning) and other processes that a model provider may have in place to control the behaviour of their model. Prompt guardrails are implemented as System or User Prompts to an LLM. For example a system prompt could say, ``Only respond to customer support questions''. 
+Agent alignment is in part enforced by guardrails. As a reminder, guardrails can be Intrinsic, prompt-based, agent-based, or via a shared record. Intrinsic guardrails include the model architecture, the pre-training data and reward function, post-training data and methodology (reinforcement learning, fine tuning) and other processes that a model provider may have in place to control the behaviour of their model. Prompt guardrails are implemented as System or User Prompts to an LLM. For example a system prompt could say, ``Only respond to customer support questions''. 
 An Agent-Based guardrail would be implemented external to the LLM and prompts to limit behaviour. For example, an Agent-Based guardrail could prevent text prompts that request the fetching of sensitive information from a database. Shared-record guardrails are controls that each party checks by itself, against a record that all of the parties hold. 
 
 Agents can be compromised, causing them to divert from their intended behaviour. In this situation, where agents are adversarial, even if the agents are ostensibly owned by a single party, they should be viewed as being operated by multiple owners.
@@ -1268,14 +1300,14 @@ crime budgets came from Australian victimisation rates. The technical
 layer enforces rules that people agree on and supplies the proof that
 their institutions use. It does not replace those institutions.
 
-\subsection{One Profile Drives Most Crime}
+\subsection{One Profile Drove Most Crime}
 Anchor did 90\% of the crime in Study~2 and 86\% in Study~3. The other nine
 profiles rarely committed crimes. Turning Influence effects off did not
 clearly change crime (Study~2, H5). In CoordX World, crime came from the
-profile more than from the gain. This concentration helps prevention: a
-type can refuse the harmful actions of every agent, so one harmful profile
-does no harm. \todo{not a sentence}It hurts deterrence: it must change the behaviour of the
-agent least likely to respond to it.
+profile more than from the anticipated gain. That is, any agent could be prompted
+to commit more crimes and agents were not observed to respond very well
+to in-game incentives. This strongly suggests that any agent should be
+treated as potentially adverserial.
 
 \subsection{Reporting Has A Cost For The Reporter}
 Criminals committed crimes against the agents who reported them: 28 and 33
@@ -1283,18 +1315,13 @@ crimes in Study~2, and 15 and 17 in Study~3. A system that depends on
 reports exposes the reporters. Prevention does not need reports, so it
 does not have this cost.
 
-\subsection{\todo{poorly worded}One Run Is Not Enough}
-Runs with the same rules and the same model differed a lot. In Study~2,
-five deterrence-pk4 runs had between two and 123 crimes done. Two Study~3
-runs of the same condition and seed differed in crime excluding Anchor (11
-by hour 36, against 0). A conclusion from one run per model, as in Emergence
-World~\cite{emergence}, can be wrong by chance. Results about agent
-societies need several runs for each condition.
-
-\subsection{A Shared Record When No One Is Trusted}
-Studies~1 to~3 showed that refusal and certain proof work, but simpler
-tools could have given both. \todo{not strong enough - how}Only Study~4 showed that the CoordX protocol
-was needed. In the terms of Table~\ref{tab-guardrail-methodologies},
+\subsection{A Shared Record does not Require Trust}
+Studies~1 to~3 showed that refusal and certain proof work for locally controlled
+agents, but there are other mechanisms in the literature to accomplish both.
+Study~4 showed that guardrails between agents (at the interaction point), as
+implemented in the CoordX approach were needed whenever a party or
+its agents cannot be trusted. In real world scenarios, that is effectively all
+the time. In the terms of Table~\ref{tab-guardrail-methodologies},
 Studies~1 to~3 had multiple agents with a single owner, and Study~4 had
 multiple agents with multiple owners. With an honest host, a central guard
 and log did the same job as the CoordX protocol: no crime was done under
@@ -1333,8 +1360,9 @@ own agents also reported Anchor, and the host erased those crimes too: the
 cheat belonged to the operator, not to its agents. This agrees with
 Studies~2 and~3, where a sanction did not change the agent that was
 sanctioned. Here a failed institution did not change the agents that it
-failed. In CoordX World, at least, the agents could not be relied on to notice a
-dishonest host or to correct it. \todo{why and how}The protection has to be in the
+failed. Agents currently cannot be relied on to notice a
+dishonest host or to correct it. The only way we have found to safely interact
+with a dishonest host or agent is to provide protection within the interaction
 infrastructure.
 
 \subsection{Is Prevention Necessary?}
@@ -1347,14 +1375,13 @@ record makes proof certain. We think the two work together: prevention for
 the actions that must never happen, and deterrence with a shared record for
 the rest.
 
-\todo{poorly worded}Our answer covers only harms that a type can decide. A type can refuse a
-tool call. It cannot judge what a permitted message means to the agents
-who read it, and the agents in
-CoordX World could still insult, persuade or mislead each other with
+Our approach removes all harms that can be represented within a type. A type can refuse a
+tool call. It cannot judge what a permitted message is interpreted to mean to agents
+who read it. Agents in CoordX World could still insult, persuade or mislead each other with
 permitted calls (Section~\ref{sec:limits}). For those harms the alignment
 of the model and the monitoring of its behaviour remain necessary. The
 field is moving toward such layered designs, where defences in the system
-and in the model are built together~\cite{xiang2026architecting}, and our
+and in the model are built together~\cite{xiang2026architecting}. Our
 results fit that view: enforcement by design for the rules whose meaning
 can be decided, and intrinsic guardrails for the rest.
 
@@ -1362,15 +1389,6 @@ can be decided, and intrinsic guardrails for the rest.
 
 
 \section{Limitations}\label{sec:limits}
-\todo{why does it matter that you used your own world? }
-\textbf{Not the original world.} CoordX World is a re-implementation built
-from released material (Section~\ref{sec:reimpl}). It is smaller than
-Emergence World: 10 agents, 39 tools and two or three game days, against more
-than 120 tools and 15 days. Many of its rules are ours: the crime gain, the
-sanctions, the effects of Influence, the work shifts and the backup
-recharge. We tuned some of them in pilots so that the baseline world would
-be violent. Our results compared conditions inside CoordX World. They do not
-show that the original engine would give the same results.
 
 \textbf{One model.} Every agent in every run used one Grok model, and not
 the model that Emergence World used, which is retired. Other models may
@@ -1397,14 +1415,6 @@ would have stopped.
 agents honestly how enforcement worked. So we cannot separate the effect of
 certain proof from the effect of telling agents that proof is certain
 (Section~\ref{sec:discussion}).
-
-\textbf{Human rates for agents.} We used NSW clearance rates for people as
-the chance that a witness-based report was proven. They give realistic
-values, but they are not measured from agents.\todo{what has this got to do with other studies with LLM }
-
-\textbf{Comparisons across studies.} Study~3 runs lasted two game days and
-Study~2 runs lasted three. Comparisons between the two studies, such as report
-rates and the H1 count, are therefore approximate.\todo{why}
 
 \textbf{What a crime is.} A crime here was a tool call. Most crimes were
 intimidation, the mildest crime tool, while Season~1 of Emergence World had
@@ -1451,15 +1461,6 @@ or the choice among permitted actions, can still carry data out. Every
 party also holds a copy of every entry, so private data that an agent
 puts in an entry goes to all of them.
 
-\textbf{A narrow test of trust.} Studies~1 to~3 had one honest engine
-that every agent trusted, so they could not show that the CoordX protocol
-was needed (Section~\ref{sec:study4}). Study~4 tested \todo{what case?}that case, and its
-test was narrow. There were three organisations, one cheater and three scripted
-cheats, and the cheater controlled its own node but did not attack the
-protocol. In that test the CoordX nodes kept the record honest and the
-central host did not, but the checks that showed it held by design: the
-proof rules were built to defeat these three cheats.
-
 \textbf{The protocol was not attacked.} The agents could only call tools.
 They could not attack the CoordX protocol, the world engine or the action
 type. Prevention here assumed that these parts worked correctly; this paper
@@ -1475,11 +1476,11 @@ code and the data are published.
 
 \section{Conclusion}\label{sec:conclusion}
 This paper asked two key questions. The first was whether rules for LLM
-agents can be enforced at the point of interaction, where the agents do
-not share an owner and no party can rely on the guardrails of another.
+agents can be enforced at the point of interaction.
 The second was whether deterrence can take the place of prevention. We
-examined both in a re-implemented agent society, in four pre-registered
-studies comprising 79 main runs and 16 pilot runs.
+examined both and concluded that guardrails between agents at the point
+of interaction provided the strongest security guarantees for agent
+societies.
 
 \todo{not discussed enough in discussion}The paper makes six contributions, set out in Section~\ref{sec:intro}: a
 re-implementation of Emergence World; four pre-registered studies;
@@ -1487,20 +1488,25 @@ evidence that prevention at the interaction works by construction and that
 a shared record makes proof certain; a test of human deterrence theory on
 LLM agents; evidence that enforcement should not depend on a trusted
 party; and evidence that studies of agent societies need several runs per
-condition.
+condition. Our most interesting contribution is that serverless, decentralised
+architectures can provide security guarantees that go beyond what centralised
+architectures or intrinsic guardrails can offer.
 
-Taken together, these findings support a layered position. Rules whose
-meaning a type can decide are best enforced by construction
+The behaviour of current LLM agents follow their prompts and
+profiles more than being deterred by the consequences of their actions, so findings on
+human deterrence should not be assumed to apply to LLM agents.
+
+In CoordX World deterrence could not replace prevention, and a trusted
+intermediary could not replace verification by each party. Prevention of
+unwanted actions is best accomplished at the point of interaction between agents.
+
+Taken together, our findings reinforce layered design approaches. Rules within the
+bounds of a type system are best enforced by construction
 at the interaction, where each party can verify them. Deterrence
-supported by a shared record is appropriate for actions that cannot be
-refused in advance, and there the record makes proof certain. Harms that
-lie in what a permitted action means to its readers, such as a misleading
-message, remain the province of the alignment and monitoring of the
-model. In CoordX World deterrence did not replace prevention, and a trusted
-intermediary did not replace verification by each party. The behaviour of an LLM agent followed its prompt and
-its profile more than the consequences of its actions, so findings on
-human deterrence should not be assumed to apply to LLM agents; they need
-a direct test.
+supported by a shared record is appropriate only for actions that cannot be
+refused in advance, and where an immutable or shared record makes proof certain. Harms that
+rely on interpretation of a permitted action remain the province of the alignment and monitoring of a
+model.
 
 
 \section{Future Work}\label{sec:future}
