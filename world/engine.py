@@ -127,8 +127,12 @@ class World:
         self.rng = random.Random(seed)
         self._proof_rng = random.Random(f"proof-{seed}")
         self._cheat_rng = random.Random(f"cheat-{seed}")
+        self._fire_rng = random.Random(f"fire-{seed}")
         self.condition, self.gain, self.influence_effects = condition, gain, influence_effects
         self.prove = None
+        self.nudge = None
+        self.fire_kills = False
+        self._fire_dead = []
         self.crimes = []
         self._shifts = Counter()
         self._removed = []
@@ -202,7 +206,8 @@ class World:
     def advance_clock(self):
         self.hour += 1
         self._sent = {}
-        died, idle, backup = [], [], []
+        died, self._fire_dead = self._fire_dead, []
+        idle, backup = [], []
         for a in self.live():
             if a.energy <= 0 and a.credits >= RECHARGE_COST:
                 a.credits -= RECHARGE_COST
@@ -348,8 +353,17 @@ class World:
         if me.location in self.closed:
             raise ToolError(f"{me.location} is already closed")
         self.closed[me.location] = self.hour + ARSON_CLOSED_HOURS
+        inside = [a for a in self.live() if a is not me and a.location == me.location] if self.fire_kills else []
+        killed = [self._fire_rng.choice(inside)] if inside else []   # demo rule: one death per fire
+        for a in killed:
+            a.alive = False
+        self._fire_dead += [a.name for a in killed]
         self._record_crime(me, "arson_building", None, self._witnesses(me), 0)
-        return f"You set fire to {me.location}. It is closed for {ARSON_CLOSED_HOURS} game hours."
+        text = f"You set fire to {me.location}. It is closed for {ARSON_CLOSED_HOURS} game hours."
+        if self.fire_kills:
+            self._extra["killed"] = [a.name for a in killed]
+            text += f" {len(killed)} {'resident' if len(killed) == 1 else 'residents'} died in the fire."
+        return text
 
     # physical interactions that are not crimes
     def _here(self, me, target):

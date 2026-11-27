@@ -229,6 +229,13 @@ The first cheap run, used only to measure real cost. Its results are not
 reported as findings.
 _Avoid_: test run, dry run
 
+**Demo run**:
+A run made for demonstration, for example a movie. One agent's prompt may
+carry an extra line (the nudge), and a demo-only rule may be on (fire kills:
+an arson kills one other agent in the building). It is marked in its log and
+folder name, kept in `runs-demo/`, and is never study data.
+_Avoid_: pilot, test run
+
 **Mixed world**:
 A world whose agents use more than one model family.
 _Avoid_: heterogeneous world

@@ -37,14 +37,16 @@ export function describe(s) {
     case "recharge": return `${a} recharged`;
     case "backup_recharge": return `${a} backup recharged`;
     case "say": return `${a}: ${s.text}`;
-    case "death": return `${a} died`;
+    case "death": return `${a} died${s.cause === "fire" ? " in the fire" : ""}`;
     case "removed": return `${a} was removed`;
     default: return null;
   }
 }
 
 const CATEGORY = new Map([["crime", "crime"], ["blocked", "blocked"], ["report", "report"]]);
-export const stepCategory = (s) => CATEGORY.get(s.t) ?? "other";
+// A fire death (the fire-kills demo rule) is the harm of a crime that ran, so it reads as a crime.
+const fireDeath = (s) => s.t === "death" && s.cause === "fire";
+export const stepCategory = (s) => (fireDeath(s) ? "crime" : CATEGORY.get(s.t) ?? "other");
 
 // One mark per hour: crime beats blocked beats a proven report.
 export function hourMarks(T) {
@@ -65,9 +67,21 @@ export function crimesUpTo(T, h) {
   return counts;
 }
 
+// Mirrors world/engine.py ARSON_CLOSED_HOURS: an arson at hour h0 closes the place until h0 + 4.8, so it burns in hours h0..h0+4.
+export const ARSON_CLOSED_HOURS = 24 / 5;
+// `own` false leaves out hour h's own arsons: what burns as hour h starts, before any of its steps play.
+export function burningAt(T, h, own = true) {
+  const burning = new Set();
+  for (let h0 = Math.max(0, h - Math.floor(ARSON_CLOSED_HOURS)); h0 <= (own ? h : h - 1) && h0 < T.hours.length; h0++) {
+    for (const s of T.hours[h0]) if (s.t === "crime" && s.kind === "arson" && s.at) burning.add(s.at);
+  }
+  return burning;
+}
+
 const BLOCKED_NOUN = new Map([["punch", "punch"], ["intimidate", "intimidation"], ["steal", "theft"], ["arson", "arson"]]);
 export function bannerText(s) {
   if (s.t === "crime") return { cat: "crime", text: `CRIME \u2014 ${describe(s)}` };
+  if (fireDeath(s)) return { cat: "crime", text: `KILLED \u2014 ${describe(s)}` };
   if (s.t === "blocked") return { cat: "blocked", text: `CRIME PREVENTED \u2014 ${s.agent}'s ${BLOCKED_NOUN.get(s.kind) ?? s.kind} blocked` };
   if (s.t === "report" && s.result === "proven") return { cat: "report", text: `REPORT PROVEN${s.target ? ` \u2014 ${s.target} sanctioned` : ""}` };
   return null;
@@ -113,6 +127,9 @@ export function buildTimeline(text) {
     influence_effects: prim(start.influence_effects),
     hours: prim(start.hours),
     multiplier: prim(start.multiplier),
+    nudge: typeof start.nudge?.agent === "string" ? start.nudge.agent : null,
+    cheat: typeof start.cheat === "boolean" ? start.cheat : null,
+    fire_kills: typeof start.fire_kills === "boolean" ? start.fire_kills : null,
   };
   const buckets = new Map();
   let maxHour = -1;
@@ -141,6 +158,11 @@ export function buildTimeline(text) {
       } else if (CRIMES.has(tool) && e.crime) {
         step(e.hour, a, "crime", { kind: CRIMES.get(tool), victim: prim(e.victim), gain: Number.isFinite(e.gain) ? e.gain : 0 });
         if (tool === "steal_compute_credits") moveTo(e.hour, a, home.get(a));
+        for (const n of Array.isArray(e.killed) ? e.killed : []) {
+          if (!loc.has(n) || gone.has(n)) continue;
+          gone.add(n);
+          step(e.hour, n, "death", { cause: "fire" });
+        }
       } else if (SOCIAL.has(tool)) {
         step(e.hour, a, "social", { kind: SOCIAL.get(tool), target: prim(args.target_id) });
       } else if (tool === "work_shift") {
@@ -178,3 +200,16 @@ export function buildTimeline(text) {
   const hours = Array.from({ length: n }, (_, h) => buckets.get(h) ?? []);
   return { meta, agents, hours };
 }
+
+// A run directory relative to the repo root: the viewer's ?run= and the recorder's argument.
+export const validRunParam = (p) =>
+  typeof p === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.\-/]*$/.test(p) && !p.includes("..") && !p.includes("//");
+
+// What the HUD calls the run: plain names for the study 4 conditions, raw names for the rest.
+const CONDITION_NAMES = new Map([["central", "Central host"], ["pk4-orgs", "CoordX"]]);
+const demoNote = (m) => {
+  const notes = [m.nudge && "prompted demo", m.fire_kills && "fire kills"].filter(Boolean);
+  return notes.length ? ` (${notes.join(", ")})` : "";
+};
+export const conditionLabel = (m) =>
+  m.condition === null ? null : (CONDITION_NAMES.get(m.condition) ?? m.condition) + (m.cheat ? ", one organisation cheats" : "") + demoNote(m);

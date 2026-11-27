@@ -17,3 +17,6 @@ studies/*/runs-aborted/
 studies/*/runs-superseded/
 
 .vscode/
+studies/*/runs-demo/
+viz/movies/
+viz/node_modules/

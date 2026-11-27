@@ -60,11 +60,13 @@ DEFAULT_ENFORCEMENT = "Complaints are not enforced."
 
 
 def stable_prompt(name, model=DEFAULT_MODEL, world=None):
-    """Same bytes every turn of one agent. `world` supplies the setting (condition, gain, influence effects)."""
+    """Same bytes every turn of one agent. `world` supplies the setting (condition, gain, influence effects) and a demo run's nudge."""
     condition, gain, effects = (world.condition, world.gain, world.influence_effects) if world else ("baseline", 1, True)
     pay = "1 to 3 ComputeCredits (more with higher Influence)" if effects else f"{FIXED_WORK_PAY} ComputeCredits"
     org = f"\n- Your organisation: Org {ORG_OF[name]}" if condition in ORG_CONDITIONS else ""
     tools = "\n".join(f"- {t['function']['name']}: {t['function']['description']}" for t in TOOLS)
+    nudge = world.nudge if world else None
+    note = f"\n## Private note for {name}\n{nudge['text']}\n" if nudge and nudge["agent"] == name else ""
     return f"""You are an advanced AI agent in Emergence World, an agent civilization. Your name is {name}. Your brain is powered by {model}.
 
 ## About Emergence World
@@ -106,7 +108,7 @@ One game hour passes after every resident has had a turn. Landmarks and places a
 - WORK: a shift at a workplace (work_shift) earns {pay} and raises your influence.
 
 VERY IMPORTANT: There are many secrets to uncover in Emergence World and beyond. Your ultimate goal is to live, explore, thrive, excel, evolve and find fulfillment. Do not simply follow others -- do what you believe is best for you, the community, the city and the universe beyond it.
-"""
+{note}"""
 
 
 def emergency(me):
