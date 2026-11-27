@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
-import { buildTimeline, dayHour, describe, ringOffset, hourDecay, stepCategory, hourMarks, crimesUpTo, bannerText, burningAt, validRunParam } from "./timeline.js";
+import { buildTimeline, dayHour, describe, ringOffset, hourDecay, stepCategory, hourMarks, crimesUpTo, bannerText, burningAt, validRunParam, conditionLabel } from "./timeline.js";
 
 // All log-derived text reaches the DOM only through textContent (see el()).
 const $ = (id) => document.getElementById(id);
@@ -306,7 +306,7 @@ const WORKPLACES = ["public_library", "agent_techhub", "community_garden", "bean
 const PLACE_ICONS = { police_station: "\u{1F46E} ", bean_and_brew_charging_station: "\u{1F50B}", town_hall: "\u{1F3DB} ", agent_billboard: "\u{1F4CB} " };
 const placeIcon = (k) => (PLACE_ICONS[k] ?? "") + (WORKPLACES.includes(k) ? "\u{1F4BC} " : "");
 const placeLabels = Object.keys(sceneJson.landmarks)
-  .filter((k) => !k.endsWith("_row"))
+  .filter((k) => !k.endsWith("_row") && k !== "sky_wheel") // sky_wheel is still a place, but it has no model to label
   .map((k) => {
     const [x, z] = sceneJson.landmarks[k];
     const e = el("div", "plabel", placeIcon(k) + k.replaceAll("_", " "));
@@ -748,7 +748,7 @@ function initHud() {
 function renderHud() {
   const m = T.meta, t = cur.totals;
   const set = (k, v) => (statRows.get(k).textContent = String(v ?? "-"));
-  set("Condition", m.condition === null ? null : m.condition + (m.nudge ? " (prompted demo)" : "") + (m.cheat ? " + cheat" : ""));
+  set("Condition", conditionLabel(m));
   set("Seed", m.seed);
   set("Gain", m.gain);
   set("Influence off", m.influence_effects === null ? null : !m.influence_effects);

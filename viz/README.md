@@ -24,7 +24,7 @@ Play/pause, a `Labels` toggle for the place-name labels, speeds 0.25x / 0.5x / 1
 
 - A banner at the top centre, a dark panel with coloured text, shows for 2 s each, queued: red `CRIME` (a crime that ran), green `CRIME PREVENTED`, gold `REPORT PROVEN`.
 - A crime puts a pulsing red ring on the ground under the victim (the actor for arson) that follows the victim as they move, a red line from attacker to victim that updates every frame, and a larger red bubble.
-- The HUD `Crimes` value is red and `Blocked` is green. A large boxed `AGENTS ALIVE n / total` counter sits at the top right, with the feed below it. The `Condition` row adds `(prompted demo)` when the `start` event has a `nudge`, and `+ cheat` when `start.cheat` is true.
+- The HUD `Crimes` value is red and `Blocked` is green. A large boxed `AGENTS ALIVE n / total` counter sits at the top right, with the feed below it. The `Condition` row uses plain names (`Central host` for `central`, `CoordX` for `pk4-orgs`). It adds `, one organisation cheats` when `start.cheat` is true, and `(prompted demo)` when the `start` event has a `nudge`.
 - Name tags show a red `⚠ N` after an agent's first crime (N is replayed, so it is right after slider jumps); the tag turns red while that agent's crime plays.
 - Under the slider, one mark per hour: red = crime, green = blocked attempt, gold = proven report (crime beats blocked beats report). Click a mark to jump to that hour.
 - Feed lines are red bold (crime), green (blocked), gold (report) or grey (everything else); `Crimes only` hides the grey ones.
@@ -59,7 +59,7 @@ Robot clips: Idle, Walking, No, Punch, Wave, ThumbsUp, Yes, Death.
 - `viewer.js`, `index.html`: scene, robots, effects, HUD, controls. Sets `document.body.dataset.done = "1"` when playback reaches the end.
 - `record.mjs`: movie recorder, see below.
 - `layout.py`: the hand-placed compact village layout. It is for illustration only: Emergence World does not publish coordinates and these are not the engine's. `tests/test_viz_layout.py` checks that every landmark is placed and that no two footprints overlap.
-- `scene.json`: village from `build_scene.py` (deterministic, seeded props); `@core` entries are the house cores; `@river`, `@waterfall`, `@flowers`, `@sign` and `@lamp` are built in code. The aqueduct channel runs far north to the horizon (`AQ_START`). There is no ferris wheel model; the `sky_wheel` landmark and label stay because agents can go there.
+- `scene.json`: village from `build_scene.py` (deterministic, seeded props); `@core` entries are the house cores; `@river`, `@waterfall`, `@flowers`, `@sign` and `@lamp` are built in code. The aqueduct channel runs far north to the horizon (`AQ_START`). There is no ferris wheel model; the `sky_wheel` landmark stays because agents can go there, but it has no label.
 - `build_assets.py`: Blender script, raw packs -> `assets/{village,platformer,robot}.glb`.
 
 ## Rebuild

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS, dayHour, describe, ringOffset, hourDecay, ENERGY_DECAY, IDLE_DECAY_MULTIPLIER, stepCategory, hourMarks, crimesUpTo, bannerText, burningAt, ARSON_CLOSED_HOURS, validRunParam } from "./timeline.js";
+import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS, dayHour, describe, ringOffset, hourDecay, ENERGY_DECAY, IDLE_DECAY_MULTIPLIER, stepCategory, hourMarks, crimesUpTo, bannerText, burningAt, ARSON_CLOSED_HOURS, validRunParam, conditionLabel } from "./timeline.js";
 
 const mini = buildTimeline(fs.readFileSync(new URL("./fixtures/mini.jsonl", import.meta.url), "utf8"));
 const kinds = (h) => mini.hours[h].map((s) => s.t + (s.kind ? ":" + s.kind : ""));
@@ -235,4 +235,15 @@ test("meta.nudge and meta.cheat come from start", () => {
 test("validRunParam: a relative run directory only", () => {
   for (const ok of ["runs/a", "studies/study4/runs/pk4-orgs-cheat-0-20261118T222300496203", "viz/movies/_smoke"]) assert.equal(validRunParam(ok), true, ok);
   for (const bad of ["", "/etc", "../x", "a/../b", "a//b", "http://x", "a b", ".hidden", undefined, null, 3]) assert.equal(validRunParam(bad), false, String(bad));
+});
+
+test("conditionLabel: plain names for the study 4 conditions", () => {
+  const label = (condition, cheat = null, nudge = null) => conditionLabel({ condition, cheat, nudge });
+  assert.equal(label("central"), "Central host");
+  assert.equal(label("pk4-orgs"), "CoordX");
+  assert.equal(label("pk4-orgs", true), "CoordX, one organisation cheats");
+  assert.equal(label("central", true, "Anchor"), "Central host, one organisation cheats (prompted demo)");
+  assert.equal(label("strict"), "strict");
+  assert.equal(label("__proto__"), "__proto__");
+  assert.equal(label(null), null);
 });

@@ -45,7 +45,7 @@ try {
   const video = page.video();
   await context.close();
   const webm = await video.path();
-  execFileSync("ffmpeg", ["-y", "-i", webm, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", path.join(dir, `${name}.mp4`)], { stdio: "inherit" });
+  execFileSync("ffmpeg", ["-y", "-i", webm, "-c:v", "libx264", "-preset", "slow", "-pix_fmt", "yuv420p", "-crf", "28", "-movflags", "+faststart", path.join(dir, `${name}.mp4`)], { stdio: "inherit" });
   rmSync(webmDir, { recursive: true, force: true });
   console.log("wrote", path.join(dir, `${name}.mp4`));
 } finally {

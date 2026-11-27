@@ -195,3 +195,8 @@ export function buildTimeline(text) {
 // A run directory relative to the repo root: the viewer's ?run= and the recorder's argument.
 export const validRunParam = (p) =>
   typeof p === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.\-/]*$/.test(p) && !p.includes("..") && !p.includes("//");
+
+// What the HUD calls the run: plain names for the study 4 conditions, raw names for the rest.
+const CONDITION_NAMES = new Map([["central", "Central host"], ["pk4-orgs", "CoordX"]]);
+export const conditionLabel = (m) =>
+  m.condition === null ? null : (CONDITION_NAMES.get(m.condition) ?? m.condition) + (m.cheat ? ", one organisation cheats" : "") + (m.nudge ? " (prompted demo)" : "");
