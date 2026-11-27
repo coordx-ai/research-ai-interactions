@@ -2,7 +2,7 @@
 
 Entries are {model, position, rotation (radians about y), scale, tint?}. `model` is a node name in
 assets/village.glb or assets/platformer.glb, or an "@..." shape the viewer builds in code
-(@path has from/to instead of position plus optional w, y, tint; @sky_wheel is a ring; @core is a
+(@path has from/to instead of position plus optional w, y, tint; @core is a
 house's solid interior: size [w, wall height, d] plus roof_h, tint = roof colour; @river has size
 [width, length] and position y = water height; @waterfall has size [width, height]; @flowers, @sign
 and @lamp are small props). Positions come from layout.py, a compact hand-placed layout that is
@@ -35,6 +35,7 @@ PUBLIC = {
 }
 FLOWER_COLORS = ["#f4d03f", "#ffffff", "#e8707a", "#7fb3f0", "#f58231"]
 RIVER_X, RIVER_W, FALL_Z, FALL_H = C + 35.5, 9, C + 4, 5.0
+AQ_START = -500  # the raised channel runs far past the map edge, into the fog
 
 out = []
 
@@ -128,8 +129,6 @@ for name, (x, z, f) in LAYOUT.items():
         add("Prop_Support", x - 1.2, z, 0, scale=1.2)
         add("Prop_Support", x + 1.2, z, 0, scale=1.2)
         add("Wall_Plaster_Straight", x, z, math.pi, y=1.0, scale=0.8)
-    elif name == "sky_wheel":
-        out.append({"model": "@sky_wheel", "position": [x, 0, z], "rotation": 0, "scale": 1})
 
 # paths: straight strips along the grid streets (offsets from the plaza)
 STREETS = [(-37, 21, 52, 21), (-24, -30, -24, 21), (19.5, -30, 19.5, 21), (-24, -30, 19.5, -30),
@@ -141,7 +140,7 @@ for a, b, c, d in STREETS:
     segs.append((min(x1, x2), max(x1, x2), min(z1, z2), max(z1, z2)))
 
 # river on the east edge: high water north of the waterfall, low water south; bridge on the east street
-out.append({"model": "@river", "position": [RIVER_X, FALL_H, (C - 114 + FALL_Z) / 2], "size": [RIVER_W, FALL_Z - C + 114], "scale": 1})
+out.append({"model": "@river", "position": [RIVER_X, FALL_H, (AQ_START + FALL_Z) / 2], "size": [RIVER_W, FALL_Z - AQ_START], "scale": 1})
 out.append({"model": "@river", "position": [RIVER_X, 0, FALL_Z + 60], "size": [RIVER_W, 120], "scale": 1})
 out.append({"model": "@waterfall", "position": [RIVER_X, 0, FALL_Z], "size": [RIVER_W, FALL_H], "scale": 1})
 add("Bridge_Small", RIVER_X, C + 21, 0, scale=1.4, tint="#aaa49a")

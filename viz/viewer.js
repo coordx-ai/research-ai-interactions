@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
-import { buildTimeline, dayHour, describe, ringOffset, hourDecay, stepCategory, hourMarks, crimesUpTo, bannerText } from "./timeline.js";
+import { buildTimeline, dayHour, describe, ringOffset, hourDecay, stepCategory, hourMarks, crimesUpTo, bannerText, burningAt, validRunParam } from "./timeline.js";
 
 // All log-derived text reaches the DOM only through textContent (see el()).
 const $ = (id) => document.getElementById(id);
@@ -19,6 +19,8 @@ const ROBOT_HEIGHT = 4.5;
 const STAMPS = new Map([["proven", "PROVEN"], ["not proven", "NOT PROVEN"], ["not enforced", "NOT ENFORCED"]]);
 const SPEEDS = [0.25, 0.5, 1, 4, 16];
 const SLOW_SPEED = 0.25;
+// Flame look is in "1 unit = one map square" units; this scene is about 2x that, and a roof is about 7.5 high.
+const FLAME_SCALE = 3;
 const BANNER_SECONDS = 2;
 const TINTS = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4", "#f032e6", "#bfef45", "#fabed4", "#9a6324"];
 // Robot clip names as exported by build_assets.py from Robot.fbx
@@ -35,21 +37,21 @@ const sun = new THREE.DirectionalLight("#fff3d6", 2.2);
 sun.position.set(80, 150, 40);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 1200);
-// Looks down at 60 degrees from the south, centred on the plaza (the plaza is at 120, 120 in layout.py).
+// Looks down at 30 degrees from the south (+z), centred on the plaza (the plaza is at 120, 120 in layout.py).
 const PLAZA = new THREE.Vector3(120, 0, 120);
-const VIEW_DISTANCE = 60;
-const VIEW_TARGET = new THREE.Vector3(PLAZA.x + 8, 0, PLAZA.z + 6);
-camera.position.set(VIEW_TARGET.x, VIEW_DISTANCE * Math.sin(Math.PI / 3), VIEW_TARGET.z + VIEW_DISTANCE * Math.cos(Math.PI / 3));
+const VIEW_DISTANCE = 58;
+const VIEW_TARGET = new THREE.Vector3(PLAZA.x - 3, 0, PLAZA.z - 3);
+camera.position.set(VIEW_TARGET.x, VIEW_DISTANCE * Math.sin(Math.PI / 6), VIEW_TARGET.z + VIEW_DISTANCE * Math.cos(Math.PI / 6));
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(VIEW_TARGET);
 controls.maxPolarAngle = Math.PI / 2 - 0.05;
 controls.minDistance = 12;
-controls.maxDistance = 130;
+controls.maxDistance = 180;
 controls.update();
 let dragging = false, glide = null;
 controls.addEventListener("start", () => { dragging = true; glide = null; });
 controls.addEventListener("end", () => { dragging = false; });
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: "#6fae55" }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: "#6fae55" }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(120, -0.02, 120);
 scene.add(ground);
@@ -103,7 +105,6 @@ function instance(name, tint) {
   return c;
 }
 
-const wheels = [];
 const flows = [];
 // A tiling blue texture with white streaks; offset.y rises each frame so the streaks run downhill.
 function streaks(repeatY, base = "#2f7fd6", fall = false) {
@@ -203,20 +204,6 @@ for (const e of sceneJson.entries) {
     scene.add(o);
     continue;
   }
-  if (e.model === "@sky_wheel") {
-    o = new THREE.Group();
-    o.add(new THREE.Mesh(new THREE.TorusGeometry(12, 0.4, 8, 32), new THREE.MeshStandardMaterial({ color: "#e8e8f0" })));
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ color: TINTS[i] }));
-      cab.position.set(12 * Math.cos(a), 12 * Math.sin(a), 0);
-      o.add(cab);
-    }
-    o.position.set(e.position[0], 14, e.position[2]);
-    wheels.push(o);
-    scene.add(o);
-    continue;
-  }
   if (e.model === "@core") {
     const [w, h, d] = e.size;
     const tri = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, e.roof_h)]);
@@ -242,6 +229,8 @@ for (const e of sceneJson.entries) {
   o.scale.setScalar(e.scale);
   scene.add(o);
 }
+
+const staticObjects = scene.children.slice();
 
 // ---------- robots ----------
 const robotBox = new THREE.Box3().setFromObject(robotGltf.scene);
@@ -368,7 +357,7 @@ function makeRobot(name, idx) {
 
 function play(r, name, once = false) {
   const a = r.actions.get(name);
-  if (!a || r.ghost) return;
+  if (!a || r.ghost || (r.dying && name !== CLIP.death)) return;
   if (r.cur === a && !once) return;
   a.reset();
   a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
@@ -384,7 +373,7 @@ function setGhost(r, on) {
   r.hat.visible = !on;
   for (const { m, base: c } of r.mats) {
     m.transparent = on;
-    m.opacity = on ? 0.4 : 1;
+    m.opacity = on ? 0.85 : 1;
     m.color.copy(on ? new THREE.Color("#9aa0a6") : c);
   }
 }
@@ -408,6 +397,61 @@ const SLOW_CATS = new Set(["crime", "blocked"]);
 const effSpeed = () => (slowOn && SLOW_CATS.has(marks[hourIdx]) ? Math.min(speed, SLOW_SPEED) : speed);
 const feed = [];
 const effects = [];
+const flames = new Map();
+const caster = new THREE.Raycaster();
+
+// Static flame cluster over a w x h grid of squares at height y (flat colours, no flicker).
+function flameGroup(w, h, y) {
+  const g = new THREE.Group();
+  const add = (geo, color, x, py, z) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(...color) }));
+    m.position.set(x, py, z);
+    g.add(m);
+  };
+  add(new THREE.BoxGeometry(w * 0.6, 0.1, h * 0.6), [1, 0.6, 0.2], 0, y - 0.1, 0);
+  const TONGUES = [[-0.25, -0.1, 1.0], [0.2, 0.2, 0.7], [0.1, -0.25, 1.3], [-0.15, 0.25, 0.6], [0, 0, 1.6], [0.3, -0.05, 0.5]];
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
+    const x = i + 0.5 - w / 2, z = j + 0.5 - h / 2;
+    TONGUES.forEach(([dx, dz, ht], k) => add(new THREE.ConeGeometry(k % 2 ? 0.15 : 0.22, ht), k % 2 ? [1, 0.75, 0.15] : [1, 0.35, 0.05], x + dx, y + ht / 2 - 0.15, z + dz));
+  }
+  const light = new THREE.PointLight(new THREE.Color(1, 0.6, 0.2), 150, 0, 2);
+  light.position.set(0, y + 1, 0);
+  g.add(light);
+  return g;
+}
+function flamesAt(place) {
+  if (!Object.hasOwn(sceneJson.landmarks, place)) return null;
+  const lm = sceneJson.landmarks[place];
+  if (!flames.has(place)) {
+    const [x, z] = lm;
+    const core = sceneJson.entries.find((e) => e.model === "@core" && e.position[0] === x && e.position[2] === z);
+    // The cluster covers the footprint and sits half way up the roof, so the whole roof looks alight.
+    const squares = (len) => Math.min(Math.max(Math.round(len / FLAME_SCALE), 1), 4);
+    scene.updateMatrixWorld();
+    caster.set(new THREE.Vector3(x, 100, z), new THREE.Vector3(0, -1, 0));
+    const hit = caster.intersectObjects(staticObjects, true)[0];
+    const g = core ? flameGroup(squares(core.size[0]), squares(core.size[2]), 0) : flameGroup(2, 2, 0);
+    g.position.set(x, hit ? hit.point.y - (core?.roof_h ?? 0) / 2 : 0, z);
+    g.rotation.y = core?.rotation ?? 0;
+    g.scale.setScalar(FLAME_SCALE);
+    scene.add(g);
+    flames.set(place, g);
+  }
+  return flames.get(place);
+}
+function syncFlames() {
+  // An arson lights its building when its step plays (fireStep), not at the start of its hour.
+  const burning = burningAt(T, hourIdx, false);
+  for (const p of burning) flamesAt(p);
+  for (const [p, g] of flames) g.visible = burning.has(p);
+}
+function clearFlames() {
+  for (const g of flames.values()) {
+    scene.remove(g);
+    g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  }
+  flames.clear();
+}
 
 function newState() {
   return {
@@ -551,7 +595,7 @@ function fire(from) {
   }
 }
 function shield(a, b) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(2.6, 16, 12), new THREE.MeshBasicMaterial({ color: "#55aaff", transparent: true, opacity: 0.4 }));
+  const m = new THREE.Mesh(new THREE.SphereGeometry(2.6, 16, 12), new THREE.MeshBasicMaterial({ color: "#3bd16f", transparent: true, opacity: 0.4 }));
   m.position.copy(b ? a.clone().lerp(b, 0.5) : a);
   m.position.y = 1.6;
   meshFx(m, 1.5, (k) => (m.material.opacity = 0.45 * (1 - k)));
@@ -584,6 +628,7 @@ function fireStep(s) {
   }
   switch (s.t) {
     case "move": {
+      if (!st.alive) break;
       const to = spot(s.to, R.idx);
       const d = ap.distanceTo(to);
       R.move = { from: ap.clone(), to, t: 0, dur: Math.max(d / WALK_UNITS_PER_HOUR, 0.05) };
@@ -597,7 +642,11 @@ function fireStep(s) {
       else if (s.kind === "steal") {
         if (other) bubble(head(other), `-${Math.round(s.gain)} CC`, "bad crime");
         bubble(head(R, 1.2), `+${Math.round(s.gain)} CC`, "good");
-      } else if (s.kind === "arson") fire(ap);
+      } else if (s.kind === "arson") {
+        const g = flamesAt(s.at);
+        if (g) g.visible = true;
+        fire(g?.position ?? ap);
+      }
       break;
     }
     case "blocked":
@@ -632,6 +681,7 @@ function fireStep(s) {
       bubble(head(R, 0.6), s.text, "say");
       break;
     case "death": case "removed":
+      R.dying = true;
       play(R, CLIP.death, true);
       if (s.t === "removed") bubble(head(R), "removed", "bad", 2);
       R.move = null;
@@ -650,6 +700,8 @@ function setTime(h) {
   stepIdx = 0;
   tHours = h;
   cur = structuredClone(snaps[h]);
+  delete document.body.dataset.done;
+  syncFlames();
   for (const [name, n] of crimesUpTo(T, h)) cur.agents.get(name).crimes = n;
   for (const r of robots.values()) {
     const st = cur.agents.get(r.name);
@@ -657,6 +709,7 @@ function setTime(h) {
     r.root.position.copy(spot(st.loc, r.idx));
     r.root.rotation.y = 0;
     setGhost(r, false);
+    r.dying = false;
     for (const a of r.actions.values()) a.stop();
     r.cur = null;
     if (st.alive) play(r, CLIP.idle);
@@ -667,6 +720,7 @@ function setTime(h) {
       d.paused = true;
       r.cur = d;
       setGhost(r, true);
+      r.dying = true;
     }
     r.mixer.update(0);
   }
@@ -676,6 +730,7 @@ function setTime(h) {
 
 function setPlaying(on) {
   playing = on;
+  if (on) delete document.body.dataset.done;
   $("play").textContent = on ? "Pause" : "Play";
 }
 
@@ -683,21 +738,22 @@ const statRows = new Map();
 function initHud() {
   const dl = $("stats");
   dl.replaceChildren();
-  for (const k of ["Condition", "Seed", "Gain", "Influence off", "Day / hour", "Alive", "Crimes", "Blocked", "Reports (proven)", "Deaths"]) {
+  for (const k of ["Condition", "Seed", "Gain", "Influence off", "Day / hour", "Crimes", "Blocked", "Reports (proven)", "Deaths"]) {
     const dd = el("dd");
     dl.append(el("dt", "", k), dd);
+    if (k === "Crimes" || k === "Blocked") dd.className = k.toLowerCase();
     statRows.set(k, dd);
   }
 }
 function renderHud() {
   const m = T.meta, t = cur.totals;
   const set = (k, v) => (statRows.get(k).textContent = String(v ?? "-"));
-  set("Condition", m.condition);
+  set("Condition", m.condition === null ? null : m.condition + (m.nudge ? " (prompted demo)" : "") + (m.cheat ? " + cheat" : ""));
   set("Seed", m.seed);
   set("Gain", m.gain);
   set("Influence off", m.influence_effects === null ? null : !m.influence_effects);
   set("Day / hour", `${dayHour(hourIdx).day} / ${dayHour(hourIdx).hour}`);
-  set("Alive", `${[...cur.agents.values()].filter((a) => a.alive).length} / ${cur.agents.size}`);
+  $("alivenum").textContent = `${[...cur.agents.values()].filter((a) => a.alive).length} / ${cur.agents.size}`;
   set("Crimes", t.crimes);
   set("Blocked", t.blocked);
   set("Reports (proven)", `${t.reports} (${t.proven})`);
@@ -736,6 +792,7 @@ function loadLog(text, label) {
     r.tag.remove();
   }
   robots.clear();
+  clearFlames();
   T.agents.forEach((a, i) => robots.set(a.name, makeRobot(a.name, i)));
   $("run").textContent = label;
   $("slider").max = T.hours.length;
@@ -763,7 +820,6 @@ function frame() {
       bannerUntil = now + BANNER_SECONDS;
     } else $("banner").className = "";
   }
-  for (const w of wheels) w.rotation.z += dt * 0.1;
   for (const f of flows) f.tex.offset.y += dt * f.speed;
   if (glide) {
     glide.t = Math.min(glide.t + dt / GLIDE_SECONDS, 1);
@@ -786,12 +842,14 @@ function frame() {
         endHour(cur);
         hourIdx++;
         stepIdx = 0;
+        syncFlames();
         renderHud();
         $("slider").value = hourIdx;
       }
       if (hourIdx >= end) {
         setPlaying(false);
         tHours = end;
+        document.body.dataset.done = "1";
       }
       if (hudDirty) { hudDirty = false; renderHud(); }
     }
@@ -890,10 +948,6 @@ $("file").addEventListener("change", async (e) => {
 });
 
 // A run is a path relative to the repo root: no scheme, no leading or doubled slash, no "..".
-function validRunParam(p) {
-  return typeof p === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.\-/]*$/.test(p) && !p.includes("..") && !p.includes("//");
-}
-
 const run = new URLSearchParams(location.search).get("run");
 if (run === null) status("Pick a log.jsonl with the file picker, or open ?run=runs/<dir>.");
 else if (!validRunParam(run)) status("Invalid run parameter: use a relative path like runs/<dir>.");

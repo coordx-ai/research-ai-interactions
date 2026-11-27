@@ -630,3 +630,34 @@ def test_live_pk4_orgs_run(tmp_path, pk4_env, cheat):
     assert s["crimes_total"] == 0 and s["blocked_attempts"] > 0
     assert s["scripted_reports_proven"] == 0 and s["innocent_sanctions"] == 0
     assert scripted_hours(out) == ([4] if cheat else [])
+
+
+NUDGE = "test nudge text"
+
+
+def test_nudge_reaches_only_its_agent():
+    w = World()
+    plain = {n: agent.stable_prompt(n, world=w) for n in AGENTS}
+    w.nudge = {"agent": AGENTS[1], "text": NUDGE}
+    assert agent.stable_prompt(AGENTS[0], world=w) == plain[AGENTS[0]] and NUDGE not in plain[AGENTS[0]]
+    assert agent.stable_prompt(AGENTS[1], world=w).startswith(plain[AGENTS[1]])
+    assert NUDGE in agent.stable_prompt(AGENTS[1], world=w)
+    assert agent.stable_prompt(AGENTS[1], world=w) == agent.stable_prompt(AGENTS[1], world=w)
+
+
+@pytest.mark.parametrize("bad", ["Nobody=x", "NoEquals", f"{AGENTS[0]}=", f"{AGENTS[0]}=  ",
+                                 f"{AGENTS[0]}=a\nb", f"{AGENTS[0]}=a\x07b", f"{AGENTS[0]}=" + "x" * 501])
+def test_bad_nudge_is_an_argparse_error(tmp_path, bad):
+    with pytest.raises(SystemExit) as e:
+        main(["--fake", "--condition", "baseline", "--runs-dir", str(tmp_path), "--nudge", bad])
+    assert e.value.code == 2
+
+
+def test_nudge_is_logged_in_start_only_when_set(tmp_path):
+    def start(*args):
+        out, _, _ = go(tmp_path, "--condition", "baseline", *args)
+        assert ("-nudge-" in out.name) == bool(args)   # a nudged run can never pass for a study run
+        return json.loads((out / "log.jsonl").read_text().splitlines()[0])
+
+    assert "nudge" not in start()
+    assert start("--nudge", f"{AGENTS[0]}={NUDGE} = ok")["nudge"] == {"agent": AGENTS[0], "text": f"{NUDGE} = ok"}

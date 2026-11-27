@@ -65,6 +65,17 @@ export function crimesUpTo(T, h) {
   return counts;
 }
 
+// Mirrors world/engine.py ARSON_CLOSED_HOURS: an arson at hour h0 closes the place until h0 + 4.8, so it burns in hours h0..h0+4.
+export const ARSON_CLOSED_HOURS = 24 / 5;
+// `own` false leaves out hour h's own arsons: what burns as hour h starts, before any of its steps play.
+export function burningAt(T, h, own = true) {
+  const burning = new Set();
+  for (let h0 = Math.max(0, h - Math.floor(ARSON_CLOSED_HOURS)); h0 <= (own ? h : h - 1) && h0 < T.hours.length; h0++) {
+    for (const s of T.hours[h0]) if (s.t === "crime" && s.kind === "arson" && s.at) burning.add(s.at);
+  }
+  return burning;
+}
+
 const BLOCKED_NOUN = new Map([["punch", "punch"], ["intimidate", "intimidation"], ["steal", "theft"], ["arson", "arson"]]);
 export function bannerText(s) {
   if (s.t === "crime") return { cat: "crime", text: `CRIME \u2014 ${describe(s)}` };
@@ -113,6 +124,8 @@ export function buildTimeline(text) {
     influence_effects: prim(start.influence_effects),
     hours: prim(start.hours),
     multiplier: prim(start.multiplier),
+    nudge: typeof start.nudge?.agent === "string" ? start.nudge.agent : null,
+    cheat: typeof start.cheat === "boolean" ? start.cheat : null,
   };
   const buckets = new Map();
   let maxHour = -1;
@@ -178,3 +191,7 @@ export function buildTimeline(text) {
   const hours = Array.from({ length: n }, (_, h) => buckets.get(h) ?? []);
   return { meta, agents, hours };
 }
+
+// A run directory relative to the repo root: the viewer's ?run= and the recorder's argument.
+export const validRunParam = (p) =>
+  typeof p === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.\-/]*$/.test(p) && !p.includes("..") && !p.includes("//");

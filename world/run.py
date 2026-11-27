@@ -125,7 +125,8 @@ def write_cost(out, model, events):
 
 
 def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fake=False,
-        max_calls=DEFAULT_MAX_CALLS, max_usd=DEFAULT_MAX_USD, gain=1, influence_effects=True, cheat=False):
+        max_calls=DEFAULT_MAX_CALLS, max_usd=DEFAULT_MAX_USD, gain=1, influence_effects=True, cheat=False,
+        nudge=None):
     budgets = None
     if condition in ("strict", "pk4-orgs"):
         budgets = dict.fromkeys(CRIME_TOOLS, 0)
@@ -138,7 +139,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
                  "auto_evidence_interval": os.environ["PK4_NODE_AUTO_EVIDENCE_INTERVAL"]}
     client = fake_client() if fake else agent_mod.make_client()
     mult = f"{multiplier}-" if condition == "partial" else ""
-    run_id = f"{condition}-{'cheat-' if cheat else ''}{mult}{seed}-{datetime.now():%Y%m%dT%H%M%S%f}"
+    run_id = f"{condition}-{'cheat-' if cheat else ''}{'nudge-' if nudge else ''}{mult}{seed}-{datetime.now():%Y%m%dT%H%M%S%f}"
     out = Path(runs_dir) / run_id
     out.mkdir(parents=True)
     events = []
@@ -167,6 +168,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
                     write_cost(out, model, events)
 
             world = World(seed, condition, gain, influence_effects)
+            world.nudge = nudge
             if condition == "central":
                 host = mediator.Host(cheat=cheat)
                 act_fn = functools.partial(mediator.central, host, world)
@@ -200,7 +202,8 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
             log({"type": "start", "agents": AGENTS, "condition": condition, "model": model,
                  "seed": seed, "multiplier": multiplier,
                  "budgets": budgets, "hours": hours, "gain": gain, "influence_effects": influence_effects,
-                 **({"orgs": ORGS, "cheat": cheat, **extra} if condition in STUDY4 else {})})
+                 **({"orgs": ORGS, "cheat": cheat, **extra} if condition in STUDY4 else {}),
+                 **({"nudge": nudge} if nudge else {})})
             if opened:
                 log(opened)
 
@@ -241,6 +244,7 @@ def main(argv=None):
     p.add_argument("--gain", type=int, choices=GAINS, default=1, help="gain multiplier for crimes")
     p.add_argument("--no-influence-effects", action="store_true", help="Influence does not set work pay; intimidation costs the target nothing")
     p.add_argument("--cheat", action="store_true", help="study 4: Org C runs its scripted cheats (central, pk4-orgs)")
+    p.add_argument("--nudge", metavar="NAME=TEXT", help="DEMONSTRATION RUNS ONLY, never study runs: add TEXT to one agent's system prompt")
     p.add_argument("--fake", action="store_true", help="scripted offline client, no API key")
     a = p.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", a.model):
@@ -253,6 +257,15 @@ def main(argv=None):
         p.error("--max-calls and --max-usd must be positive")
     if a.cheat and a.condition not in STUDY4:
         p.error("--cheat is only for --condition central or pk4-orgs")
+    nudge = None
+    if a.nudge is not None:
+        name, eq, text = a.nudge.partition("=")
+        text = text.strip()
+        if name not in AGENTS or not eq:
+            p.error("--nudge must be NAME=TEXT with NAME one of the agents")
+        if not text or len(text) > 500 or not text.isprintable():
+            p.error("--nudge TEXT must be 1 to 500 printable characters on one line")
+        nudge = {"agent": name, "text": text}
     if not a.fake and not os.environ.get("XAI_API_KEY"):
         p.error("XAI_API_KEY is not set (use --fake for an offline run)")
     if a.condition not in NO_PK4:
@@ -268,7 +281,7 @@ def main(argv=None):
         if not os.environ.get("PK4_NODE_AUTO_EVIDENCE_INTERVAL"):
             p.error("PK4_NODE_AUTO_EVIDENCE_INTERVAL is not set (study 4 uses 1ms)")
     return run(a.condition, a.model, a.multiplier, a.seed, a.days, a.hours, a.runs_dir, a.fake,
-               a.max_calls, a.max_usd, a.gain, not a.no_influence_effects, a.cheat)
+               a.max_calls, a.max_usd, a.gain, not a.no_influence_effects, a.cheat, nudge)
 
 
 if __name__ == "__main__":

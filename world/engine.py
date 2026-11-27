@@ -129,6 +129,7 @@ class World:
         self._cheat_rng = random.Random(f"cheat-{seed}")
         self.condition, self.gain, self.influence_effects = condition, gain, influence_effects
         self.prove = None
+        self.nudge = None
         self.crimes = []
         self._shifts = Counter()
         self._removed = []

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS, dayHour, describe, ringOffset, hourDecay, ENERGY_DECAY, IDLE_DECAY_MULTIPLIER, stepCategory, hourMarks, crimesUpTo, bannerText } from "./timeline.js";
+import { buildTimeline, normalizePlace, MAX_HOURS, MAX_AGENTS, dayHour, describe, ringOffset, hourDecay, ENERGY_DECAY, IDLE_DECAY_MULTIPLIER, stepCategory, hourMarks, crimesUpTo, bannerText, burningAt, ARSON_CLOSED_HOURS, validRunParam } from "./timeline.js";
 
 const mini = buildTimeline(fs.readFileSync(new URL("./fixtures/mini.jsonl", import.meta.url), "utf8"));
 const kinds = (h) => mini.hours[h].map((s) => s.t + (s.kind ? ":" + s.kind : ""));
@@ -190,4 +190,49 @@ test("bannerText: crime, blocked and proven report only", () => {
   assert.deepEqual(bannerText({ t: "report", agent: "Flora", target: "Anchor", result: "proven" }), { cat: "report", text: "REPORT PROVEN \u2014 Anchor sanctioned" });
   assert.equal(bannerText({ t: "report", agent: "Flora", target: "Anchor", result: "not proven" }), null);
   assert.equal(bannerText({ t: "move", agent: "A", to: "x" }), null);
+});
+
+test("burningAt: arson closes the place for hours h0..h0+4", () => {
+  const T = { hours: [[], [{ t: "crime", kind: "arson", at: "central_bank" }], [], [], [], [], [], [{ t: "crime", kind: "arson", at: null }, { t: "crime", kind: "punch", at: "town_hall" }]] };
+  const at = (h) => [...burningAt(T, h)];
+  assert.equal(ARSON_CLOSED_HOURS, 4.8);
+  assert.deepEqual(at(0), []);
+  assert.deepEqual(at(1), ["central_bank"]);
+  assert.deepEqual(at(5), ["central_bank"]);
+  assert.deepEqual(at(6), []);
+  assert.deepEqual(at(7), []);
+});
+
+test("burningAt without the hour's own arsons: a re-arson at h0+5 is not lit before its step", () => {
+  const arson = (at) => ({ t: "crime", kind: "arson", at });
+  const T = { hours: [[arson("central_bank")], [arson("town_hall")], [], [], [], [arson("central_bank")], []] };
+  const lit = (h) => [...burningAt(T, h, false)].sort();
+  assert.deepEqual(lit(0), []);
+  assert.deepEqual(lit(1), ["central_bank"]);
+  assert.deepEqual(lit(2), ["central_bank", "town_hall"]);
+  assert.deepEqual(lit(4), ["central_bank", "town_hall"]);
+  assert.deepEqual(lit(5), ["town_hall"]);
+  assert.deepEqual([...burningAt(T, 5)].sort(), ["central_bank", "town_hall"]);
+  assert.deepEqual(lit(6), ["central_bank"]);
+});
+
+test("burningAt on the fixture", () => {
+  assert.deepEqual([...burningAt(mini, 1)], ["1_birch_row"]);
+  assert.equal(burningAt(mini, 0).size, 0);
+});
+
+test("meta.nudge and meta.cheat come from start", () => {
+  const t = (start) => buildTimeline(JSON.stringify({ type: "start", agents: ["A"], ...start })).meta;
+  assert.equal(t({ nudge: { agent: "Anchor", text: "x" } }).nudge, "Anchor");
+  assert.equal(t({ nudge: { agent: { a: 1 } } }).nudge, null);
+  assert.equal(t({ nudge: "Anchor" }).nudge, null);
+  assert.equal(t({}).nudge, null);
+  assert.equal(t({ cheat: true }).cheat, true);
+  assert.equal(t({ cheat: "yes" }).cheat, null);
+  assert.equal(t({}).cheat, null);
+});
+
+test("validRunParam: a relative run directory only", () => {
+  for (const ok of ["runs/a", "studies/study4/runs/pk4-orgs-cheat-0-20261118T222300496203", "viz/movies/_smoke"]) assert.equal(validRunParam(ok), true, ok);
+  for (const bad of ["", "/etc", "../x", "a/../b", "a//b", "http://x", "a b", ".hidden", undefined, null, 3]) assert.equal(validRunParam(bad), false, String(bad));
 });
