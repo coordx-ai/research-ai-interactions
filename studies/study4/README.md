@@ -17,7 +17,7 @@ Tests (live tests need `PK4_GO_DIR`, `PROVIO_NODE_COMMAND`, `PK4_NODE_AUTO_EVIDE
 cd studies/study4 && ../../.venv/bin/python -m pytest
 ```
 
-Rebuild the results (logs are in `runs.tar.xz`; the unpacked `runs/`, `runs-aborted/` and `runs-superseded/` are git-ignored). The output is `results/grok-20.md`, byte for byte:
+Rebuild the results (logs are in `runs.tar.xz`; the unpacked `runs/`, `runs-aborted/` and `runs-superseded/` are git-ignored; `runs-demo/`, also git-ignored, holds demo runs made with `--nudge` and is never counted). The output is `results/grok-20.md`, byte for byte:
 
 ```sh
 cd studies/study4 && tar xJf runs.tar.xz
