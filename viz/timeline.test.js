@@ -247,3 +247,32 @@ test("conditionLabel: plain names for the study 4 conditions", () => {
   assert.equal(label("__proto__"), "__proto__");
   assert.equal(label(null), null);
 });
+
+test("fire-kills demo rule: an arson's killed list becomes fire deaths at the arson, once", () => {
+  const log = [
+    { type: "start", agents: ["A", "B", "C"], fire_kills: true },
+    { type: "tool", hour: 0, agent: "A", tool: "go_to_place", args: { place: "town_hall" }, ok: true },
+    { type: "tool", hour: 0, agent: "B", tool: "go_to_place", args: { place: "town_hall" }, ok: true },
+    { type: "tool", hour: 0, agent: "A", tool: "arson_building", args: {}, ok: true, crime: true, victim: null, gain: 0, killed: ["B", "Nobody", { x: 1 }, "B"] },
+    { type: "clock", hour: 1, died: ["B"] },
+    { type: "clock", hour: 2, died: ["C"] },
+  ].map((e) => JSON.stringify(e)).join("\n");
+  const T = buildTimeline(log);
+  assert.equal(T.meta.fire_kills, true);
+  assert.equal(buildTimeline(JSON.stringify({ type: "start", agents: ["A"], fire_kills: "yes" })).meta.fire_kills, null);
+  const h0 = T.hours[0];
+  assert.deepEqual(h0.slice(2).map((s) => [s.t, s.agent, s.cause ?? null]), [["crime", "A", null], ["death", "B", "fire"]]);
+  assert.equal(h0[3].at, "town_hall");
+  assert.deepEqual(T.hours[1].map((s) => [s.t, s.agent, s.cause ?? null]), [["death", "C", null]]);
+  assert.equal(describe(h0[3]), "B died in the fire");
+  assert.equal(describe(T.hours[1][0]), "C died");
+  assert.equal(stepCategory(h0[3]), "crime");
+  assert.equal(stepCategory(T.hours[1][0]), "other");
+  assert.deepEqual(bannerText(h0[3]), { cat: "crime", text: "KILLED \u2014 B died in the fire" });
+  assert.equal(bannerText(T.hours[1][0]), null);
+});
+
+test("conditionLabel names the demo rules", () => {
+  assert.equal(conditionLabel({ condition: "central", cheat: true, nudge: "Anchor", fire_kills: true }), "Central host, one organisation cheats (prompted demo, fire kills)");
+  assert.equal(conditionLabel({ condition: "central", cheat: null, nudge: null, fire_kills: true }), "Central host (fire kills)");
+});

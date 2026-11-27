@@ -16,7 +16,7 @@ Then http://localhost:8000/viz/?run=studies/study4/runs/<dir> (add `&t=<hour>` t
 
 Play/pause, a `Labels` toggle for the place-name labels, speeds 0.25x / 0.5x / 1x / 4x / 16x (2 s per game hour at 1x), and an hour slider that replays state up to the chosen hour.
 
-`Follow crime` (on by default): on a crime or blocked step whose actor is outside the middle 60% of the view, the camera target glides over 0.8 s to the midpoint of actor and victim and stays there. It does nothing while you are dragging. The default view is close in, 30 degrees above the horizon, south of the village looking north (`VIEW_DISTANCE`, `VIEW_TARGET` in `viewer.js`); zoom is limited to about the whole village.
+`Follow crime` (on by default): on a crime or blocked step whose actor is outside the middle 60% of the view, the camera target glides over 0.8 s to the midpoint of actor and victim. After 4 s with no further crime it glides back to the default view. It does nothing while you are dragging. The default view is close in, 30 degrees above the horizon, south of the village looking north (`VIEW_DISTANCE`, `VIEW_TARGET` in `viewer.js`); zoom is limited to about the whole village.
 
 `Slow on crime` (on by default): while an hour containing a crime or blocked attempt plays, the speed drops to at most 0.25x. The chosen speed button stays highlighted and a `slowed` badge shows.
 

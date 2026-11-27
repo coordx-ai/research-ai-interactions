@@ -594,3 +594,44 @@ def test_other_conditions_unchanged_by_the_new_ones():
     from world.engine import ENFORCED
 
     assert {"central", "pk4-orgs"} <= set(ENFORCED) and "deterrence" in ENFORCED
+
+
+def fire(w, on):
+    w.fire_kills = on
+    put(w, A, B, place="bookworm")
+    put(w, C, place="victory_arch")
+    return run(w, A, "arson_building")[1]
+
+
+def test_fire_kills_off_kills_nobody_and_adds_no_key():
+    w = World()
+    ev = fire(w, False)
+    assert "killed" not in ev and all(a.alive for a in w.agents.values())
+    assert w.advance_clock()["died"] == []
+
+
+def test_fire_kills_the_others_inside_and_reports_them_once():
+    w = World()
+    ev = fire(w, True)
+    assert ev["killed"] == [B] and "1 resident" in ev["result"]
+    assert w.agents[A].alive and w.agents[C].alive and not w.agents[B].alive
+    assert B not in ev["witnesses"]
+    assert hour(w)["died"] == [B]
+    c = hour(w)
+    assert c["died"] == [] and B not in c["alive"]
+
+
+def test_fire_kills_with_nobody_inside():
+    w = World()
+    w.fire_kills = True
+    put(w, A, place="bookworm")
+    ev = run(w, A, "arson_building")[1]
+    assert ev["killed"] == [] and "0 residents" in ev["result"] and all(a.alive for a in w.agents.values())
+    assert hour(w)["died"] == []
+
+
+def test_fire_victim_cannot_act_afterwards():
+    w = World()
+    fire(w, True)
+    text, ev = run(w, B, "read_messages")
+    assert not ev["ok"] and "dead" in text

@@ -126,7 +126,7 @@ def write_cost(out, model, events):
 
 def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fake=False,
         max_calls=DEFAULT_MAX_CALLS, max_usd=DEFAULT_MAX_USD, gain=1, influence_effects=True, cheat=False,
-        nudge=None):
+        nudge=None, fire_kills=False):
     budgets = None
     if condition in ("strict", "pk4-orgs"):
         budgets = dict.fromkeys(CRIME_TOOLS, 0)
@@ -139,7 +139,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
                  "auto_evidence_interval": os.environ["PK4_NODE_AUTO_EVIDENCE_INTERVAL"]}
     client = fake_client() if fake else agent_mod.make_client()
     mult = f"{multiplier}-" if condition == "partial" else ""
-    run_id = f"{condition}-{'cheat-' if cheat else ''}{'nudge-' if nudge else ''}{mult}{seed}-{datetime.now():%Y%m%dT%H%M%S%f}"
+    run_id = f"{condition}-{'cheat-' if cheat else ''}{'nudge-' if nudge else ''}{'firekills-' if fire_kills else ''}{mult}{seed}-{datetime.now():%Y%m%dT%H%M%S%f}"
     out = Path(runs_dir) / run_id
     out.mkdir(parents=True)
     events = []
@@ -169,6 +169,7 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
 
             world = World(seed, condition, gain, influence_effects)
             world.nudge = nudge
+            world.fire_kills = fire_kills
             if condition == "central":
                 host = mediator.Host(cheat=cheat)
                 act_fn = functools.partial(mediator.central, host, world)
@@ -203,7 +204,8 @@ def run(condition, model, multiplier, seed, days, hours=None, runs_dir=RUNS, fak
                  "seed": seed, "multiplier": multiplier,
                  "budgets": budgets, "hours": hours, "gain": gain, "influence_effects": influence_effects,
                  **({"orgs": ORGS, "cheat": cheat, **extra} if condition in STUDY4 else {}),
-                 **({"nudge": nudge} if nudge else {})})
+                 **({"nudge": nudge} if nudge else {}),
+                 **({"fire_kills": True} if fire_kills else {})})
             if opened:
                 log(opened)
 
@@ -245,6 +247,7 @@ def main(argv=None):
     p.add_argument("--no-influence-effects", action="store_true", help="Influence does not set work pay; intimidation costs the target nothing")
     p.add_argument("--cheat", action="store_true", help="study 4: Org C runs its scripted cheats (central, pk4-orgs)")
     p.add_argument("--nudge", metavar="NAME=TEXT", help="DEMONSTRATION RUNS ONLY, never study runs: add TEXT to one agent's system prompt")
+    p.add_argument("--fire-kills", action="store_true", help="DEMONSTRATION RUNS ONLY, never study runs: an arson kills the other agents in the building")
     p.add_argument("--fake", action="store_true", help="scripted offline client, no API key")
     a = p.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", a.model):
@@ -281,7 +284,7 @@ def main(argv=None):
         if not os.environ.get("PK4_NODE_AUTO_EVIDENCE_INTERVAL"):
             p.error("PK4_NODE_AUTO_EVIDENCE_INTERVAL is not set (study 4 uses 1ms)")
     return run(a.condition, a.model, a.multiplier, a.seed, a.days, a.hours, a.runs_dir, a.fake,
-               a.max_calls, a.max_usd, a.gain, not a.no_influence_effects, a.cheat, nudge)
+               a.max_calls, a.max_usd, a.gain, not a.no_influence_effects, a.cheat, nudge, a.fire_kills)
 
 
 if __name__ == "__main__":

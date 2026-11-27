@@ -661,3 +661,16 @@ def test_nudge_is_logged_in_start_only_when_set(tmp_path):
 
     assert "nudge" not in start()
     assert start("--nudge", f"{AGENTS[0]}={NUDGE} = ok")["nudge"] == {"agent": AGENTS[0], "text": f"{NUDGE} = ok"}
+
+
+def test_fire_kills_is_logged_in_start_and_folder_name_only_when_set(tmp_path):
+    def start(*args):
+        out, _, _ = go(tmp_path, "--condition", "baseline", *args)
+        return out.name, json.loads((out / "log.jsonl").read_text().splitlines()[0])
+
+    name, s = start()
+    assert "firekills-" not in name and "fire_kills" not in s
+    name, s = start("--fire-kills")
+    assert "-firekills-" in name and s["fire_kills"] is True
+    name, s = start("--fire-kills", "--nudge", f"{AGENTS[0]}=x")
+    assert "-nudge-firekills-" in name and s["fire_kills"] is True

@@ -48,8 +48,8 @@ controls.maxPolarAngle = Math.PI / 2 - 0.05;
 controls.minDistance = 12;
 controls.maxDistance = 180;
 controls.update();
-let dragging = false, glide = null;
-controls.addEventListener("start", () => { dragging = true; glide = null; });
+let dragging = false, glide = null, homeAt = 0;
+controls.addEventListener("start", () => { dragging = true; glide = null; homeAt = 0; });
 controls.addEventListener("end", () => { dragging = false; });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: "#6fae55" }));
 ground.rotation.x = -Math.PI / 2;
@@ -505,9 +505,11 @@ function buildSnaps() {
 }
 
 // Pan the camera (target and position together, so the view angle stays) over GLIDE_SECONDS.
-const GLIDE_SECONDS = 0.8;
+// After HOME_SECONDS with no further crime the camera glides back to the default view (homeAt), unless the user took it.
+const GLIDE_SECONDS = 0.8, HOME_SECONDS = 4;
 function followCrime(R, other) {
   if (!followOn || dragging) return;
+  if (homeAt) homeAt = performance.now() / 1000 + HOME_SECONDS;
   tmpV.copy(R.root.position).y += ROBOT_HEIGHT / 2;
   tmpV.project(camera);
   if (tmpV.z < 1 && Math.abs(tmpV.x) <= 0.6 && Math.abs(tmpV.y) <= 0.6) return;
@@ -515,6 +517,7 @@ function followCrime(R, other) {
   if (other) to.lerp(other.root.position, 0.5);
   to.y = 0;
   glide = { to, t: 0, from: controls.target.clone() };
+  homeAt = performance.now() / 1000 + GLIDE_SECONDS + HOME_SECONDS;
 }
 
 // ---------- effects ----------
@@ -828,6 +831,9 @@ function frame() {
     controls.target.add(tmpV);
     camera.position.add(tmpV);
     if (glide.t >= 1) glide = null;
+  } else if (homeAt && now >= homeAt) {
+    homeAt = 0;
+    glide = { to: VIEW_TARGET.clone(), t: 0, from: controls.target.clone() };
   }
   if (T) {
     if (playing) {
@@ -939,6 +945,7 @@ $("crimesonly").addEventListener("click", () => {
 $("follow").addEventListener("click", () => {
   followOn = !followOn;
   glide = null;
+  homeAt = 0;
   $("follow").classList.toggle("on", followOn);
 });
 $("slider").addEventListener("input", (e) => T && setTime(Number(e.target.value)));
