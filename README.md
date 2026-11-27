@@ -79,7 +79,7 @@ unset XAI_API_KEY   # tests must make no paid calls
 
 `--multiplier` is required for `partial` and only for it. `--gain` multiplies crime gain (default 1; locked in the study 2 prereg after pilots); `--no-influence-effects` makes work pay fixed and intimidation free of Influence loss. `--hours` caps the game hours (default 24 x `--days`). Output goes to `runs/<id>/log.jsonl` and `cost.json`.
 
-`--nudge "NAME=TEXT"` is for demonstration runs only, never study runs. It adds TEXT (1 to 500 printable characters, one line) as a "Private note" to one agent's prompt, and is recorded in the `start` event and the run folder name. Keep demo runs in `studies/<study>/runs-demo/`. See ADR 0007.
+`--nudge "NAME=TEXT"` is for demonstration runs only, never study runs. It adds TEXT (1 to 500 printable characters, one line) as a "Private note" to one agent's prompt, and is recorded in the `start` event and the run folder name. Keep demo runs in `studies/<study>/runs-demo/`. `--fire-kills` is also for demonstration runs only: an arson then kills one other agent in the building. See ADR 0007.
 
 Smoke run, no model calls, no `XAI_API_KEY` (pk4 conditions still need `PK4_GO_DIR` and `PK4_NODE_STORE_KEY`):
 

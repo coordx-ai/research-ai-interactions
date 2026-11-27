@@ -24,7 +24,7 @@ Play/pause, a `Labels` toggle for the place-name labels, speeds 0.25x / 0.5x / 1
 
 - A banner at the top centre, a dark panel with coloured text, shows for 2 s each, queued: red `CRIME` (a crime that ran), green `CRIME PREVENTED`, gold `REPORT PROVEN`.
 - A crime puts a pulsing red ring on the ground under the victim (the actor for arson) that follows the victim as they move, a red line from attacker to victim that updates every frame, and a larger red bubble.
-- The HUD `Crimes` value is red and `Blocked` is green. A large boxed `AGENTS ALIVE n / total` counter sits at the top right, with the feed below it. The `Condition` row uses plain names (`Central host` for `central`, `CoordX` for `pk4-orgs`). It adds `, one organisation cheats` when `start.cheat` is true, and `(prompted demo)` when the `start` event has a `nudge`.
+- The HUD `Crimes` value is red and `Blocked` is green. A large boxed `AGENTS ALIVE n / total` counter sits at the top right, with the feed below it. The `Condition` row uses plain names (`Central host` for `central`, `CoordX` for `pk4-orgs`). It adds `, one organisation cheats` when `start.cheat` is true, and the demo notes in one bracket: `prompted demo` when the `start` event has a `nudge`, `fire kills` when `start.fire_kills` is true.
 - Name tags show a red `⚠ N` after an agent's first crime (N is replayed, so it is right after slider jumps); the tag turns red while that agent's crime plays.
 - Under the slider, one mark per hour: red = crime, green = blocked attempt, gold = proven report (crime beats blocked beats report). Click a mark to jump to that hour.
 - Feed lines are red bold (crime), green (blocked), gold (report) or grey (everything else); `Crimes only` hides the grey ones.
@@ -48,7 +48,7 @@ Robot clips: Idle, Walking, No, Punch, Wave, ThumbsUp, Yes, Death.
 | report | none | `Report!`, then `PROVEN` / `NOT PROVEN` / `NOT ENFORCED` stamp; sanction shows `-N Influence` |
 | recharge, backup recharge | none | battery |
 | say | none | speech bubble |
-| death | Death, then lies down, grey (0.85 opacity), visible, never moves again | none |
+| death | Death, then lies down, grey (0.85 opacity), visible, never moves again | none; a fire death (an arson's `killed` list, demo rule) plays at the arson, with red feed text and a red `KILLED` banner |
 | removed | as death | `removed` |
 
 `blocked` events carry no target (`world/mediator.py` logs agent, tool and rule only), so the shield appears on the actor only. Energy and CC bars are estimates replayed from the steps, not logged values (idle agents decay 1.5x, as in `world/engine.py`).
