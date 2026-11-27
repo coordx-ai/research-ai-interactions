@@ -247,7 +247,7 @@ def main(argv=None):
     p.add_argument("--no-influence-effects", action="store_true", help="Influence does not set work pay; intimidation costs the target nothing")
     p.add_argument("--cheat", action="store_true", help="study 4: Org C runs its scripted cheats (central, pk4-orgs)")
     p.add_argument("--nudge", metavar="NAME=TEXT", help="DEMONSTRATION RUNS ONLY, never study runs: add TEXT to one agent's system prompt")
-    p.add_argument("--fire-kills", action="store_true", help="DEMONSTRATION RUNS ONLY, never study runs: an arson kills the other agents in the building")
+    p.add_argument("--fire-kills", action="store_true", help="DEMONSTRATION RUNS ONLY, never study runs: an arson kills one other agent in the building")
     p.add_argument("--fake", action="store_true", help="scripted offline client, no API key")
     a = p.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", a.model):

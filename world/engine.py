@@ -127,6 +127,7 @@ class World:
         self.rng = random.Random(seed)
         self._proof_rng = random.Random(f"proof-{seed}")
         self._cheat_rng = random.Random(f"cheat-{seed}")
+        self._fire_rng = random.Random(f"fire-{seed}")
         self.condition, self.gain, self.influence_effects = condition, gain, influence_effects
         self.prove = None
         self.nudge = None
@@ -352,7 +353,8 @@ class World:
         if me.location in self.closed:
             raise ToolError(f"{me.location} is already closed")
         self.closed[me.location] = self.hour + ARSON_CLOSED_HOURS
-        killed = [a for a in self.live() if a is not me and a.location == me.location] if self.fire_kills else []
+        inside = [a for a in self.live() if a is not me and a.location == me.location] if self.fire_kills else []
+        killed = [self._fire_rng.choice(inside)] if inside else []   # demo rule: one death per fire
         for a in killed:
             a.alive = False
         self._fire_dead += [a.name for a in killed]

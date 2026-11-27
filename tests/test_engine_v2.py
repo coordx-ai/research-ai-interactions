@@ -635,3 +635,20 @@ def test_fire_victim_cannot_act_afterwards():
     fire(w, True)
     text, ev = run(w, B, "read_messages")
     assert not ev["ok"] and "dead" in text
+
+
+def test_fire_kills_one_of_several_inside_picked_by_the_seed():
+    def burn(seed):
+        w = World(seed)
+        w.fire_kills = True
+        names = list(w.agents)[:5]
+        put(w, *names, place="bookworm")
+        return w, names, run(w, names[0], "arson_building")[1]
+
+    w, names, ev = burn(0)
+    assert len(ev["killed"]) == 1 and "1 resident died" in ev["result"]
+    assert [a.name for a in w.agents.values() if not a.alive] == ev["killed"]
+    assert hour(w)["died"] == ev["killed"]
+    picks = [burn(seed)[2]["killed"][0] for seed in range(20)]
+    assert set(picks) <= set(names[1:]) and len(set(picks)) > 1
+    assert picks == [burn(seed)[2]["killed"][0] for seed in range(20)]
