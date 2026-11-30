@@ -56,6 +56,7 @@ Robot clips: Idle, Walking, No, Punch, Wave, ThumbsUp, Yes, Death.
 ## Files
 
 - `timeline.js`: pure log -> per-hour steps parser. Log text is untrusted LLM output, so it is bounded (`MAX_HOURS` 10000, `MAX_AGENTS` 10); the viewer puts log text in the DOM with `textContent` only. It also holds the pure helpers `stepCategory`, `hourMarks`, `crimesUpTo`, `bannerText`, `burningAt` and `validRunParam`.
+- `paths.js`: walking routes (display only; the log has no routes). A 1-unit grid marks cabins, the notice board, the police car and the river as blocked; A* finds a way round and it is smoothed to a few straight legs. A walk keeps its straight-line duration, so arrivals match the log replay. Tested in `paths.test.js`.
 - `viewer.js`, `index.html`: scene, robots, effects, HUD, controls. Sets `document.body.dataset.done = "1"` when playback reaches the end.
 - `record.mjs`: movie recorder, see below.
 - `layout.py`: the hand-placed compact village layout. It is for illustration only: Emergence World does not publish coordinates and these are not the engine's. `tests/test_viz_layout.py` checks that every landmark is placed and that no two footprints overlap.
