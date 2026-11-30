@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { makeGrid, blockRect, findPath, along } from "./paths.js";
+import { tally, hourBars, orgsFrom, CATS, CHEATER } from "./hud.js";
 import { buildTimeline, dayHour, describe, ringOffset, hourDecay, stepCategory, hourMarks, crimesUpTo, bannerText, burningAt, validRunParam, conditionLabel } from "./timeline.js";
 
 // All log-derived text reaches the DOM only through textContent (see el()).
@@ -1188,7 +1189,131 @@ function renderHud() {
   set("Deaths", t.deaths);
   $("clock").textContent = `hour ${hourIdx} / ${T.hours.length}`;
   $("feedlist").replaceChildren(...feed.filter((f) => !crimesOnly || f.cat !== "other").slice(-8).map((f) => el("li", "f-" + f.cat, f.text)).reverse());
+  renderPanels();
 }
+
+// ---------- HUD panels: character sheet, crime tracker, actions so far, timeline histogram ----------
+// Counts come from hud.js over the steps played so far (hourIdx, stepIdx); energy, CC and alive from the replay state.
+// Log text (names, org keys) reaches the DOM only through textContent (el()).
+const CAT_COLOR = { econ: "#e0b84a", kind: "#e86fa0", crime: "#e0453a", blocked: "#3bb36b", talk: "#9aa9bb", report: "#6a8fd8" };
+const CAT_NAME = { econ: "Economic", kind: "Kindness", crime: "Crime", blocked: "Blocked", talk: "Talk", report: "Report" };
+const TRACK = [["attempted", ""], ["blocked", "blk"], ["ran", "ran"], ["reported", ""], ["proven", "prv"]];
+let sheetRows = new Map(), trackCells = new Map(), actSegs = new Map(), histCols = [];
+const span = (cls, text) => el("span", cls, text);
+function initPanels(text) {
+  const orgs = orgsFrom(text, T.agents.map((a) => a.name));
+  const head = el("div", "crow head");
+  head.append(span(), span("", "agent"), span("", "org"), span("", "energy · CC"), span("", "crime"), span("", "blkd"), span("", "rept"));
+  sheetRows = new Map();
+  const rows = T.agents.map((a, i) => {
+    const row = el("div", "crow"), sw = span("sw"), org = orgs.get(a.name);
+    sw.style.background = TINTS[i % TINTS.length];
+    const orgEl = span("org" + (T.meta.cheat && org === CHEATER ? " cheat" : ""), org ?? "-");
+    const bars = span("bars"), e = el("i"), c = el("i"), eb = el("div"), cb = el("div");
+    e.style.background = "#6fd18a";
+    c.style.background = "#e0b84a";
+    eb.append(e);
+    cb.append(c);
+    bars.append(eb, cb);
+    const nm = span("nm", a.name), n = [span("n"), span("n"), span("n")];
+    row.append(sw, nm, orgEl, bars, ...n);
+    sheetRows.set(a.name, { row, nm, e, c, n });
+    return row;
+  });
+  $("sheetrows").replaceChildren(head, ...rows);
+  trackCells = new Map();
+  $("trackcells").replaceChildren(...TRACK.map(([k, cls]) => {
+    const d = el("div", cls), b = el("b", "", "0");
+    d.append(b, el("small", "", k));
+    trackCells.set(k, b);
+    return d;
+  }));
+  actSegs = new Map();
+  $("actstack").replaceChildren(...CATS.map((k) => {
+    const seg = el("i");
+    seg.style.background = CAT_COLOR[k];
+    seg.style.width = "0";
+    return seg;
+  }));
+  CATS.forEach((k, j) => actSegs.set(k, { seg: $("actstack").children[j] }));
+  $("actleg").replaceChildren(...CATS.map((k) => {
+    const l = span("", "");
+    l.style.setProperty("--c", CAT_COLOR[k]);
+    actSegs.get(k).leg = l;
+    return l;
+  }));
+  const bars = hourBars(T);
+  const max = Math.max(1, ...bars.map((b) => CATS.reduce((sum, k) => sum + b[k], 0)));
+  histCols = bars.map((b, h) => {
+    const col = el("div", "hc");
+    col.title = `hour ${h}`;
+    for (const k of CATS) if (b[k]) {
+      const seg = el("i");
+      seg.style.height = `${(b[k] / max) * 100}%`;
+      seg.style.background = CAT_COLOR[k];
+      col.append(seg);
+    }
+    if (b.deaths) col.append(span("skull", "💀"));
+    col.addEventListener("click", () => setTime(h));
+    return col;
+  });
+  $("histbars").replaceChildren(...histCols);
+  const n = T.hours.length;
+  $("histaxis").replaceChildren(...[0, Math.round(n / 4), Math.round(n / 2), Math.round((3 * n) / 4), n].map((h) => span("", `hour ${h}`)));
+}
+function renderPanels() {
+  if (!sheetRows.size) return;
+  const t = tally(T, hourIdx, stepIdx);
+  for (const [name, r] of sheetRows) {
+    const st = cur.agents.get(name), c = t.agents.get(name);
+    r.row.classList.toggle("dead", !st.alive);
+    r.nm.textContent = (st.alive ? "" : c.fire ? "🔥 " : "✝ ") + name;
+    r.e.style.width = `${st.alive ? Math.max(0, Math.min(100, st.energy)) : 0}%`;
+    r.c.style.width = `${Math.max(0, Math.min(100, (st.cc / 20) * 100))}%`;
+    [[c.crimes, "c"], [c.blocked, "b"], [c.reportedFor, "r"]].forEach(([v, cls], j) => {
+      r.n[j].textContent = String(v);
+      r.n[j].className = "n" + (v ? " " + cls : "");
+    });
+  }
+  for (const [k, b] of trackCells) b.textContent = String(t.tracker[k]);
+  const sum = CATS.reduce((x, k) => x + t.totals[k], 0) || 1;
+  for (const k of CATS) {
+    const a = actSegs.get(k);
+    a.seg.style.width = `${(t.totals[k] / sum) * 100}%`;
+    a.leg.textContent = `${CAT_NAME[k]} ${t.totals[k]}`;
+  }
+  histCols.forEach((col, h) => {
+    col.classList.toggle("fut", h > hourIdx);
+    col.classList.toggle("now", h === hourIdx);
+  });
+}
+
+// Panels menu: show or hide each HUD panel; the choice is kept in this browser (localStorage, best effort).
+const PANELS = [["hud", "Stats"], ["sheet", "Characters"], ["alive", "Agents alive"], ["tracker", "Crime tracker"], ["actions", "Actions so far"], ["hist", "Timeline"], ["feed", "Feed"]];
+const PANEL_KEY = "viz.hiddenPanels";
+let hiddenPanels = new Set();
+try { hiddenPanels = new Set(JSON.parse(localStorage.getItem(PANEL_KEY) ?? "[]")); } catch { /* storage blocked: all shown */ }
+function applyPanels() {
+  for (const [id] of PANELS) $(id).style.display = hiddenPanels.has(id) ? "none" : "";
+  try { localStorage.setItem(PANEL_KEY, JSON.stringify([...hiddenPanels])); } catch { /* not kept */ }
+}
+$("panelmenu").replaceChildren(...PANELS.map(([id, name]) => {
+  const label = el("label"), box = el("input");
+  box.type = "checkbox";
+  box.checked = !hiddenPanels.has(id);
+  box.addEventListener("change", () => {
+    if (box.checked) hiddenPanels.delete(id);
+    else hiddenPanels.add(id);
+    applyPanels();
+  });
+  label.append(box, document.createTextNode(" " + name));
+  return label;
+}));
+$("panelsbtn").addEventListener("click", () => {
+  $("panelmenu").classList.toggle("open");
+  $("panelsbtn").classList.toggle("on", $("panelmenu").classList.contains("open"));
+});
+applyPanels();
 
 function drawMarks() {
   const n = T.hours.length;
@@ -1228,6 +1353,7 @@ function loadLog(text, label) {
   drawMarks();
   buildSnaps();
   initHud();
+  initPanels(text);
   setTime(0);
   setPlaying(false);
   status("");
