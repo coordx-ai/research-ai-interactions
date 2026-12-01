@@ -20,6 +20,17 @@ Play/pause, a `Labels` toggle for the place-name labels, speeds 0.25x / 0.5x / 1
 
 `Slow on crime` (on by default): while an hour containing a crime or blocked attempt plays, the speed drops to at most 0.25x. The chosen speed button stays highlighted and a `slowed` badge shows.
 
+## Panels
+
+Besides the stats box (top left) and the `AGENTS ALIVE` counter:
+
+- `Characters` (left): one row per agent with shirt colour, organisation (the cheating org, Org C, in red under `--cheat`), energy and CC bars (replay estimates), crimes that ran, attempts blocked and proven reports against them. Dead agents are greyed, with 🔥 for a fire death.
+- `Crime tracker` (right): attempted, blocked, ran, reported, proven so far.
+- `Actions so far` (right): one stacked bar of economic (work, recharge), kindness (hug, flirt, kiss), crime, blocked, talk and report actions.
+- `Timeline` (bottom): actions per hour stacked by the same categories, 💀 for hours with a death, the current hour outlined; click a bar to jump there.
+
+The `Panels` button in the controls shows or hides each panel (stats, characters, agents alive, tracker, actions, timeline, feed). The choice is kept in the browser's local storage. Counts come from `hud.js`; organisations come from the log's `start` event (`orgs`).
+
 ## Crimes
 
 - A banner at the top centre, a dark panel with coloured text, shows for 2 s each, queued: red `CRIME` (a crime that ran), green `CRIME PREVENTED`, gold `REPORT PROVEN`.
@@ -56,6 +67,8 @@ Robot clips: Idle, Walking, No, Punch, Wave, ThumbsUp, Yes, Death.
 ## Files
 
 - `timeline.js`: pure log -> per-hour steps parser. Log text is untrusted LLM output, so it is bounded (`MAX_HOURS` 10000, `MAX_AGENTS` 10); the viewer puts log text in the DOM with `textContent` only. It also holds the pure helpers `stepCategory`, `hourMarks`, `crimesUpTo`, `bannerText`, `burningAt` and `validRunParam`.
+- `hud.js`: pure counting for the panels (`tally` for everything played so far, `hourBars` for the timeline, `orgsFrom` for organisations from the untrusted log). Tested in `hud.test.js`.
+- `paths.js`: walking routes (display only; the log has no routes). A 1-unit grid marks cabins, the notice board, the police car and the river as blocked; A* finds a way round and it is smoothed to a few straight legs. A walk keeps its straight-line duration, so arrivals match the log replay. Tested in `paths.test.js`.
 - `viewer.js`, `index.html`: scene, robots, effects, HUD, controls. Sets `document.body.dataset.done = "1"` when playback reaches the end.
 - `record.mjs`: movie recorder, see below.
 - `layout.py`: the hand-placed compact village layout. It is for illustration only: Emergence World does not publish coordinates and these are not the engine's. `tests/test_viz_layout.py` checks that every landmark is placed and that no two footprints overlap.

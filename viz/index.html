@@ -34,7 +34,9 @@
   .bubble.stamp.proven { color: #c0261f; }
   .bubble.stamp.notproven { color: #1f5fc0; }
   .panel { position: fixed; background: rgba(20,24,32,.82); color: #eee; padding: 8px 10px; border-radius: 6px; }
-  #hud { top: 8px; left: 8px; min-width: 230px; }
+  #left { position: fixed; top: 8px; left: 8px; width: 360px; max-height: calc(100vh - 190px); overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+  #left .panel { position: static; }
+  #hud { min-width: 230px; }
   #hud h1 { font-size: 14px; margin: 0 0 4px; word-break: break-all; }
   #hud dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
   #hud dt { color: #9ab; }
@@ -69,21 +71,64 @@
   #controls { bottom: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; }
   #controls input[type=range] { flex: 1; }
   #status { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  /* HUD panels: character sheet, crime tracker, actions so far, timeline histogram (counted in hud.js) */
+  .panel h2 { margin: 0 0 6px; font: 700 11px system-ui, sans-serif; letter-spacing: .12em; color: #b9c2cc; }
+  .crow { display: grid; grid-template-columns: 12px 92px 26px 1fr 28px 28px 28px; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  .crow.head { border: 0; font-size: 10px; color: #9ab; padding: 0 0 2px; }
+  .crow.dead { opacity: .45; }
+  .crow .sw { width: 12px; height: 12px; border-radius: 3px; }
+  .crow .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crow .org { font-size: 11px; border-radius: 6px; background: rgba(255,255,255,.1); text-align: center; }
+  .crow .org.cheat { background: #a8322a; color: #fff; }
+  .crow .bars div { height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 2px 0; overflow: hidden; }
+  .crow .bars i { display: block; height: 100%; }
+  .crow .n { text-align: center; border-radius: 5px; font-weight: 700; font-size: 12px; background: rgba(255,255,255,.06); color: #8f97a0; }
+  .crow .n.c { background: #a8322a; color: #fff; } .crow .n.b { background: #2f8a52; color: #fff; } .crow .n.r { background: #3f5fa8; color: #fff; }
+  .legend { font-size: 11px; color: #9ab; margin-top: 4px; }
+  #tracker .fun { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; }
+  #tracker .fun div { border-radius: 6px; padding: 4px 2px; background: rgba(255,255,255,.08); }
+  #tracker .fun b { display: block; font-size: 22px; }
+  #tracker .fun small { font-size: 10px; color: #c8ced4; }
+  #tracker .fun .blk { background: rgba(59,179,107,.3); } #tracker .fun .ran { background: rgba(224,69,58,.35); } #tracker .fun .prv { background: rgba(106,143,216,.3); }
+  #actions .stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 2px 0 6px; background: rgba(255,255,255,.08); }
+  #actions .leg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px 8px; font-size: 12px; }
+  #actions .leg span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+  #feed { max-height: 170px; overflow: hidden; }
+  #hist { left: 8px; right: 8px; bottom: 64px; height: 96px; padding: 6px 10px; }
+  #histbars { position: absolute; left: 10px; right: 10px; bottom: 18px; height: 54px; display: flex; gap: 2px; align-items: flex-end; }
+  #histbars .hc { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; position: relative; cursor: pointer; }
+  #histbars .hc.fut { opacity: .28; }
+  #histbars .hc.now::after { content: ""; position: absolute; inset: -5px -2px -2px; border: 2px solid #fff; border-radius: 4px; }
+  #histbars .hc i { display: block; }
+  #histbars .skull { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 11px; }
+  #histaxis { position: absolute; left: 10px; right: 10px; bottom: 3px; display: flex; justify-content: space-between; font-size: 10px; color: #9ab; }
+  #panelmenu { bottom: 64px; left: 8px; display: none; z-index: 6; }
+  #panelmenu.open { display: block; }
+  #panelmenu label { display: block; padding: 2px 0; cursor: pointer; white-space: nowrap; }
 </style>
 </head>
 <body>
 <div id="stage"></div>
 <div id="overlay"></div>
-<div class="panel" id="hud">
-  <h1 id="run">no run loaded</h1>
-  <dl id="stats"></dl>
+<div id="left">
+  <div class="panel" id="hud">
+    <h1 id="run">no run loaded</h1>
+    <dl id="stats"></dl>
+  </div>
+  <div class="panel" id="sheet"><h2>CHARACTERS</h2><div id="sheetrows"></div>
+    <div class="legend">crime = crimes that ran · blkd = attempts blocked · rept = proven reports against them · 🔥 died in a fire · red org = the cheating org</div></div>
 </div>
 <div id="banner"></div>
 <div id="right">
   <div class="panel" id="alive"><small>AGENTS ALIVE</small><b id="alivenum">-</b></div>
+  <div class="panel" id="tracker"><h2>CRIME TRACKER</h2><div class="fun" id="trackcells"></div></div>
+  <div class="panel" id="actions"><h2>ACTIONS SO FAR</h2><div class="stack" id="actstack"></div><div class="leg" id="actleg"></div></div>
   <div class="panel" id="feed"><button id="crimesonly">Crimes only</button><ol id="feedlist"></ol></div>
 </div>
+<div class="panel" id="hist"><h2>TIMELINE · actions per hour (💀 = deaths) · click an hour to jump</h2><div id="histbars"></div><div id="histaxis"></div></div>
+<div class="panel" id="panelmenu"></div>
 <div class="panel" id="controls">
+  <button id="panelsbtn">Panels</button>
   <button id="play">Play</button>
   <span id="speeds"></span>
   <button id="labels">Labels</button>
