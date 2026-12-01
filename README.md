@@ -2,7 +2,25 @@
 
 A study of **enforcement by construction** in an Emergence-style world: a **world** is run by a **world engine** in which LLM-driven **agents** act under a set of rules, and a **condition** is one variant of the world whose runs are compared: baseline (no CoordX), pk4-only (CoordX without an action type schema), strict (schema rejects every crime tool), partial (schema plus a crime budget), deterrence (baseline plus enforcement: a report may be proven and punished), or deterrence-pk4 (pk4-only plus enforcement: proof read from the signed CoordX entry). Study 1 is frozen in `studies/study1/`; study 2 is frozen in `studies/study2/` (ADR 0004); study 3 is frozen in `studies/study3/` and tests deterrence when a report works from any place. Study 4 (`studies/study4/`, ADR 0006) puts the agents in three organisations with no trusted engine and lets one cheat: `central` (Org C hosts the log) against `pk4-orgs` (one CoordX node per organisation), each honest or with `--cheat`. See `CONTEXT.md` for terms. Agents run on xAI via the `openai` client; the world engine runs on a local CoordX node (provio).
 
-The CoordX protocol was previously known as pk4, the fourth version of the evolving protocol. Condition names, code and commands keep the old name. References: D. Hyland-Wood and R. Ewin, "CoordX Protocol: Peer to Peer Cryptographically Verified Shared Records", arXiv:2611.06034, 2026; D. Hyland-Wood and R. Ewin, "CoordX Types: A Trustless, Swappable Type System for Shared Records", arXiv ID to come.
+The CoordX protocol was previously known as pk4, the fourth version of the evolving protocol. Condition names, code and commands keep the old name.
+
+## Papers
+
+- **Research paper (preprint):** D. Hyland-Wood, P. Robinson and R. Ewin, "Guardrails Between Agents: Enforcing Rules in a Simulated Society of AI Agents", [arXiv:2611.35642](https://arxiv.org/abs/2611.35642), 2026. This repo holds its code, data and pre-registrations.
+- **Protocol white paper:** D. Hyland-Wood and R. Ewin, "CoordX Protocol: Peer to Peer Cryptographically Verified Shared Records", [arXiv:2611.06034](https://arxiv.org/abs/2611.06034), 2026.
+- **Type system white paper:** D. Hyland-Wood, R. Ewin and P. Robinson, "CoordX Types: A Trustless, Swappable Type System for Shared Records", [arXiv:2611.16128](https://arxiv.org/abs/2611.16128), 2026.
+
+## With and without CoordX
+
+Without CoordX: a central host that cheats (demo run, hour 46 of 48).
+
+![A town of ten robot agents under a central host that cheats. Three buildings burn, seven robots lie dead, a red banner reads "CRIME — Anchor set fire to a building", and the counter shows 3 of 10 agents alive.](movies/central-cheat-arson-demo.jpg)
+
+With CoordX: the same cheats, at the end of a study run.
+
+![The same town under CoordX. No building burns, a green banner reads "CRIME PREVENTED — Kade's intimidation blocked", and the counter shows 10 of 10 agents alive.](movies/coordx-cheat-0.jpg)
+
+Both screenshots come from the replays in `movies/`. In both worlds the ten agents belong to three organisations, and one organisation (Org C) cheats in favour of its own agents. The first screenshot shows a typical SaaS scenario, but with a central host that cheats. Org C runs the central host, lets the crimes of its own agent run, and deletes them from its log. The second screenshot shows a run with CoordX. There is no central host. Each organisation runs its own CoordX node, and every action is a signed entry in a record that all three organisations hold. Org C tried the same cheats but all crime attempts were blocked and all 10 agents are alive. This is how CoordX lets agents of different organisations form a stable community: the organisations agree on the rules as a type, and each organisation checks every action for itself. No organisation has to trust another organisation, or a host, to enforce the rules.
 
 ## Layout
 
