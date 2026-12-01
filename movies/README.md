@@ -76,6 +76,16 @@ the frame timing and the camera glides depend on the machine.
 To record a different run, give `record.mjs` that run's folder and a new name.
 `viz/README.md` has the details.
 
+## Screenshots
+
+The two `.jpg` files are one frame of each movie. The top-level `README.md` shows
+them. To make them again:
+
+```sh
+ffmpeg -ss 256 -i movies/central-cheat-arson-demo.mp4 -frames:v 1 -q:v 2 movies/central-cheat-arson-demo.jpg
+ffmpeg -ss 283 -i movies/coordx-cheat-0.mp4 -frames:v 1 -q:v 2 movies/coordx-cheat-0.jpg
+```
+
 ## How the demo run was made
 
 This costs about 5 US dollars of API use and takes about half an hour. A new run
