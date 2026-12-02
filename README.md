@@ -45,11 +45,52 @@ This repo does not contain the CoordX protocol. The study code calls it from fou
 
 `world/mediator.py` (and the copy in each study) is the code that uses these parts. `world/run.py` also imports `provio`, so the Python packages must be installed for every condition. Only the CoordX conditions start nodes; the `baseline`, `deterrence` and `central` conditions do not need the Go programs.
 
-**Access.** These repositories are not public. Researchers who want to rerun or extend this work can ask the authors for a CoordX protocol node (we call it a client). We will supply one on request.
+**Access.** These repositories are not public. Researchers who want to rerun or extend this work can ask the authors for a CoordX protocol node (we call it a client). We will supply one on request: see [Replicating our work](#replicating-our-work).
 
 ## Setup
 
-Sibling directory layout under `~/Documents/GitHub/Provio/`. CI of `pk4-runtime` pins pk4-go at `d182fbdae693f0be2e4072d75474a3dca6be0888` (`.github/workflows/ci.yml`, `ref:`; also `NODE_PIN` in `provio/sdk/local_node.py`).
+You need the CoordX client. To get it, see [Replicating our work](#replicating-our-work).
+
+The client is a private git repository of source code. Its own `README.md` has the same steps as here. Clone it; do not download it as a ZIP file, because the Study 4 run code reads the commit of the client from git.
+
+```sh
+git clone https://github.com/coordx-ai/coordx-client-research.git
+export CLIENT=$PWD/coordx-client-research
+```
+
+Build the programs (needs Go 1.26.10 or later):
+
+```sh
+$CLIENT/build.sh
+```
+
+Install the Python packages, from the root of this repo:
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/pip install $CLIENT/python/provio-contract $CLIENT/python/provio $CLIENT/python/provio-interp4 openai pytest
+```
+
+Environment:
+
+```sh
+export PK4_GO_DIR=$CLIENT/node   # contains bin/pk4-node and bin/pk4-relay
+export PROVIO_NODE_COMMAND=$PK4_GO_DIR/bin/pk4-node   # required with the client repository
+export XAI_API_KEY=...   # read from the environment only; never written to files
+export PK4_NODE_STORE_KEY=$($PK4_GO_DIR/bin/pk4-node keygen)   # local node fails with "no store key" without it
+```
+
+For Study 4 (`pk4-orgs`), use the Study 4 node: `export PROVIO_NODE_COMMAND=$CLIENT/node-study4/bin/pk4-node` and `export PK4_NODE_AUTO_EVIDENCE_INTERVAL=500ms`. Each `pk4-orgs` run then records the commit of the client repository as `node_commit`; our run logs record `0a327df`, the commit of the full source. The code of the node is the same.
+
+`PK4_NODE_STORE_KEY` is a secret: do not commit it or write it into `runs/`. On macOS the Keychain path is an alternative to the env var.
+
+Check: `.venv/bin/python -c "import provio, provio_interp4, openai"` and `.venv/bin/python -m provio_interp4.author --help`.
+
+The Test section below and the `run*.sh` scripts under `studies/` set the authors' paths, such as `$HOME/Documents/GitHub/Provio/pk4-go-d182fbd`. Change them to the values above.
+
+### The authors' setup, from the source repositories
+
+The authors build the client from the repositories in "External dependencies", in a sibling directory layout under `~/Documents/GitHub/Provio/`. CI of `pk4-runtime` pins pk4-go at `d182fbdae693f0be2e4072d75474a3dca6be0888` (`.github/workflows/ci.yml`, `ref:`; also `NODE_PIN` in `provio/sdk/local_node.py`).
 
 ```sh
 cd ~/Documents/GitHub/Provio
@@ -65,19 +106,8 @@ cd research-ai-interactions
 python3.12 -m venv .venv
 .venv/bin/pip install -e ../pk4-runtime/packages/provio-contract \
   -e ../pk4-runtime/packages/provio -e ../provio-types/interp4 openai pytest
+export PK4_GO_DIR=$HOME/Documents/GitHub/Provio/pk4-go-d182fbd
 ```
-
-Environment:
-
-```sh
-export PK4_GO_DIR=$HOME/Documents/GitHub/Provio/pk4-go-d182fbd   # must contain bin/pk4-node
-export XAI_API_KEY=...   # read from the environment only; never written to files
-export PK4_NODE_STORE_KEY=$($PK4_GO_DIR/bin/pk4-node keygen)   # local node fails with "no store key" without it
-```
-
-`PK4_NODE_STORE_KEY` is a secret: do not commit it or write it into `runs/`. On macOS the Keychain path is an alternative to the env var.
-
-Check: `.venv/bin/python -c "import provio, provio_interp4, openai"` and `.venv/bin/python -m provio_interp4.author --help`.
 
 ## Test
 
@@ -139,6 +169,14 @@ To rebuild the tables of a frozen study from its `runs.tar.xz`, use the commands
 
 To follow a live run in a terminal: `python3 world/watch.py runs`.
 
+## Replicating our work
+
+**To check our numbers** you do not need the CoordX client. Every run log is in a `runs.tar.xz` under `studies/`. The commands in `studies/study<N>/README.md` rebuild the results tables from those logs with plain Python.
+
+**To rerun or extend the studies** you need a CoordX client (node). The command line version is in a private GitHub repository, `coordx-ai/coordx-client-research`. To request access, send an email with your GitHub handle to `contact <at> coordx <dot> ai`. We then give your GitHub account read access.
+
+We supply the CoordX client for research purposes only, under the [PolyForm Strict License 1.0.0](https://polyformproject.org/licenses/strict/1.0.0), a licence that permits research use.
+
 ## License
 
-The code and the data are licensed under CC BY-NC 4.0 (`LICENSE`). The material adapted from Emergence World stays under its own CC BY-NC 4.0 licence; see `data/ATTRIBUTION.md`.
+The code and the data in this repository are licensed under CC BY-NC 4.0 (`LICENSE`). The material adapted from Emergence World stays under its own CC BY-NC 4.0 licence; see `data/ATTRIBUTION.md`.
